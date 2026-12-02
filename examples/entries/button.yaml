@@ -34,8 +34,16 @@ sections:
           - href: ./tests/button.a11y.test.ts
             role: test
             note: vitest + axe-core
-        checkedBy: automated
+        checkedBy: programmatic
         tags: [accessibility, naming]
+      - level: must
+        statement: Make the label text contrast enough with the button fill to read easily, in every variant and theme.
+        checks:
+          - href: ./checks/button-label-contrast.jev.yaml
+            role: classifier
+            note: A trained model scores rendered screenshots of each story.
+        checkedBy: discriminative
+        tags: [accessibility, contrast]
       - level: must
         statement: Keep the focus indicator visible when the button is focused by keyboard.
         checkedBy: assisted
@@ -54,12 +62,28 @@ sections:
       # No statement here - this requirement is owned and tracked in the
       # team's own requirements system, not restated in this document. See
       # guidelines.schema.yaml's own $comment for why a relates-to link
-      # exempts statement the same way same-as does.
+      # exempts statement the same way same-as does. A rule judged by a
+      # model or a person can't do this, since it has no statement to
+      # judge, but a test can still check it.
       - level: must
-        checkedBy: manual
+        checks:
+          - href: ./tests/button.a11y.test.ts
+            role: test
+        checkedBy: programmatic
         refs:
           - href: https://example.atlassian.net/browse/DS-482
             rel: relates-to
+      - level: should
+        statement: Write the label as the action the button performs, like "Save draft", not "OK".
+        checks:
+          - href: ./evals/button-label.eval.yaml
+            role: agent-test
+        checkedBy: generative
+      - level: should
+        statement: Keep to one primary button per surface, so the main action is obvious at a glance.
+        checks:
+          - to: button#pre-release-checklist-item
+        checkedBy: manual
       - level: should
         statement: Limit each surface to one primary button.
         example:
@@ -91,10 +115,28 @@ sections:
     ordered: false
     title: Pre-release checklist
     items:
-      - title: Focus ring is visible in both light and dark themes.
+      - id: pre-release-checklist-item
+        title: Focus ring is visible in both light and dark themes.
       - title: Loading state announces to screen readers.
       - optional: true
         title: Works with a custom icon in the leading-icon slot.
+
+  - kind: examples
+    for: all
+    title: In use
+    items:
+      - id: button-loading
+        title: Button while saving
+        description: The label is replaced by a spinner, and the button ignores clicks until the save finishes.
+        showcase:
+          kind: image
+          url: https://cdn.acme.example/ds/showcase/button-loading.png
+          alt: A primary button showing a spinner in place of its label.
+        ref:
+          href: https://storybook.org/ds/button?path=/story/button--loading
+          rel: demo
+        uses:
+          - to: color.action.primary
 
 uses:
   - to: color.action.primary

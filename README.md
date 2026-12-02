@@ -46,7 +46,7 @@ DSDS is built to sit alongside the formats that already own a layer. **If anothe
 | [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (CEM), or any standard contract document | Component API contract, already generated | A component's `specs` |
 | `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | Component source, per platform | A component's `sourceFiles` |
 | [Component Story Format](https://storybook.js.org/docs/api/csf) (CSF), Storybook, or an equivalent | Stories and live demos | A `refs`/`examples` entry with `rel: demo` |
-| A test or lint rule — vitest, axe-core, stylelint, ESLint | Whether a guideline actually holds | A guideline's `checks`, with `role: test`, `lint-rule` or `agent-test` |
+| A test or lint rule — vitest, axe-core, stylelint, ESLint | Whether a guideline actually holds | A guideline's `checks`, with `role: test`, `lint-rule`, `classifier` or `agent-test` |
 | WCAG, ARIA APG, MDN, an internal RFC | Why a guideline exists | A guideline's `evidence` |
 | Figma or another design tool | Design artifacts | A `refs` entry with `rel: design`, or `metadata.preview` |
 | npm, or any package registry | Distribution | A component's `imports[].package`, or `rel: source` |
@@ -142,7 +142,7 @@ Add `--json` for a machine-readable report: each finding carries its rule id, a 
 
 To put a document's fields in the style guide's order, run `node scripts/format/format.js my-system.dsds.yaml` (`dsds-format` once installed). It only moves lines, so text and comments stay as they are. Add `--check` to change nothing and exit 1 if a file needs formatting.
 
-Reference `https://designsystemdocspec.org/v0.23.2/dsds.bundled.yaml` from your DSDS files via the `$schema` keyword for editor autocompletion and inline validation.
+Reference `https://designsystemdocspec.org/v0.24.0/dsds.bundled.yaml` from your DSDS files via the `$schema` keyword for editor autocompletion and inline validation.
 
 For document structure, composing hand-split fragments (`scripts/tools/compose.js`), and authoring narrative pages with schema-driven property tables, see the **[Quick Start docs page](https://designsystemdocspec.org/quickstart.html)** and [How the schema is organized](https://designsystemdocspec.org/schema.html#how-the-schema-is-organized).
 
@@ -185,7 +185,7 @@ For a documentation-only edit (no schema/example changes), just commit the `site
 
 ## Contributing
 
-This is an early-stage specification (currently DSDS 0.23.2). Feedback and contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for what a rule, example, or schema change needs to land, and [SECURITY.md](SECURITY.md) to report a vulnerability.
+This is an early-stage specification (currently DSDS 0.24.0). Feedback and contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for what a rule, example, or schema change needs to land, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ### Contributors
 

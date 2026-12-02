@@ -33,6 +33,7 @@ const CONTENT_FIELDS = {
   guidelines: ["level", "statement", "checkedBy"],
   definitions: ["term", "definition", "usage"],
   steps: ["title", "description"],
+  examples: ["title", "description"],
 };
 
 // Relations a consumer follows from one thing to the next, and so must not loop (§9).
@@ -279,7 +280,7 @@ function resolveProject(documents) {
     const c = r.candidate;
     if (c.type === "item") {
       const content = effective(r.entityId, r.address, c).content;
-      const field = { definitions: "term", steps: "title" }[c.sectionKind];
+      const field = { definitions: "term", steps: "title", examples: "title" }[c.sectionKind];
       return field && typeof content[field] === "string" ? content[field] : target;
     }
     if (c.type === "freeform") return typeof c.target.title === "string" ? c.target.title : target;

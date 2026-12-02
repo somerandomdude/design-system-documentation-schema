@@ -50,7 +50,27 @@ function composedOrder(baseFile, memberFile) {
 function itemOrder(kind) {
   const doc = loadYaml(path.join(schemaDir, "sections", `${kind}.schema.yaml`));
   const inline = (doc.allOf || []).find((m) => m.properties);
-  return Object.keys(inline.properties.items.items.properties);
+  const itemsRef = inline.properties.items.items;
+  // The item shape is a named local $defs entry on every kind as of the docs-site exposure
+  // work, each named for its own kind (`guidelineItem`, not a generic `item`) so the docs
+  // page can tell the three apart - resolve by $ref instead of assuming a name. Falls back to
+  // the pre-promotion inline shape in case a future kind skips naming it.
+  if (itemsRef.$ref && itemsRef.$ref.startsWith("#/$defs/")) {
+    const defName = itemsRef.$ref.slice("#/$defs/".length);
+    const def = doc.$defs[defName];
+    if (def.properties) return Object.keys(def.properties);
+    // A shape composed from the common example (`examples`): the fields of every member it
+    // points at, in order, then its own, with `$extensions` last like everywhere else.
+    const keys = [];
+    for (const member of def.allOf || []) {
+      const fromMember = member.$ref
+        ? Object.keys(loadYaml(path.join(schemaDir, member.$ref.replace(/^https:\/\/designsystemdocspec\.org\/v[^/]+\//, ""))).properties || {})
+        : Object.keys(member.properties || {});
+      for (const k of fromMember) if (!keys.includes(k)) keys.push(k);
+    }
+    return [...keys.filter((k) => k !== EXT_KEY), ...(keys.includes(EXT_KEY) ? [EXT_KEY] : [])];
+  }
+  return Object.keys(itemsRef.properties);
 }
 
 const ENTRY_METADATA_ORDER = composedOrder("metadata/metadata.schema.yaml", "metadata/entry-metadata.schema.yaml");
@@ -69,6 +89,7 @@ const ITEM_ORDER = {
   guidelines: itemOrder("guidelines"),
   definitions: itemOrder("definitions"),
   steps: itemOrder("steps"),
+  examples: itemOrder("examples"),
 };
 const COMBO_ORDER = declaredProps("common/combo.schema.yaml");
 // ref.schema.yaml is a oneOf (a bare string, or the object form); only the object has fields.

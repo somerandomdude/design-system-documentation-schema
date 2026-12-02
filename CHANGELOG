@@ -4,6 +4,34 @@ All notable changes to the DSDS specification are documented in this file.
 
 ---
 
+## [0.24.0] — 2026-12-01
+
+A small breaking release. `checkedBy: automated` is removed, in favour of values that say who or what decides, and `examples` is a new section kind. It also includes documentation, site and tooling fixes, listed below. Run `scripts/tools/migrate-to-0.24.js` on a 0.22 or 0.23 document. The published v0.23.2 files are unchanged.
+
+### Breaking
+
+- **`checkedBy` has five values, and `automated` is gone.** `automated` didn't say how much to trust a result: a lint rule, a trained classifier and an LLM judge all counted. The values now name who or what decides whether a rule holds, from most to least repeatable: `programmatic` (hand-written code: a test, lint rule or static check), `discriminative` (a trained classifier or scoring model), `generative` (a generative model such as an LLM), `assisted` (a tool flags likely cases and a person decides) and `manual` (a person). The value is the decider, not the method: an LLM asked for pass or fail is still `generative`. There is no deprecation release. The validator reports `automated` with a message that names its replacements.
+- **`checks` follows the value.** A `programmatic` or `discriminative` rule needs at least one test, lint rule, or config that runs the model in `checks` (`DSDS-03`, which used to key on `automated`). A `generative`, `assisted` or `manual` rule is judged against its `statement`, so `checks` is optional there: an eval config, the tool that flags cases, or a checklist step.
+- **A `generative`, `assisted` or `manual` rule must have a statement.** Its own, or the target's through a `same-as` ref. A rule that only links to where it's tracked (`relates-to`) can't be judged from the document, so the schema rejects it. `examples/entries/button.yaml` had one marked `manual`. It's now `programmatic`, checked by the test the entry already lists.
+- **Migration.** `scripts/tools/migrate-to-0.24.js` rewrites `automated` to `programmatic`, moves the version, and edits the text in place so comments survive. It reports, and doesn't guess at, any rule with an `agent-test` check (it may be `generative`) and any `generative`, `assisted` or `manual` rule with no statement.
+
+### Added
+
+- **`examples` section kind.** For an entry whose examples are the content, not an illustration of one rule. Each item is a named example: `title` (required), `description`, `showcase`, `ref` to a story or file, and `uses`. It goes after `steps` and before the generic `section` in the section order (`DSDS-18`). Before this, an entry of only examples couldn't be written: a guideline item needs a `statement`, and a freeform section turned the example into prose.
+- **`id` on a common example.** Processing model §2.2 already said an example uses its `id`, but the example schema had no such field. It does now, and an item in an `examples` section without one is addressed by its `title`, as a step is.
+- **Test vectors and fixtures.** The `addresses` and `inverse` vectors cover examples. New invalid fixtures cover a `discriminative` rule with no `checks`, a judged rule with no statement, the removed `automated`, and an `examples` item with no `title` or with an unknown field. `examples/entries/button.yaml` shows one rule of each `checkedBy` kind except `discriminative`, and an `examples` section.
+
+### Fixes to the site
+
+- **A `guidelines`, `definitions`, or `steps` section's own item shape had no page of its own.** Each was an anonymous inline object, so the fields a guideline, a term, or a step actually carries - `statement`, `checkedBy`, `term`, `usage`, `title`, and the rest - were invisible on the schema page and absent from `manifest.json`. Each is now a named definition (`guidelineItem`, `definitionItem`, `stepItem`) with its own property table, its "at least one of `statement`/`refs`" and "required unless `refs`" rules shown as callouts, and a real example pulled from the existing `examples/` corpus. Naming the shape is the only change; it's the same object `allOf`-flattens to, verified by diffing the two forms with description text stripped out.
+- **A schema definition's "required unless another field is present" rule showed no callout.** The renderer's conditional-requirement callout only understood the "if a field equals a constant, then..." shape (used for deprecation). It now also covers the shape above, which is what every section item's own rule actually uses.
+
+### Tooling
+
+- **`dsds-format` no longer assumes a section item's shape is inline.** `itemOrder()` now resolves it by following the `$ref` the schema itself declares, rather than reading a fixed path - the fix the item-shape promotion above needed, and no longer fragile to a future rename.
+
+---
+
 ## [0.23.2] — 2026-11-21
 
 A patch release. `refines` now works for any audience, and the site and checks have fixes. No document that validated under 0.23.1 stops validating. The published v0.23.1 files are unchanged.

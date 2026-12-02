@@ -55,6 +55,7 @@ All documentation lives in an entry's `sections` list. Every section has these f
 - `guidelines`: rules for using the entry. `framing: when-to-use` holds judgments about whether to use it at all. `framing: how-to-use` (the default) holds rules for using it correctly.
 - `definitions`: terms and what they mean (`term`, `definition`, `usage`). Use it for anatomy, a glossary, keyboard interactions, or content labels. Set `context` to say which job it's doing (`context: anatomy`).
 - `steps`: a procedure or checklist. Each item has a `title` and `description`. Set `ordered: false` for a checklist.
+- `examples`: named instances of the entry in use. Each item needs a `title`, and can have a `description`, a `showcase` (an image, video or page), a `ref` to a story or file, and `uses`.
 - `section`: free-form content that fits none of the above.
 
 `kind` and `for` are required. `for` is `all`, `human`, or `agent`. A `for: agent` section holds agent-only notes: a hard rule, a common mistake to avoid, or how to tell two similar components apart. It never replaces the `for: all` sections, so read both.
@@ -66,8 +67,8 @@ A guideline item states one rule:
 - `level`: how strict it is. One of {{LEVELS}}.
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
-- `checkedBy`: how the rule is verified. `automated` (a tool checks it), `assisted` (a tool flags likely cases and a person decides), or `manual`. Leave it out if you don't know yet.
-- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule` or `agent-test`; or a checklist step as a `to`. `checkedBy: automated` needs at least one `href`.
+- `checkedBy`: who or what decides whether the rule holds. `programmatic` (code: a test or lint rule), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM judging the statement), `assisted` (a tool flags likely cases and a person decides), or `manual`. Leave it out if you don't know yet. `generative`, `assisted` and `manual` rules need a `statement`.
+- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need at least one `href`; for the other values `checks` is optional.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
 - `example`, `tags`, and `refs` for any other pointer.
@@ -130,7 +131,7 @@ Common fixes:
 
 - An unknown field: most DSDS objects are closed, so a misspelled field fails. On a generic `entry` or `section` it's a warning (`DSDS-24`) that names the closest real field. Vendor data goes in `$extensions`, under a namespaced key like `com.figma`.
 - A `to:` that doesn't resolve (`DSDS-05`, `DSDS-08`): fix the id, or validate the files that define it in the same run.
-- `checkedBy: automated` with no `checks` ref (`DSDS-03`): add the ref, or use `assisted` or `manual`.
+- `checkedBy: programmatic` or `discriminative` with no `checks` ref (`DSDS-03`): add the ref, or use `generative`, `assisted` or `manual`.
 - A `uses` chain that loops back on itself (`DSDS-06`): break the loop.
 
 Every rule, with how to fix it: {{SITE_URL}}/conformance#rule-details

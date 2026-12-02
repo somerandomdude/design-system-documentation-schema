@@ -2,7 +2,7 @@
 name: dsds-update
 description: Update an existing DSDS spec based on implementation changes, Figma updates, or written instructions. Triggers on "update spec", "modify spec", "add prop to spec", "sync spec", "spec drift".
 metadata:
-  version: 0.23.2
+  version: 0.24.0
 ---
 
 # Update a DSDS Spec
@@ -27,6 +27,7 @@ Modify an existing `.dsds.yaml` file.
 | New state | Top-level `traits` item with `traitType: state` |
 | Anatomy change | The `definitions` section with `context: anatomy` |
 | New accessibility requirement | A `guidelines` item in a `framing: how-to-use` section, or a `definitions` section with `context: keyboard` |
+| New worked example | An item in an `examples` section, or a guideline's own `example` when it illustrates one rule |
 | Status change | `metadata.status` (always an object: `{status: "..."}`) |
 | New agent rule | A section with `for: agent` |
 
@@ -52,7 +53,7 @@ Modify an existing `.dsds.yaml` file.
 
 When adding new sections or fields, verify the exact fields:
 
-- **Bundled schema**: `https://designsystemdocspec.org/v0.23.2/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if DSDS is installed as a dependency)
+- **Bundled schema**: `https://designsystemdocspec.org/v0.24.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if DSDS is installed as a dependency)
 - **Section reference**: `/schema/sections-<kind>.md` on this site — for example
   [sections-guidelines.md](https://designsystemdocspec.org/schema/sections-guidelines.md)
 - **Entry reference**: `/schema/entries-<kind>.md` — for example

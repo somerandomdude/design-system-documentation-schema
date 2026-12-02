@@ -597,17 +597,26 @@ function validateUndeclaredFields(entry, report, base) {
 function validateSemanticRules(entry, report, base) {
   const sections = entry.sections || [];
 
-  // checkedBy: automated needs a `checks` entry pointing at something that runs outside the
-  // document - a test, lint rule or agent eval (an `href`). A checklist step (a `to`) is a person
-  // checking by hand, so it doesn't count. Doesn't require the target to resolve.
+  // checkedBy: programmatic or discriminative needs a `checks` entry pointing at something that
+  // runs outside the document - a test, lint rule, or config that runs a model (an `href`). A checklist step (a `to`)
+  // is a person checking by hand, so it doesn't count. Doesn't require the target to resolve.
+  // The other three values are judged against the statement, so `checks` is optional there.
   const runsOutside = (r) => typeof r === "string" || (r && typeof r === "object" && typeof r.href === "string");
   for (const [si, section] of sections.entries()) {
     if (section.kind !== "guidelines") continue;
     for (const [i, item] of (section.items || []).entries()) {
-      if (item.checkedBy !== "automated") continue;
+      if (item.checkedBy === "automated") {
+        // Removed in 0.24.0. The schema already rejects the value; this says what replaced it.
+        report.error(
+          `entry "${entry.id}" ${section.kind} item[${i}] declares checkedBy: automated, which 0.24.0 removed. Say who or what decides: programmatic (code), discriminative (a trained model), or generative (an LLM)`,
+          { pointer: `${base}/sections/${si}/items/${i}/checkedBy`, fix: "Replace `automated` with `programmatic`, `discriminative` or `generative`, or run scripts/tools/migrate-to-0.24.js." },
+        );
+        continue;
+      }
+      if (item.checkedBy !== "programmatic" && item.checkedBy !== "discriminative") continue;
       if (!(Array.isArray(item.checks) && item.checks.some(runsOutside))) {
         report.error(
-          `entry "${entry.id}" ${section.kind} item[${i}] declares checkedBy: automated but its \`checks\` points at no test, lint rule or agent eval (an \`href\`) that actually runs the check`,
+          `entry "${entry.id}" ${section.kind} item[${i}] declares checkedBy: ${item.checkedBy} but its \`checks\` points at no test, lint rule, or config that runs a model (an \`href\`) that actually runs the check`,
           { rule: RULES.CHECKED_BY_NEEDS_REF, pointer: `${base}/sections/${si}/items/${i}/checkedBy` },
         );
       }
@@ -1026,7 +1035,7 @@ function validateRefPlacement(doc, report, opts = {}) {
       reportMisfiled(entity.refs, entity.kind === "component" ? COMPONENT_FIELDS : ENTRY_FIELDS, `"${entity.id}"`, entityPointer, report);
     }
     (Array.isArray(entity.sections) ? entity.sections : []).forEach((section, si) => {
-      if (!section || !["guidelines", "definitions", "steps"].includes(section.kind)) return;
+      if (!section || !["guidelines", "definitions", "steps", "examples"].includes(section.kind)) return;
       const fields = section.kind === "guidelines" ? GUIDELINE_FIELDS : ITEM_FIELDS;
       (Array.isArray(section.items) ? section.items : []).forEach((item, ii) => {
         const at = `${entityPointer}/sections/${si}/items/${ii}`;

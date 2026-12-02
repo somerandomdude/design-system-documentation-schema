@@ -148,11 +148,11 @@ A system's `metadata.platforms` lists the platforms it ships on. Once that list 
 
 ### 5.1 Every section
 
-Every section MUST have a `kind` and a `for` (schema: sections/section). It MUST also have `items`, `freeform` content, or both (schema: sections/section). `kind` is `guidelines`, `definitions`, `steps`, `section`, or a namespaced custom kind.
+Every section MUST have a `kind` and a `for` (schema: sections/section). It MUST also have `items`, `freeform` content, or both (schema: sections/section). `kind` is `guidelines`, `definitions`, `steps`, `examples`, `section`, or a namespaced custom kind.
 
 `for` says who the section is written for: `all`, `human` or `agent`. A tool showing documentation to people SHOULD NOT show a `for: agent` section. An agent SHOULD read every section, not only the `for: agent` ones.
 
-A `guidelines`, `definitions` or `steps` section MUST NOT have any field that its schema file doesn't declare, on the section or on its items (schema: sections/guidelines, sections/definitions, sections/steps). A generic `section` is checked the same way as a generic entry (DSDS-24).
+A `guidelines`, `definitions`, `steps` or `examples` section MUST NOT have any field that its schema file doesn't declare, on the section or on its items (schema: sections/guidelines, sections/definitions, sections/steps, sections/examples). A generic `section` is checked the same way as a generic entry (DSDS-24).
 
 Each freeform entry MUST have a `title` (schema: sections/section).
 
@@ -167,11 +167,11 @@ It MUST have a `level` unless it has `refs` (schema: sections/guidelines).
 
 When an item that reuses another states its own `level`, the two MUST match (DSDS-10).
 
-`checkedBy` says how the rule is checked: `automated`, `assisted` or `manual`. An `automated` rule MUST list at least one test, lint rule or agent eval in `checks` that runs it (DSDS-03).
+`checkedBy` says who or what decides whether the rule holds: `programmatic` (hand-written code), `discriminative` (a model that returns decisions, like Jev), `generative` (a generative model such as an LLM), `assisted` (a tool flags cases and a person decides) or `manual` (a person). A `programmatic` or `discriminative` rule MUST list at least one test, lint rule, or config that runs the model in `checks` (DSDS-03). A `generative`, `assisted` or `manual` rule is judged against its `statement`, so it MUST have a `statement`, or reuse one with `same-as` (schema: sections/guidelines). Its `checks` is optional.
 
-### 5.3 Definitions and steps
+### 5.3 Definitions, steps and examples
 
-A definitions item MUST have a `term` and a `definition`, unless it has `refs` (schema: sections/definitions). A steps item MUST have a `title`, unless it has `refs` (schema: sections/steps).
+A definitions item MUST have a `term` and a `definition`, unless it has `refs` (schema: sections/definitions). A steps item MUST have a `title`, unless it has `refs` (schema: sections/steps). An examples item MUST have a `title` (schema: sections/examples). It can't reuse another item with `same-as`, since it has no `refs`.
 
 Use `context` on a definitions section to say what it's for: `anatomy`, `terms`, `keyboard`, `events`, or a namespaced value.
 

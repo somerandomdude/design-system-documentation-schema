@@ -48,7 +48,7 @@ Pre-1.0 breaking changes land batched into a named release, not trickled one fie
 
 **0.21.0 was a breaking window, and it is now closed.** It changed one shape — a component trait — and it changed it twice: `traitType` became required, and `setBy` was removed. Both landed in the same release rather than one per minor, which is what "batched" means here, and `scripts/tools/migrate-to-0.21.js` handles both in a single pass. There was no deprecation window first; pre-1.0 that is allowed, and it is the commitment this page makes above. 0.20.0 was the previous window, replacing the entity/`documentBlocks` model.
 
-**0.22.0 was a breaking window, and it is now closed.** It's the last one planned before 1.0. It simplifies the format rather than adding to it:
+**0.22.0 was a breaking window, and it is now closed.** It simplifies the format rather than adding to it:
 
 - `purpose` (on entries, traits and trait values) and `metadata.context` fold into `description`, so there's one place to say why something exists.
 - A section no longer carries `metadata`.
@@ -63,7 +63,15 @@ Pre-1.0 breaking changes land batched into a named release, not trickled one fie
 - `rel` goes from 23 values to 14. `test`, `lint-rule` and `agent-test` become `checked-by`, with the kind of check in `role`; `external-link` becomes `cites` or `relates-to`; `storybook` becomes `demo`; `package` becomes `source`; `see-also`, `pairs-with` and `excludes` become `relates-to`.
 - `rel: file` is only for DSDS documents. A code file or DTCG token file is `rel: source`. A token's or theme's `source` and a component's `sourceFiles[].file` take no `rel`.
 
-`scripts/tools/migrate-to-0.22.js` covers all of it in one pass. From here, the plan is additive releases (new optional fields, new fixtures, restored tooling) until the 1.0 criteria below are met.
+`scripts/tools/migrate-to-0.22.js` covers all of it in one pass.
+
+**0.24.0 is a small breaking window, and it is now closed.** It changes one field, `checkedBy`, and adds one section kind:
+
+- `checkedBy: automated` is removed. The new values say who or what decides whether a rule holds: `programmatic` (hand-written code), `discriminative` (a model that returns decisions, like Jev), `generative` (a generative model such as an LLM), `assisted` and `manual`. There was no deprecation release first. A pre-1.0 minor release is allowed to break, and the migration script rewrites every `automated` value.
+- A `programmatic` or `discriminative` rule needs a test, lint rule, or config that runs the model in `checks` (`DSDS-03`). A `generative`, `assisted` or `manual` rule is judged against its `statement`, so it must have one, or reuse one with `same-as`. Its `checks` stays optional.
+- `examples` is a new section kind, for an entry whose examples are the content. Its items are the same example objects used elsewhere, with a required `title`, an optional `id`, and `uses`. A common example now takes an optional `id` too. This part is additive.
+
+`scripts/tools/migrate-to-0.24.js` covers the `checkedBy` change. From here, the plan is additive releases (new optional fields, new fixtures, restored tooling) until the 1.0 criteria below are met.
 
 ## How schema changes get made
 
@@ -76,6 +84,10 @@ A document already in the 0.20 YAML shape takes a different script: `scripts/too
 ## Migrating a 0.21.x document
 
 `scripts/tools/migrate-to-0.22.js <files-or-dirs…> [--dry-run]` brings a 0.21 document to 0.22.0. It folds `purpose` and `metadata.context` into `description`, moves a section's `metadata` to that section's `$extensions["com.dsds.migration"]`, maps `origin.author` to `assisted` or `generated`, renames and merges `rel` values, drops the `rel` from pointers in named fields, turns a `rel: file` that points at a code or token file into `rel: source`, and moves a checklist step's `checks` onto the guideline it verifies. Like the 0.21 script, it edits the file in place and keeps comments. It reports every fold so you can reread the description it produced. Don't run it on the output of `migrate-to-0.20.js`, which already produces the 0.22.0 shape.
+
+## Migrating a 0.22.x or 0.23.x document
+
+`scripts/tools/migrate-to-0.24.js <files-or-dirs…> [--dry-run]` brings a 0.22 or 0.23 document to 0.24.0. It rewrites `checkedBy: automated` to `programmatic` and moves `schemaVersion` and any versioned `$schema` URL to 0.24.0. It edits the file in place, so comments survive. It doesn't guess further: it reports any rule with an `agent-test` check, which may be `generative`, and any `generative`, `assisted` or `manual` rule with no `statement` and no `same-as`.
 
 ## Designed to grow without a version bump
 
@@ -93,7 +105,7 @@ A few fields are locked to a fixed list of values, because the number of possibl
 
 - **`entry.kind`** — five well-known values (`system`, `component`, `token`, `theme`, `entry`), four with their own `entries/<kind>.schema.yaml` file, plus a custom dot-separated kind name (e.g. `acme.icon-library`) for a document that wants its own recognizable name. Adding a well-known value changes what this spec can describe at all, so that bar stays high.
 - **`common/requirement-level`** — five values (`must`, `should`, `should-not`, `must-not`, `may`), taken directly from RFC 2119. This vocabulary belongs to that standard, not DSDS.
-- **`sections/*` (the four section kinds)** — `guidelines`, `definitions`, `steps`, `section`. Any entry kind can use any of these. `section` is the generic fallback, the same role `entry` plays for entries; `freeform` isn't a section kind at all, it's a field every section kind can carry. The part of the schema most likely to still change before 1.0.
+- **`sections/*` (the five section kinds)** — `guidelines`, `definitions`, `steps`, `examples`, `section`. Any entry kind can use any of these. `section` is the generic fallback, the same role `entry` plays for entries; `freeform` isn't a section kind at all, it's a field every section kind can carry. The part of the schema most likely to still change before 1.0.
 
 ## Criteria for declaring 1.0
 

@@ -30,7 +30,7 @@ Every integration below is a field that exists today, not a plan. `rel` values c
 | Component API contract, already generated | [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (CEM), or any standard contract document | A component's `specs` |
 | Component source, per platform | `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | A component's `sourceFiles` |
 | Stories and live demos | [Component Story Format](https://storybook.js.org/docs/api/csf) (CSF), Storybook, or an equivalent | A `refs`/`examples` entry with `rel: demo` |
-| Whether a guideline actually holds | A test or lint rule — vitest, axe-core, stylelint, ESLint | A guideline's `checks`, with `role: test`, `lint-rule` or `agent-test` |
+| Whether a guideline actually holds | A test or lint rule — vitest, axe-core, stylelint, ESLint | A guideline's `checks`, with `role: test`, `lint-rule`, `classifier` or `agent-test` |
 | Why a guideline exists | WCAG, ARIA APG, MDN, an internal RFC | A guideline's `evidence` |
 | Design artifacts | Figma or another design tool | A `refs` entry with `rel: design`, or `metadata.preview` |
 | Distribution | npm, or any package registry | A component's `imports[].package`, or `rel: source` |
@@ -119,19 +119,19 @@ examples:
 
 ## Tests and lint rules
 
-This is the integration that makes a guideline falsifiable rather than decorative. A guideline that claims automated verification MUST say what runs it — `DSDS-03` enforces exactly that.
+This is the integration that makes a guideline falsifiable rather than decorative. A guideline that claims a `programmatic` or `discriminative` check MUST say what runs it — `DSDS-03` enforces exactly that.
 
 ```yaml
 - level: must
   statement: Every icon-only button MUST have an accessible name.
-  checkedBy: automated
+  checkedBy: programmatic
   checks:
     - href: ./tests/button.a11y.test.ts
       role: test
       note: vitest + axe-core
 ```
 
-`checks` holds every way the rule gets checked, and needs no `rel`: the field says it. `role` says which kind of check each one is — `test` for the design system's own test suite, `lint-rule` for a static check (an ESLint or stylelint rule), `agent-test` for an eval that runs an AI agent against the guideline. A checklist step that verifies the rule goes here too, as a `to`. Nothing constrains the runner: DSDS names the check and points at the thing that proves it.
+`checks` holds every way the rule gets checked, and needs no `rel`: the field says it. `role` says which kind of check each one is — `test` for the design system's own test suite, `lint-rule` for a static check (an ESLint or stylelint rule), `classifier` for a config that runs a trained model such as Jev, `agent-test` for an eval that runs an AI agent against the guideline. For a `generative`, `assisted` or `manual` rule, `checks` is optional and applies the statement: an eval config, the tool that flags cases, or a checklist step, as a `to`. Nothing constrains the runner: DSDS names the check and points at the thing that proves it.
 
 ## Standards and evidence
 

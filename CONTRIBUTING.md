@@ -1,6 +1,6 @@
 # Contributing to DSDS
 
-This is an early-stage, pre-1.0 specification (currently 0.23.2), maintained
+This is an early-stage, pre-1.0 specification (currently 0.24.0), maintained
 by one person. Feedback and contributions are welcome — this file says what
 a contribution needs to land and stay landed.
 
@@ -131,7 +131,7 @@ a wrapper for its own sake — if a script isn't listed, it doesn't exist.
 | --- | --- |
 | `npm run check:all` | The whole gate: `check`, then `build`, then `check:docs`. What CI runs. |
 | `npm run check` | Bundle, `$id`-matches-path, rule-catalog drift, every example and fixture, the conformance suite, generated-artifact freshness. Needs no `site/dist/`. |
-| `npm run check:docs` | Markdown mirrors, their text (every block on a page is in its `.md`), every reference on the schema page links to its definition, internal links, YAML examples in code blocks, one current version everywhere it's stated, nav/footer page coverage, this reference, the edge function's page list, CSS. Reads `site/dist/` — build first. |
+| `npm run check:docs` | Markdown mirrors, their text (every block on a page is in its `.md`), every reference on the schema page links to its definition, every curated example on the schema page matches its definition, internal links, YAML examples in code blocks, one current version everywhere it's stated, nav/footer page coverage, this reference, the edge function's page list, CSS. Reads `site/dist/` — build first. |
 | `npm run check:live` | Fetches the published site and checks every URL in the sitemap, `llms.txt` and `manifest.json` answers 200 with the right type, and each page's Markdown mirror answers. Needs the network, so it isn't in `check` or `check:all`. Run it after a deploy; `--base <url>` checks another host. |
 | `npm run build` | Regenerates every generated artifact, then builds the site into `site/dist/`. Launches no browser. Warns if it changed a *released* (git-tagged) version's published artifacts; add `-- --strict-versions` to make that fatal. |
 | `npm run dev` | Local preview server. |
@@ -149,6 +149,7 @@ a wrapper for its own sake — if a script isn't listed, it doesn't exist.
 | `npm run migrate` | Converts a pre-0.20 `.dsds.json` document (the model before 0.20.0) to a `.dsds.yaml` one in the current shape: `npm run migrate -- <files-or-dirs…> [--dry-run]`. This is the whole migration from that model, with no second step. Best-effort — run `validate` on the output. |
 | `node scripts/tools/migrate-to-0.21.js` | For a document already in 0.20.x YAML: adds `traitType` to every component trait and removes `setBy`, in place: `<files-or-dirs…> [--dry-run]`. Not an npm script, and not needed after `npm run migrate`. |
 | `node scripts/tools/migrate-to-0.22.js` | For a document in 0.21.x YAML: folds `purpose` and `metadata.context` into `description`, moves section `metadata` under `$extensions`, maps `origin.author` to its three values, merges `rel` values and moves pointers into their named fields, in place: `<files-or-dirs…> [--dry-run]`. Keeps comments. Not an npm script, and not needed after `npm run migrate`. |
+| `node scripts/tools/migrate-to-0.24.js` | For a document in 0.22.x or 0.23.x YAML: rewrites `checkedBy: automated` to `programmatic`, moves the version, and reports rules that may be `generative` or that lack a `statement`: `<files-or-dirs…> [--dry-run]`. Not an npm script. |
 | `npm run compose` | Concatenates hand-split `.dsds.yaml` fragments into one document before validation. |
 | `npm run bump-version` | The release driver. Rewrites every version reference, regenerates, builds, checks, commits, tags. |
 | `npm run og:generate` | Regenerates `site/assets/og-image.png`. Needs Chromium. Run it and commit the result only when the logo or the accent/text tokens change — the build does not do this for you. |
