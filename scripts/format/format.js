@@ -57,7 +57,18 @@ function itemOrder(kind) {
   // the pre-promotion inline shape in case a future kind skips naming it.
   if (itemsRef.$ref && itemsRef.$ref.startsWith("#/$defs/")) {
     const defName = itemsRef.$ref.slice("#/$defs/".length);
-    return Object.keys(doc.$defs[defName].properties);
+    const def = doc.$defs[defName];
+    if (def.properties) return Object.keys(def.properties);
+    // A shape composed from the common example (`examples`): the fields of every member it
+    // points at, in order, then its own, with `$extensions` last like everywhere else.
+    const keys = [];
+    for (const member of def.allOf || []) {
+      const fromMember = member.$ref
+        ? Object.keys(loadYaml(path.join(schemaDir, member.$ref.replace(/^https:\/\/designsystemdocspec\.org\/v[^/]+\//, ""))).properties || {})
+        : Object.keys(member.properties || {});
+      for (const k of fromMember) if (!keys.includes(k)) keys.push(k);
+    }
+    return [...keys.filter((k) => k !== EXT_KEY), ...(keys.includes(EXT_KEY) ? [EXT_KEY] : [])];
   }
   return Object.keys(itemsRef.properties);
 }
@@ -78,6 +89,7 @@ const ITEM_ORDER = {
   guidelines: itemOrder("guidelines"),
   definitions: itemOrder("definitions"),
   steps: itemOrder("steps"),
+  examples: itemOrder("examples"),
 };
 const COMBO_ORDER = declaredProps("common/combo.schema.yaml");
 // ref.schema.yaml is a oneOf (a bare string, or the object form); only the object has fields.

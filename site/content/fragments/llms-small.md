@@ -66,8 +66,8 @@ A guideline item states one rule:
 - `level`: how strict it is. One of {{LEVELS}}.
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
-- `checkedBy`: how the rule is verified. `automated` (a tool checks it), `assisted` (a tool flags likely cases and a person decides), or `manual`. Leave it out if you don't know yet.
-- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule` or `agent-test`; or a checklist step as a `to`. `checkedBy: automated` needs at least one `href`.
+- `checkedBy`: who or what decides whether the rule holds. `programmatic` (code: a test or lint rule), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM judging the statement), `assisted` (a tool flags likely cases and a person decides), or `manual`. Leave it out if you don't know yet. `generative`, `assisted` and `manual` rules need a `statement`.
+- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need at least one `href`; for the other values `checks` is optional.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
 - `example`, `tags`, and `refs` for any other pointer.
@@ -130,7 +130,7 @@ Common fixes:
 
 - An unknown field: most DSDS objects are closed, so a misspelled field fails. On a generic `entry` or `section` it's a warning (`DSDS-24`) that names the closest real field. Vendor data goes in `$extensions`, under a namespaced key like `com.figma`.
 - A `to:` that doesn't resolve (`DSDS-05`, `DSDS-08`): fix the id, or validate the files that define it in the same run.
-- `checkedBy: automated` with no `checks` ref (`DSDS-03`): add the ref, or use `assisted` or `manual`.
+- `checkedBy: programmatic` or `discriminative` with no `checks` ref (`DSDS-03`): add the ref, or use `generative`, `assisted` or `manual`.
 - A `uses` chain that loops back on itself (`DSDS-06`): break the loop.
 
 Every rule, with how to fix it: {{SITE_URL}}/conformance#rule-details

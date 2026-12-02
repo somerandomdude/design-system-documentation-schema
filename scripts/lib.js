@@ -215,7 +215,7 @@ function findRefs(value, at, out, pointer = "", impliedRel = null, field = null)
 // ---------------------------------------------------------------------------
 
 // The field an item's id is derived from, per section kind (common/id.schema.yaml).
-const PRIMARY_TEXT = { guidelines: "statement", definitions: "term", steps: "title" };
+const PRIMARY_TEXT = { guidelines: "statement", definitions: "term", steps: "title", examples: "title" };
 
 // common/id.schema.yaml's derivation: lowercase, every run of characters outside [a-z0-9]
 // becomes one dash, leading and trailing dashes trimmed. null when nothing is left.
@@ -230,7 +230,7 @@ function deriveId(text) {
  * { target, type, source, pointer, sectionKind }: `type` is item, freeform, nested, trait or
  * value; `source` is explicit, derived, inherited or trait. Pointers are relative to the entry.
  *
- * - A section item (guidelines, definitions, steps) or a freeform entry, at any depth, is
+ * - A section item (guidelines, definitions, steps, examples) or a freeform entry, at any depth, is
  *   addressed by its `id`, or failing that by the id derived from its primary text.
  * - An item with neither - a pure pointer that reuses another item through `same-as` - takes
  *   the address of the item it reuses (the part after `#`), with source `inherited`.

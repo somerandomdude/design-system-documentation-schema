@@ -112,7 +112,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 |---|---|
 | [`DSDS-01`](#dsds-01) | At most one `sourceFiles` entry per platform. |
 | [`DSDS-02`](#dsds-02) | Once a system lists its platforms in `metadata.platforms`, no other platform can be used. |
-| [`DSDS-03`](#dsds-03) | A `checkedBy: automated` rule needs something that actually runs it. |
+| [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` rule needs something that actually runs it. |
 | [`DSDS-04`](#dsds-04) | Entry and shared ids are unique within a document. |
 | [`DSDS-05`](#dsds-05) | An `entryId#itemId` ref must point at something that exists. |
 | [`DSDS-06`](#dsds-06) | A `uses`, `extends`, `same-as` or `replaced-by` chain must not loop. |
@@ -186,17 +186,17 @@ When a `kind: system` entry lists `metadata.platforms`, every `platform` used an
 
 ### DSDS-03
 
-**A `checkedBy: automated` rule needs something that actually runs it.**
+**A `programmatic` or `discriminative` rule needs something that actually runs it.**
 
 *Checked by `dsds-validate`.*
 
-A guideline that says it's checked automatically has to list, in its `checks`, at least one test, lint rule or agent eval: a pointer with an `href` to something that runs outside the document. A checklist step (a `to`) doesn't count, because a person works through it. Without one, "automated" is a label nobody can verify.
+A guideline checked by code (`programmatic`) or by a model that returns decisions, like Jev (`discriminative`) has to list, in its `checks`, at least one test, lint rule, or config that runs the model: a pointer with an `href` to something that runs outside the document. A checklist step (a `to`) doesn't count, because a person works through it. Without one, the value is a label nobody can verify. `generative`, `assisted` and `manual` rules are judged against their statement, so they don't need one.
 
-**How to fix:** Add the test, lint rule or agent eval to `checks` as an `href`, with `role` saying which. If nothing runs it, change `checkedBy` to `assisted` or `manual`.
+**How to fix:** Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change `checkedBy` to `generative`, `assisted` or `manual`.
 
-**Note:** This only checks that such a pointer exists, not what it proves. An agent eval often gives a pass rate or a judged score rather than a clear pass or fail. So `checkedBy: assisted` is the more honest choice, unless the eval really does give the same yes-or-no answer every time.
+**Note:** This only checks that such a pointer exists, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
 
-**Example that breaks it:** [`DSDS-03-checked-by-needs-ref.yaml`](/examples/invalid/DSDS-03-checked-by-needs-ref.yaml)
+**Example that breaks it:** [`DSDS-03-checked-by-needs-ref.yaml`](/examples/invalid/DSDS-03-checked-by-needs-ref.yaml), [`DSDS-03-discriminative-needs-ref.yaml`](/examples/invalid/DSDS-03-discriminative-needs-ref.yaml)
 
 ### DSDS-04
 
@@ -326,9 +326,9 @@ A token's `description` is optional and meant to be short. If an author writes o
 
 `checkedBy` says whether a guideline is checked automatically, with help, or by hand. Leaving it out means a tool can't tell whether the rule can be checked at all, not just that nobody has yet. Only `must` and `must-not` items are flagged: a `should` or `may` item that doesn't say how it's checked matters much less. An item that reuses another with `same-as` (DSDS-10) takes the target's `checkedBy`, like the rest of its content, so it's only flagged when neither one has it. A `same-as` target in another document isn't flagged: the lint can't see it, and making the pointer repeat its `checkedBy` would defeat the point of the pointer.
 
-**How to fix:** Add `checkedBy: manual`, `checkedBy: assisted`, or `checkedBy: automated` with a `checks` ref.
+**How to fix:** Add `checkedBy`: `programmatic` or `discriminative` with a `checks` ref, or `generative`, `assisted` or `manual`.
 
-**Note:** DSDS-03 already blocks a narrower case: `checkedBy: automated` with no `checks` to back it. This advisory rule covers the case DSDS-03 can't see: `checkedBy` left out entirely.
+**Note:** DSDS-03 already blocks a narrower case: `checkedBy: programmatic` or `discriminative` with no `checks` to back it. This advisory rule covers the case DSDS-03 can't see: `checkedBy` left out entirely.
 
 ### DSDS-15
 
@@ -370,9 +370,9 @@ Reported that an entry's own fields weren't in STYLE_GUIDE.md's order. That orde
 
 *A suggestion from `dsds-lint`. It never fails a build.*
 
-STYLE_GUIDE.md §4 asks for sections of the same `kind` to sit together, with the kinds running from general to specific: guidelines, definitions, steps, then the generic `section`. Several `guidelines` sections are ordered by scope: `framing: when-to-use` first, then `how-to-use` or no framing. Sections with the same framing are then ordered by who they're for: `for: all`, then `human`, then `agent`.
+STYLE_GUIDE.md §4 asks for sections of the same `kind` to sit together, with the kinds running from general to specific: guidelines, definitions, steps, examples, then the generic `section`. Several `guidelines` sections are ordered by scope: `framing: when-to-use` first, then `how-to-use` or no framing. Sections with the same framing are then ordered by who they're for: `for: all`, then `human`, then `agent`.
 
-**How to fix:** Keep sections of one kind together, in the order guidelines, definitions, steps, section. Order guidelines sections by framing, then audience.
+**How to fix:** Keep sections of one kind together, in the order guidelines, definitions, steps, examples, section. Order guidelines sections by framing, then audience.
 
 **Note:** Framing comes first and audience second, so audience is only compared between sections with the same framing. A `for: agent` when-to-use section rightly comes before a `for: all` how-to-use one, so comparing audience across framings would flag something that's fine. Until 0.22.0 a section with `tags` was ranked as a third, narrowest group. That gave `tags` two jobs, classifying a section and placing it, so tagging a section could put it out of order. `tags` only classify now, and this rule ignores them.
 
@@ -523,9 +523,13 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 
 {/* dsds:normative-index */}
 
-*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 20 statements: 14 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
+*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 21 statements: 15 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
 
 ### common
+
+#### common/example
+
+- **MUST** — In an `examples` section a conforming consumer MUST derive one from the example's `title` when it's left out. <small>`common/example§.id.1`</small>
 
 #### common/extensions
 

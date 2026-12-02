@@ -1,0 +1,52 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://designsystemdocspec.org/v0.24.0/sections/examples.schema.yaml
+title: ExamplesSection
+description: >-
+  Worked examples of an entry, each one a named instance: a screenshot, a
+  recording, a live story, or a short written walkthrough.
+$comment: >-
+  Use this when the examples are the content. An example that illustrates one
+  rule belongs on that rule's own `example` field, and one that belongs to a
+  step on the step's `examples`. Each item has the same fields as
+  common/example.schema.yaml, plus `uses`, and a required `title` so every
+  example has a heading a reader can scan and an address a pointer can name.
+
+allOf:
+  - $ref: https://designsystemdocspec.org/v0.24.0/sections/section.schema.yaml
+  - type: object
+    properties:
+      kind:
+        const: examples
+        description: Marks this section as a set of examples.
+      items:
+        type: array
+        minItems: 1
+        description: The examples, in order.
+        items:
+          $ref: "#/$defs/exampleItem"
+
+unevaluatedProperties: false
+
+$defs:
+  exampleItem:
+    description: One named example of the entry in use.
+    $comment: >-
+      The common example, closed, with `title` required and `uses` added.
+      Composed rather than copied, so a field added to common/example
+      reaches this section too.
+    allOf:
+      - $ref: https://designsystemdocspec.org/v0.24.0/common/example.schema.yaml
+      - type: object
+        required: [title]
+        properties:
+          title:
+            description: The example's heading. In this section it's required, and an `id` left out is derived from it.
+          uses:
+            $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/targets
+            description: "Entries this example shows, like the components in it (uses). No `rel` is needed."
+            example:
+              - to: button
+          $extensions:
+            $ref: https://designsystemdocspec.org/v0.24.0/common/extensions.schema.yaml
+            description: Escape hatch for tool data scoped to just this one example, keyed by namespace.
+    unevaluatedProperties: false

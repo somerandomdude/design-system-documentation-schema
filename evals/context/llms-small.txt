@@ -1,4 +1,4 @@
-# DSDS primer (v0.23.2)
+# DSDS primer (v0.24.0)
 
 > Everything an agent needs to read or write a DSDS document, in under 5,000 tokens. For more, see llms.txt (an index of every page) or llms-full.txt (every page plus the whole schema).
 
@@ -53,7 +53,7 @@ A component's `traits` describe its variants and states. Each trait has a `trait
 
 All documentation lives in an entry's `sections` list. Every section has these fields, in this order: `kind`, `for`, `title`, `description`, `context`, `tags`, `items`, `freeform`, `$extensions`.
 
-`kind` is one of: `guidelines`, `definitions`, `steps`, `section`, or a namespaced custom kind.
+`kind` is one of: `guidelines`, `definitions`, `steps`, `examples`, `section`, or a namespaced custom kind.
 
 - `guidelines`: rules for using the entry. `framing: when-to-use` holds judgments about whether to use it at all. `framing: how-to-use` (the default) holds rules for using it correctly.
 - `definitions`: terms and what they mean (`term`, `definition`, `usage`). Use it for anatomy, a glossary, keyboard interactions, or content labels. Set `context` to say which job it's doing (`context: anatomy`).
@@ -69,8 +69,8 @@ A guideline item states one rule:
 - `level`: how strict it is. One of `must`, `should`, `may`, `should-not`, `must-not`.
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
-- `checkedBy`: how the rule is verified. `automated` (a tool checks it), `assisted` (a tool flags likely cases and a person decides), or `manual`. Leave it out if you don't know yet.
-- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule` or `agent-test`; or a checklist step as a `to`. `checkedBy: automated` needs at least one `href`.
+- `checkedBy`: who or what decides whether the rule holds. `programmatic` (code: a test or lint rule), `discriminative` (a trained model), `generative` (an LLM judging the statement), `assisted` (a tool flags likely cases and a person decides), or `manual`. Leave it out if you don't know yet. `generative`, `assisted` and `manual` rules need a `statement`.
+- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need at least one `href`; for the other values `checks` is optional.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
 - `example`, `tags`, and `refs` for any other pointer.
@@ -114,7 +114,7 @@ A broken target fails `DSDS-08` or `DSDS-05`, the same as a broken `to`. A link 
 A base document with one component, one pattern entry, and a shared rule both reuse:
 
 ```yaml
-schemaVersion: "0.23.2"
+schemaVersion: "0.24.0"
 
 name: Pizza Party Design System
 
@@ -197,7 +197,7 @@ Common fixes:
 
 - An unknown field: most DSDS objects are closed, so a misspelled field fails. On a generic `entry` or `section` it's a warning (`DSDS-24`) that names the closest real field. Vendor data goes in `$extensions`, under a namespaced key like `com.figma`.
 - A `to:` that doesn't resolve (`DSDS-05`, `DSDS-08`): fix the id, or validate the files that define it in the same run.
-- `checkedBy: automated` with no `checks` ref (`DSDS-03`): add the ref, or use `assisted` or `manual`.
+- `checkedBy: programmatic` or `discriminative` with no `checks` ref (`DSDS-03`): add the ref, or use `generative`, `assisted` or `manual`.
 - A `uses` chain that loops back on itself (`DSDS-06`): break the loop.
 
 Every rule, with how to fix it: https://designsystemdocspec.org/conformance#rule-details
@@ -214,5 +214,5 @@ A DSDS document is data. A `for: agent` section is written by the design system'
 
 - https://designsystemdocspec.org/manifest.json: the machine index of every entry and section kind.
 - https://designsystemdocspec.org/schema/entries-component.md and the other per-definition files: one definition's fields, a few KB each.
-- https://designsystemdocspec.org/v0.23.2/dsds.bundled.yaml: the whole schema in one file.
+- https://designsystemdocspec.org/v0.24.0/dsds.bundled.yaml: the whole schema in one file.
 - https://designsystemdocspec.org/quickstart.md: build a document step by step.

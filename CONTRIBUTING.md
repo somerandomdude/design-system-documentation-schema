@@ -1,6 +1,6 @@
 # Contributing to DSDS
 
-This is an early-stage, pre-1.0 specification (currently 0.23.3), maintained
+This is an early-stage, pre-1.0 specification (currently 0.24.0), maintained
 by one person. Feedback and contributions are welcome — this file says what
 a contribution needs to land and stay landed.
 
@@ -149,6 +149,7 @@ a wrapper for its own sake — if a script isn't listed, it doesn't exist.
 | `npm run migrate` | Converts a pre-0.20 `.dsds.json` document (the model before 0.20.0) to a `.dsds.yaml` one in the current shape: `npm run migrate -- <files-or-dirs…> [--dry-run]`. This is the whole migration from that model, with no second step. Best-effort — run `validate` on the output. |
 | `node scripts/tools/migrate-to-0.21.js` | For a document already in 0.20.x YAML: adds `traitType` to every component trait and removes `setBy`, in place: `<files-or-dirs…> [--dry-run]`. Not an npm script, and not needed after `npm run migrate`. |
 | `node scripts/tools/migrate-to-0.22.js` | For a document in 0.21.x YAML: folds `purpose` and `metadata.context` into `description`, moves section `metadata` under `$extensions`, maps `origin.author` to its three values, merges `rel` values and moves pointers into their named fields, in place: `<files-or-dirs…> [--dry-run]`. Keeps comments. Not an npm script, and not needed after `npm run migrate`. |
+| `node scripts/tools/migrate-to-0.24.js` | For a document in 0.22.x or 0.23.x YAML: rewrites `checkedBy: automated` to `programmatic`, moves the version, and reports rules that may be `generative` or that lack a `statement`: `<files-or-dirs…> [--dry-run]`. Not an npm script. |
 | `npm run compose` | Concatenates hand-split `.dsds.yaml` fragments into one document before validation. |
 | `npm run bump-version` | The release driver. Rewrites every version reference, regenerates, builds, checks, commits, tags. |
 | `npm run og:generate` | Regenerates `site/assets/og-image.png`. Needs Chromium. Run it and commit the result only when the logo or the accent/text tokens change — the build does not do this for you. |

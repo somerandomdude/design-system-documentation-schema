@@ -1,4 +1,4 @@
-# Processing model — DSDS 0.23.2
+# Processing model — DSDS 0.24.0
 
 The schema says what a document can contain. This page says what a tool works out when it reads one. For example: which item a `#` address points to, where a reused rule gets its text, and what replaces something deprecated. 
 
@@ -25,7 +25,7 @@ A consumer MUST treat `entries` and `shared` as one set of ids, so no two entrie
 A `to` written as `entryId#address` points at one thing inside an entry. A consumer MUST work out each thing's address with these rules (vector: addresses):
 
 1. **An item with an `id`** uses that `id`.
-2. **An item without an `id`** uses an id made from its own text: a guideline's `statement`, a definition's `term`, or a step's or freeform entry's `title`. To make it, lowercase the text, turn each run of characters other than `a`–`z` and `0`–`9` into one dash, and remove any dash at either end. "Name it!" becomes `name-it`. This works for freeform entries at any depth.
+2. **An item without an `id`** uses an id made from its own text: a guideline's `statement`, a definition's `term`, or a step's, example's or freeform entry's `title`. To make it, lowercase the text, turn each run of characters other than `a`–`z` and `0`–`9` into one dash, and remove any dash at either end. "Name it!" becomes `name-it`. This works for freeform entries at any depth.
 3. **An item with neither**, because it only reuses another item with `same-as` (§4), uses the address of the item it reuses. That's the part of its `same-as` target after the `#`.
 4. **Anything else inside an item that has its own `id`**, such as an example, uses that `id`.
 5. **A component's trait** uses its `id`. **One value of an enum trait** uses `traitId.valueId`, as in `button#variant.primary`. Combos use the same form. It can't be misread, because a trait id can't contain a dot.
@@ -52,7 +52,7 @@ An inline link names its target the same way a `to` does, so it's found with the
 - For `[text](dsds:target)`, the text to show is the author's. For `<dsds:target>`, a consumer MUST show the first of these the target has (vector: inline-links):
   1. an entry's `name`;
   2. a definition's `term`;
-  3. a step's or freeform entry's `title`;
+  3. a step's, example's or freeform entry's `title`;
   4. a trait's or trait value's `name`;
   5. otherwise, the target itself, without `dsds:`.
 
@@ -106,7 +106,7 @@ Every `rel`, where it's written, and what a consumer does with it:
 | `extends` | an entry's `extends` | This inherits from the target. | extended by | Never merges the target in (§6). Follows it as a chain (§9). |
 | `alternative-to` | `alternatives`, on an entry or a guideline item | Use the target instead, in the situation the entry or rule describes. | the same both ways | Offers the target when this one doesn't fit. |
 | `cites` | a guideline's `evidence` | The outside standard the rule is based on. | cited by | SHOULD show it, so a reader can tell a requirement from a house preference. |
-| `checked-by` | a guideline's `checks` | What checks the rule: a test, lint rule or agent eval (an `href`, with `role` saying which), or a checklist step (a `to`). | checks | Runs it or links to it. `checkedBy: automated` needs one with an `href` (`DSDS-03`). |
+| `checked-by` | a guideline's `checks` | What checks the rule. For a `programmatic` or `discriminative` rule it's what decides: a test, a lint rule, or a config that runs a trained model (an `href`, with `role` saying which). For a `generative`, `assisted` or `manual` rule it's optional and applies the statement: an eval config, the tool that flags cases, or a checklist step (a `to`). | checks | Runs it or links to it. A `programmatic` or `discriminative` rule needs one with an `href` (`DSDS-03`). |
 | `contract` | a component's `specs` | A machine-readable API contract that was already generated. | — | Reads the component's props, slots and events from it, with whatever parser its format needs. |
 | `refines` | a guideline's `refines` | This rule adds to or narrows the target, a broader rule, for any audience. | refined by | Applies both rules (§4). |
 
@@ -175,7 +175,7 @@ What `scripts/resolve/resolve.js` reports, and the rule that catches each one in
 
 Each folder in [`examples/vectors/`](/examples/vectors/) holds one or more documents and an `expected.json`: what a conforming consumer should work out from them. They cover addresses (§2), inline links (§2.4), a project split across files (§3), reused content (§4), reverse relationships (§5), successors (§7) and loops (§9).
 
-They're published with the conformance suite at [`/v0.23.2/conformance-suite/manifest.json`](/v0.23.2/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
+They're published with the conformance suite at [`/v0.24.0/conformance-suite/manifest.json`](/v0.24.0/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
 
 The result has `inlineLinks` only when the project has inline links. Each one says where it is (`from`, `pointer`, `offset`), its `form` and `target`, what it `resolves` to (missing when it doesn't resolve), and its `text`: the author's for `[text](dsds:…)`, the §2.4 text for `<dsds:…>`, and none for a reference definition, whose text is on the link that uses it.
 

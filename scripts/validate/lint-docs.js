@@ -223,7 +223,7 @@ const IMPLEMENTATIONS = {
   },
 
   // STYLE_GUIDE.md §4 - same-kind sections must stay contiguous and general-to-specific
-  // (guidelines, definitions, steps, section); among guidelines sections, breadth decides
+  // (guidelines, definitions, steps, examples, section); among guidelines sections, breadth decides
   // first (when-to-use, how-to-use, then about-one-tag), then audience (all, human, agent)
   // within one breadth tier.
   "section-order": (entry, emit) => {
@@ -323,7 +323,7 @@ function sameAsTargets(item, itemsByEntityId) {
 const DOCUMENT_IMPLEMENTATIONS = {
   // A hard-requirement guideline (level: must/must-not) with no checkedBy at all is invisible
   // to any dashboard built off it. DSDS-03 already blocks the narrower case (checkedBy:
-  // automated with no checks ref); this flags checkedBy left out entirely - unless the item
+  // programmatic or discriminative with no checks ref); this flags checkedBy left out entirely - unless the item
   // borrows its content via a same-as ref (DSDS-10's rel) whose target declares checkedBy, in
   // which case it inherits that too and isn't actually invisible to tooling.
   //
@@ -358,7 +358,7 @@ const DOCUMENT_IMPLEMENTATIONS = {
         if ((item.level === "must" || item.level === "must-not") && !item.checkedBy && !inheritsCheckedBy(item)) {
           emit(
             `${at}${p}/checkedBy`,
-            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checkedBy, and no same-as target that declares one — declare 'automated', 'assisted', or 'manual' so a tool can tell whether this rule is verifiable at all.`,
+            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checkedBy, and no same-as target that declares one — declare 'programmatic', 'discriminative', 'generative', 'assisted', or 'manual' so a tool can tell whether this rule is verifiable at all.`,
           );
         }
       });

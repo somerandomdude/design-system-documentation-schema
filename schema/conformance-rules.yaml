@@ -25,20 +25,22 @@
 - id: DSDS-03
   name: CHECKED_BY_NEEDS_REF
   enforcement: semantic
-  title: "A `checkedBy: automated` rule needs something that actually runs it."
+  title: "A `programmatic` or `discriminative` rule needs something that actually runs it."
   description: >-
-    A guideline that says it's checked automatically has to list, in its
-    `checks`, at least one test, lint rule or agent eval: a pointer with
-    an `href` to something that runs outside the document. A checklist
-    step (a `to`) doesn't count, because a person works through it.
-    Without one, "automated" is a label nobody can verify.
+    A guideline checked by code (`programmatic`) or by a trained model
+    (`discriminative`) has to list, in its `checks`, at least one test,
+    lint rule, or config that runs the model: a pointer with an `href` to something that runs
+    outside the document. A checklist step (a `to`) doesn't count,
+    because a person works through it. Without one, the value is a label
+    nobody can verify. `generative`, `assisted` and `manual` rules are
+    judged against their statement, so they don't need one.
   fix: >-
-    Add the test, lint rule or agent eval to `checks` as an `href`, with `role` saying which. If nothing runs it, change `checkedBy` to `assisted` or `manual`.
+    Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change `checkedBy` to `generative`, `assisted` or `manual`.
   note: >-
-    This only checks that such a pointer exists, not what it proves. An
-    agent eval often gives a pass rate or a judged score rather than a
-    clear pass or fail. So `checkedBy: assisted` is the more honest choice,
-    unless the eval really does give the same yes-or-no answer every time.
+    This only checks that such a pointer exists, not what it proves. A
+    model's result is often a score rather than a clear pass or fail, so a
+    rule checked that way is `generative` or `discriminative`, not
+    `programmatic`.
 
 - id: DSDS-04
   name: UNIQUE_ENTRY_ID
@@ -227,10 +229,10 @@
     making the pointer repeat its `checkedBy` would defeat the point of the
     pointer.
   fix: >-
-    Add `checkedBy: manual`, `checkedBy: assisted`, or `checkedBy: automated` with a `checks` ref.
+    Add `checkedBy`: `programmatic` or `discriminative` with a `checks` ref, or `generative`, `assisted` or `manual`.
   note: >-
-    DSDS-03 already blocks a narrower case: `checkedBy: automated` with no
-    `checks` to back it. This advisory rule covers the case DSDS-03 can't
+    DSDS-03 already blocks a narrower case: `checkedBy: programmatic` or
+    `discriminative` with no `checks` to back it. This advisory rule covers the case DSDS-03 can't
     see: `checkedBy` left out entirely.
 
 - id: DSDS-15
@@ -292,12 +294,12 @@
   description: >-
     STYLE_GUIDE.md §4 asks for sections of the same `kind` to sit
     together, with the kinds running from general to specific: guidelines,
-    definitions, steps, then the generic `section`. Several `guidelines`
+    definitions, steps, examples, then the generic `section`. Several `guidelines`
     sections are ordered by scope: `framing: when-to-use` first, then
     `how-to-use` or no framing. Sections with the same framing are then
     ordered by who they're for: `for: all`, then `human`, then `agent`.
   fix: >-
-    Keep sections of one kind together, in the order guidelines, definitions, steps, section. Order guidelines sections by framing, then audience.
+    Keep sections of one kind together, in the order guidelines, definitions, steps, examples, section. Order guidelines sections by framing, then audience.
   note: >-
     Framing comes first and audience second, so audience is only compared
     between sections with the same framing. A `for: agent` when-to-use
