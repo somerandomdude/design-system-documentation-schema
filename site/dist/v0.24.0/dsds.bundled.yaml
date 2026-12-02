@@ -1166,7 +1166,7 @@ $defs:
     $id: https://designsystemdocspec.org/v0.24.0/sections/examples.schema.yaml
     title: ExamplesSection
     description: 'Worked examples of an entry, each one a named instance: a screenshot, a recording, a live story, or a short written walkthrough.'
-    $comment: Use this when the examples are the content. An example that illustrates one rule belongs on that rule's own `example` field, and one that belongs to a step on the step's `examples`. Each item has the same fields as common/example.schema.yaml, plus `uses`, and a required `title` so every example has a heading a reader can scan and an address a pointer can name.
+    $comment: Use this when the examples are the content. An example that illustrates a rule belongs on that rule's own `example` field, and one that belongs to a step on the step's `examples`. Each item has the same fields as common/example.schema.yaml, plus `uses`, and a required `title`.
     allOf:
       - $ref: https://designsystemdocspec.org/v0.24.0/sections/section.schema.yaml
       - type: object
@@ -1193,6 +1193,9 @@ $defs:
             properties:
               title:
                 description: The example's heading. In this section it's required, and an `id` left out is derived from it.
+              description:
+                $ref: https://designsystemdocspec.org/v0.24.0/common/markdown.schema.yaml
+                description: Describes this example in detail, in Markdown.
               uses:
                 $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/targets
                 description: Entries this example shows, like the components in it (uses). No `rel` is needed.
@@ -1212,7 +1215,7 @@ $defs:
       `statement` is required unless the item points somewhere else instead: a `same-as` ref for a statement already declared once elsewhere (a shared item, or an item in another entry), or a `relates-to` ref with an `href` for a rule tracked in another system, like a ticket. Both go in `refs`. A rule tracked elsewhere can't be judged from this document, so it can't use `generative`, `assisted` or `manual`.
       `alternatives`, `evidence`, `checks` and `refines` are each named for one kind of pointer, so a pointer in them has no `rel` - the field says it (`alternative-to`, `cites`, `checked-by`, `refines`). A tool asking "what backs up this guideline" reads `evidence`. `refs` is the catch-all for every other kind, each with its own `rel`.
       `checkedBy` says who or what decides whether the rule holds. `checks` points at the actual test, lint rule, model, eval config or checklist step. A rule checked by a model or a person (`generative`, `assisted`, `manual`) is judged against its `statement`, so it needs one. `example` always matches `level`, so there's no need for a separate pass/fail flag.
-      An item with no `statement` and a `relates-to` link (just `level` plus the `refs` entry) is intentional, not a gap: it says "this rule exists, at this strictness, tracked in another system" without restating text that lives there. It's unreadable on its own - a reader will have to follow the link to access the rule.
+      An item with no `statement` and a `relates-to` link (just `level` plus the `refs` entry) is intentional: it says "this rule exists, at this strictness, tracked in another system" without restating text that lives there. It's unreadable on its own—a reader will have to follow the link to access the rule.
     allOf:
       - $ref: https://designsystemdocspec.org/v0.24.0/sections/section.schema.yaml
       - type: object
@@ -1324,7 +1327,7 @@ $defs:
                 role: WCAG 2.2 SC 2.4.7 (AA)
           checks:
             $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/targets
-            description: 'What checks this rule (checked-by). For `programmatic` and `discriminative` it''s what decides: a test, a lint rule, or a config that runs a trained model, such as a Jev file (an `href`, with `role` saying which: `test`, `lint-rule` or `classifier`). For `generative`, `assisted` and `manual` it''s optional, and applies the statement: an eval config, the tool that flags cases, or a checklist step (a `to`). No `rel` is needed.'
+            description: 'The tests or evals that checks the rule . For `programmatic` and `discriminative` it''s what returns the decision: a test, a lint rule, or a config for a discriminative model, such as a Jev file (reference with `href` and a `role` defining the type of evalution: `test`, `lint-rule` or `classifier`). This property is optional for `generative`, `assisted` and `manual`, and applies the statement: an eval config, the tool that flags cases, or a checklist step (a `to`). No `rel` is needed.'
             example:
               - href: ./tests/button.a11y.test.ts
                 role: test
@@ -1339,10 +1342,10 @@ $defs:
             description: Who or what decides whether this rule holds.
             $comment: |-
               Listed from most to least repeatable. The value names the decider, not the method: an LLM asked to answer pass or fail is still `generative`.
-              `programmatic`: hand-written code decides, such as a test, a lint rule or a static check. Point `checks` at it (DSDS-03).
-              `discriminative`: a trained classifier or scoring model decides. Point `checks` at the config or script that runs it (DSDS-03), with `role: classifier`.
+              `programmatic`: deterministic code decides, such as a test, a lint rule or a static check. Point `checks` at it (DSDS-03).
+              `discriminative`: a model returns decisions via classifier or scoring model. Point `checks` at the config or script that runs it (DSDS-03), with `role: classifier`.
               `generative`: a generative model, such as an LLM, judges the rule against its `statement`. `checks` is optional: an eval config makes the check repeatable.
-              `assisted`: a tool flags likely cases, and a person makes the call. The tool can be code, a classifier or an LLM. If the tool's result is final, use the value that names it instead.
+              `assisted`: a tool flags likely cases, and a person makes the call. The tool can be code, a classifier or an LLM. If the tool's result is final, use `generative`, `discriminative` or `programmatic` instead.
               `manual`: a person checks this by hand, against the `statement`. `checks` is optional, such as a checklist step.
               Leave this out if you don't know yet how it'll be checked.
           tags:

@@ -35,9 +35,9 @@ $comment: >-
   always matches `level`, so there's no need for a separate pass/fail flag.
 
   An item with no `statement` and a `relates-to` link (just `level` plus
-  the `refs` entry) is intentional, not a gap: it says "this rule exists,
+  the `refs` entry) is intentional: it says "this rule exists,
   at this strictness, tracked in another system" without restating text
-  that lives there. It's unreadable on its own - a reader will have to
+  that lives there. It's unreadable on its own—a reader will have to
   follow the link to access the rule.
 
 allOf:
@@ -150,7 +150,7 @@ $defs:
             role: WCAG 2.2 SC 2.4.7 (AA)
       checks:
         $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/targets
-        description: "What checks this rule (checked-by). For `programmatic` and `discriminative` it's what decides: a test, a lint rule, or a config that runs a trained model, such as a Jev file (an `href`, with `role` saying which: `test`, `lint-rule` or `classifier`). For `generative`, `assisted` and `manual` it's optional, and applies the statement: an eval config, the tool that flags cases, or a checklist step (a `to`). No `rel` is needed."
+        description: "The tests or evals that checks the rule . For `programmatic` and `discriminative` it's what returns the decision: a test, a lint rule, or a config for a discriminative model, such as a Jev file (reference with `href` and a `role` defining the type of evalution: `test`, `lint-rule` or `classifier`). This property is optional for `generative`, `assisted` and `manual`, and applies the statement: an eval config, the tool that flags cases, or a checklist step (a `to`). No `rel` is needed."
         example:
           - href: ./tests/button.a11y.test.ts
             role: test
@@ -163,11 +163,11 @@ $defs:
           decider, not the method: an LLM asked to answer pass or fail
           is still `generative`.
 
-          `programmatic`: hand-written code decides, such as a test, a
+          `programmatic`: deterministic code decides, such as a test, a
           lint rule or a static check. Point `checks` at it (DSDS-03).
 
-          `discriminative`: a trained classifier or scoring model
-          decides. Point `checks` at the config or script that runs it
+          `discriminative`: a model returns decisions via classifier or
+          scoring model. Point `checks` at the config or script that runs it
           (DSDS-03), with `role: classifier`.
 
           `generative`: a generative model, such as an LLM, judges the
@@ -176,7 +176,8 @@ $defs:
 
           `assisted`: a tool flags likely cases, and a person makes the
           call. The tool can be code, a classifier or an LLM. If the
-          tool's result is final, use the value that names it instead.
+          tool's result is final, use `generative`, `discriminative` or
+          `programmatic` instead.
 
           `manual`: a person checks this by hand, against the
           `statement`. `checks` is optional, such as a checklist step.
