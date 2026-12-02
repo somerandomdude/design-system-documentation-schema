@@ -163,9 +163,9 @@ When an item that reuses another states its own `level`, the two MUST match (DSD
 
 `checkedBy` says who or what decides whether the rule holds: `programmatic` (hand-written code), `discriminative` (a model that returns decisions, like Jev), `generative` (a generative model such as an LLM), `assisted` (a tool flags cases and a person decides) or `manual` (a person). A `programmatic` or `discriminative` rule MUST list at least one test, lint rule, or config that runs the model in `checks` (DSDS-03). A `generative`, `assisted` or `manual` rule is judged against its `statement`, so it MUST have a `statement`, or reuse one with `same-as` (schema: sections/guidelines). Its `checks` is optional.
 
-### 5.3 Definitions and steps
+### 5.3 Definitions, steps and examples
 
-A definitions item MUST have a `term` and a `definition`, unless it has `refs` (schema: sections/definitions). A steps item MUST have a `title`, unless it has `refs` (schema: sections/steps).
+A definitions item MUST have a `term` and a `definition`, unless it has `refs` (schema: sections/definitions). A steps item MUST have a `title`, unless it has `refs` (schema: sections/steps). An examples item MUST have a `title` (schema: sections/examples). It can't reuse another item with `same-as`, since it has no `refs`.
 
 Use `context` on a definitions section to say what it's for: `anatomy`, `terms`, `keyboard`, `events`, or a namespaced value.
 

@@ -82,6 +82,6 @@ checks:
   - href: ./tests/button.a11y.test.ts
     role: test
     note: vitest + axe-core
-checkedBy: automated
+checkedBy: programmatic
 tags: [accessibility, naming]
 ```

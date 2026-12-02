@@ -131,7 +131,7 @@ a wrapper for its own sake — if a script isn't listed, it doesn't exist.
 | --- | --- |
 | `npm run check:all` | The whole gate: `check`, then `build`, then `check:docs`. What CI runs. |
 | `npm run check` | Bundle, `$id`-matches-path, rule-catalog drift, every example and fixture, the conformance suite, generated-artifact freshness. Needs no `site/dist/`. |
-| `npm run check:docs` | Markdown mirrors, their text (every block on a page is in its `.md`), every reference on the schema page links to its definition, internal links, YAML examples in code blocks, one current version everywhere it's stated, nav/footer page coverage, this reference, the edge function's page list, CSS. Reads `site/dist/` — build first. |
+| `npm run check:docs` | Markdown mirrors, their text (every block on a page is in its `.md`), every reference on the schema page links to its definition, every curated example on the schema page matches its definition, internal links, YAML examples in code blocks, one current version everywhere it's stated, nav/footer page coverage, this reference, the edge function's page list, CSS. Reads `site/dist/` — build first. |
 | `npm run check:live` | Fetches the published site and checks every URL in the sitemap, `llms.txt` and `manifest.json` answers 200 with the right type, and each page's Markdown mirror answers. Needs the network, so it isn't in `check` or `check:all`. Run it after a deploy; `--base <url>` checks another host. |
 | `npm run build` | Regenerates every generated artifact, then builds the site into `site/dist/`. Launches no browser. Warns if it changed a *released* (git-tagged) version's published artifacts; add `-- --strict-versions` to make that fatal. |
 | `npm run dev` | Local preview server. |

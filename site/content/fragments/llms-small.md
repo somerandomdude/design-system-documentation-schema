@@ -55,6 +55,7 @@ All documentation lives in an entry's `sections` list. Every section has these f
 - `guidelines`: rules for using the entry. `framing: when-to-use` holds judgments about whether to use it at all. `framing: how-to-use` (the default) holds rules for using it correctly.
 - `definitions`: terms and what they mean (`term`, `definition`, `usage`). Use it for anatomy, a glossary, keyboard interactions, or content labels. Set `context` to say which job it's doing (`context: anatomy`).
 - `steps`: a procedure or checklist. Each item has a `title` and `description`. Set `ordered: false` for a checklist.
+- `examples`: named instances of the entry in use. Each item needs a `title`, and can have a `description`, a `showcase` (an image, video or page), a `ref` to a story or file, and `uses`.
 - `section`: free-form content that fits none of the above.
 
 `kind` and `for` are required. `for` is `all`, `human`, or `agent`. A `for: agent` section holds agent-only notes: a hard rule, a common mistake to avoid, or how to tell two similar components apart. It never replaces the `for: all` sections, so read both.

@@ -55,6 +55,7 @@ sourceFiles:
     file: ./src/Button.tsx
 imports:
   - platform: react
+    code: "import { Button } from '@acme/ui';"
     package: "@acme/ui"
 traits:
   - traitType: state
