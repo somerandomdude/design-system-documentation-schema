@@ -112,7 +112,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 |---|---|
 | [`DSDS-01`](#dsds-01) | At most one `source` entry per platform. |
 | [`DSDS-02`](#dsds-02) | Once a system lists its platforms in `metadata.platforms`, no other platform can be used. |
-| [`DSDS-03`](#dsds-03) | A `tool` check needs something that actually runs it. |
+| [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` check needs something that actually runs it. |
 | [`DSDS-04`](#dsds-04) | Entry and shared ids are unique within a document. |
 | [`DSDS-05`](#dsds-05) | An `entryId#itemId` ref must point at something that exists. |
 | [`DSDS-06`](#dsds-06) | A `uses`, `extends`, `same-as` or `replaced-by` chain must not loop. |
@@ -186,13 +186,13 @@ When a `kind: system` entry lists `metadata.platforms`, every `platform` used an
 
 ### DSDS-03
 
-**A `tool` check needs something that actually runs it.**
+**A `programmatic` or `discriminative` check needs something that actually runs it.**
 
 *Checked by `dsds-validate`.*
 
-A guideline with a `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to list, in its `checks`, at least one test, lint rule, or config that runs the model: a pointer with an `href` to something that runs outside the document. A checklist step (a `to`) doesn't count, because a person works through it. Without one, the record is a label nobody can verify. `agent` and `human` records are judged against their statement, so they don't need one.
+A guideline with a `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to list, in its `checks`, at least one test, lint rule, or config that runs the model: a pointer with an `href` to something that runs outside the document. A checklist step (a `to`) doesn't count, because a person works through it. Without one, the check is a label nobody can verify. `generative` and `manual` checks are judged against the statement, so they don't need one.
 
-**How to fix:** Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change the check's `kind` to `generative` (an agent) or `manual`.
+**How to fix:** Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change the check's `kind` to `generative` (a model judges the statement) or `manual` (a person).
 
 **Note:** This only checks that such a pointer exists, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
 
@@ -228,7 +228,7 @@ When a ref's `to` has a `#` (see [common/ref](schema.html#common-ref)), the entr
 
 *Checked by `dsds-validate`.*
 
-A consumer follows these four kinds of pointer from one thing to the next, to find out what an entry is built from, what it inherits from, where an item's content is stated, and what replaces something deprecated. Following any of them must never lead back to where it started, or the question has no answer. `uses` and `extends` link entries. `same-as` and `replaced-by` link items, trait values and entries. Each kind is checked on its own.
+A consumer follows these four kinds of pointer from one thing to the next, to find out what an entry is built from, what it inherits from, where an item's content is stated, and what replaces something deprecated. Following any of them must never lead back to where it started, or the question has no answer. `uses` and `extends` link entries. `same-as` and `replaced-by` link items, trait values and entries. Each kind is checked on its own. A part's `uses` back to its whole isn't a loop: an anatomy item that uses `tab` makes `tab` a part of `tabs`, and `tab` using `tabs` for its context is expected.
 
 **How to fix:** Remove or change one ref so the chain no longer leads back to where it started.
 
@@ -290,7 +290,7 @@ An item that reuses another with `same-as` takes the target's `level`, so it doe
 
 A relative path should point at a real file. That covers a component's `source` (each item's `href`), a token's or theme's `source`, and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A component's `source` path starts from the system's `metadata.sourceRoot` when the validator can see it (in the same document, or in a file validated in the same run), and from the document's own folder otherwise. A `sourceRoot` that's a URL isn't checked. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped.
 
-**How to fix:** Fix the path so it's correct relative to this document's folder (or, for `source`, the system's `sourceRoot`), or remove the reference if the file is gone. If the code lives in another repository, set `metadata.sourceRoot` on the system entry.
+**How to fix:** Fix the path so it's correct relative to this document's folder (or, for a component's `source`, the system's `sourceRoot`), or remove the reference if the file is gone. If the code lives in another repository, set `metadata.sourceRoot` on the system entry.
 
 **Note:** A warning, which becomes a failure with `--strict`, like `DSDS-05`, `DSDS-08` and `DSDS-09`. It's opt-in for a similar reason: it's the one rule that opens files the validator otherwise wouldn't read.
 

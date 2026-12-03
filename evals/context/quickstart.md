@@ -548,10 +548,14 @@ shared:
             level: must
             statement: Minimum touch target 44x44px.
             checks:
+              - kind: programmatic
+                href: ./tests/touch-target.test.ts
+                role: test
               - kind: manual
+                note: A person reviews the targets the test flags.
 ```
 
-The button's accessibility section uses `tags: [accessibility]` to identify its topic for conforming consumers, while its `same-as` pointer supplies the shared rule. Keep unrelated guidance in a separate section. The tag identifies documentation; it does not mean the component has passed an accessibility audit. Use `checks` and `checks` on the rule to describe how it is verified.
+The button's accessibility section uses `tags: [accessibility]` to identify its topic for conforming consumers, while its `same-as` pointer supplies the shared rule. Keep unrelated guidance in a separate section. The tag identifies documentation; it does not mean the component has passed an accessibility audit. Use `checks`, with a `kind` on each check, to describe how the rule is verified.
 
 </ds-guide-section>
 
@@ -606,6 +610,125 @@ entries:
 ```
 
 A link only mentions something. If the entry depends on what it mentions, say so with `uses` as well, as the button does here. Tools read pointers, not prose, to work out what a change affects.
+
+</ds-guide-section>
+
+<ds-guide-section>
+
+### Sub-components
+
+Some components come in parts: Tabs has a tab list, tabs and tab panels, and Dialog has a header, body and footer. DSDS documents each part as a component of its own, and the whole lists its parts in its anatomy.
+
+- **Give each part its own entry.** A part has its own rules, traits and source, so it's a `component` like any other.
+- **List the parts in the whole's anatomy.** In a `definitions` section with `context: anatomy`, an item whose `uses` points at a part's entry makes it a part of the whole. A consumer reads it back the other way too, so the tab knows it's part of Tabs without saying so.
+- **Let a part use its whole.** A part usually needs its whole's context, so `tab` can `use` `tabs`. That isn't a loop.
+- **Say "only inside" in words.** A `must-not` when-to-use rule on the part is the clearest way to say it doesn't work on its own.
+
+```yaml
+schemaVersion: "0.25.0"
+
+name: Pizza Party Design System
+
+entries:
+  # The whole. Its anatomy lists each part, and the entry that documents it.
+  - kind: component
+    id: tabs
+    name: Tabs
+    description: Switches between panels of related content in one place.
+    metadata:
+      group: component.tabs
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: should
+            statement: Use to switch between views of the same subject without leaving the page.
+      - kind: definitions
+        for: all
+        context: anatomy
+        items:
+          - id: list
+            term: Tab list
+            definition: Holds the tabs, above the panels.
+            uses:
+              - to: tab-list
+          - id: tab
+            term: Tab
+            definition: One for each panel.
+            uses:
+              - to: tab
+          - id: panel
+            term: Tab panel
+            definition: The content for one tab. Only the selected tab's panel shows.
+            uses:
+              - to: tab-panel
+    imports:
+      - platform: react
+        code: "import { Tabs, TabList, Tab, TabPanel } from '@pizza/ui';"
+
+  # The parts. Each is a component of its own, so it can have its own rules.
+  # A part can use its whole for context without making a loop.
+  - kind: component
+    id: tab-list
+    name: Tab list
+    description: The row of tabs at the top of Tabs.
+    metadata:
+      group: component.tabs
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: must-not
+            statement: Don't use a tab list outside Tabs. It has nothing to switch between on its own.
+            checks:
+              - kind: programmatic
+                href: ./lint/tabs-parts.js
+                role: lint-rule
+    uses:
+      - to: tabs
+  - kind: component
+    id: tab
+    name: Tab
+    description: One tab. Selecting it shows its panel.
+    metadata:
+      group: component.tabs
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: must-not
+            statement: Don't use a tab outside a tab list. It only works inside Tabs.
+            checks:
+              - kind: programmatic
+                href: ./lint/tabs-parts.js
+                role: lint-rule
+    uses:
+      - to: tabs
+  - kind: component
+    id: tab-panel
+    name: Tab panel
+    description: The content for one tab.
+    metadata:
+      group: component.tabs
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: must-not
+            statement: Don't use a tab panel outside Tabs. Tabs decides when it shows.
+            checks:
+              - kind: programmatic
+                href: ./lint/tabs-parts.js
+                role: lint-rule
+    uses:
+      - to: tabs
+```
+
+An entry the whole uses outside its anatomy, such as a button inside a dialog's footer, is a dependency, not a part. Put it in the whole's `uses`. Use `metadata.group` (`component.tabs`) if you want a docs site to show the parts together.
 
 </ds-guide-section>
 

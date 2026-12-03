@@ -23,7 +23,7 @@ A reusable UI element, like a button or a dialog.
 | `extends` | [targets](schema.md#common-ref-targets) |  | The entry this one inherits from (extends). No `rel` is needed. |
 | `alternatives` | [targets](schema.md#common-ref-targets) |  | Entries to use instead of this one, in some situation (alternative-to). No `rel` is needed. |
 | `refs` | [list](schema.md#common-ref-list) |  | Every other pointer from this entry, to entries and outside resources, each with its own `rel`. |
-| `source` | [source](schema.md#entries-entry-source) |  | Where this entry is built from: one file, a repository, or a package (`npm:@acme/ui`), or a list of them, one per platform or per variant. A tool that reads an API or a file from it reads only the items that resolve to a file, and skips the rest. |
+| `source` | [source](schema.md#entries-entry-source) |  | Where this entry exists: represented as a file, a repository, or a package (`npm:@acme/ui`), or a list of them. It lets a tool read the real code or token values directly from the source of truth. |
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data, or for an outside id that doesn't fit this schema's own id pattern. Each top-level key MUST be a dotted namespace, like `com.acme`, matching the Design Tokens Community Group's own `$extensions` convention. |
 | `imports` | object {platform, code, package}[] |  | One entry per platform. (Min items: 1) |
 | `specs` | [targets](schema.md#common-ref-targets) |  | Machine-readable API contract(s) for this component (props, slots, events, etc.) in a standard, tool-readable format (contract). No `rel` is needed. |

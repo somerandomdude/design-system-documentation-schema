@@ -121,18 +121,17 @@ properties:
 $defs:
   source:
     description: >-
-      Where this entry is built from: one file, a repository, or a package
-      (`npm:@acme/ui`), or a list of them, one per platform or per variant.
-      A tool that reads an API or a file from it reads only the items that
-      resolve to a file, and skips the rest.
+      Where this entry exists: represented as a file, a repository, or a package
+      (`npm:@acme/ui`), or a list of them. It lets a tool read the real code
+      or token values directly from the source of truth.
     $comment: >-
-      One field for every kind. Token and theme narrow it to a single
-      plain target with allOf in their own files, since a DTCG file is one
-      file, so they take no `platform`. `platform` is checked for components only
-      (DSDS-01, DSDS-02); on any other kind it is just a label. `to` is not
-      allowed: a source is a file, a repository or a package, which `href`
-      covers, and an entry built from another entry says so with `uses` or
-      `extends`.
+      List one source, or one for each platform. If a component is built for
+      more than one platform, add a `platform` to each source, using a name
+      from the system's platform list. List each platform only once
+      (DSDS-01, DSDS-02). A token or theme should reference its DTCG file.
+      Paths start from this document's folder, or for a component, from the
+      system's `sourceRoot` if it has one. If this entry is built from another
+      entry, point to the entry with `uses` or `extends` instead.
     oneOf:
       - $ref: "#/$defs/sourceItem"
       - type: array

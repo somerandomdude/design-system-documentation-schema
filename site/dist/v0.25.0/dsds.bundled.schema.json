@@ -909,8 +909,8 @@
       },
       "$defs": {
         "source": {
-          "description": "Where this entry is built from: one file, a repository, or a package (`npm:@acme/ui`), or a list of them, one per platform or per variant. A tool that reads an API or a file from it reads only the items that resolve to a file, and skips the rest.",
-          "$comment": "One field for every kind. Token and theme narrow it to a single plain target with allOf in their own files, since a DTCG file is one file, so they take no `platform`. `platform` is checked for components only (DSDS-01, DSDS-02); on any other kind it is just a label. `to` is not allowed: a source is a file, a repository or a package, which `href` covers, and an entry built from another entry says so with `uses` or `extends`.",
+          "description": "Where this entry exists: represented as a file, a repository, or a package (`npm:@acme/ui`), or a list of them. It lets a tool read the real code or token values directly from the source of truth.",
+          "$comment": "List one source, or one for each platform. If a component is built for more than one platform, add a `platform` to each source, using a name from the system's platform list. List each platform only once (DSDS-01, DSDS-02). A token or theme should reference its DTCG file. Paths start from this document's folder, or for a component, from the system's `sourceRoot` if it has one. If this entry is built from another entry, point to the entry with `uses` or `extends` instead.",
           "oneOf": [
             {
               "$ref": "#/$defs/sourceItem"
@@ -1213,8 +1213,8 @@
             "group": {
               "type": "string",
               "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)*$",
-              "description": "The category this entry belongs to, as a dotted path. The first segment is the broad kind of thing it is, and each later segment nests within it, so `icon.directional` is a directional icon, still under `icon`. Recommended first segments are `pattern`, `foundation`, `guide`, `icon`, `illustration` and `skill`. Nothing enforces a closed list: a team can use its own.",
-              "$comment": "Any entry can be grouped. Components, tokens, themes, etc. A consumer that wants every entry in a category matches the first segment, so `icon` finds `icon.directional` and `icon.action` alike. `tags` stays freeform keywords for search, and never says what an entry is.",
+              "description": "The category this entry belongs to, such as `icon.directional`. Docs sites and tools use it to group and filter entries.",
+              "$comment": "Start broad, then narrow, with a dot between each part: `component.action`, `color.surface`, `icon.directional`. Common first parts are `component`, `pattern`, `foundation`, `color`, `guide`, `icon`, `illustration` and `skill`, but you can use your own. Use `tags` for search keywords, not for the category.",
               "example": "component.action"
             },
             "aliases": {
@@ -1531,8 +1531,8 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "$id": "https://designsystemdocspec.org/v0.25.0/sections/definitions.schema.yaml",
       "title": "DefinitionsSection",
-      "description": "Term definitions. Can describe content labels within components or patterns, define naming conventions, act as a glossary, or be a simple way to outline component props/APIs.",
-      "$comment": "A `definitions` section on an entry defines that entry's own terms. Distinct from `metadata.tags` or any other classification label.\n`definitions` does several genuinely different jobs - a component's anatomy, a glossary, a prop list stand-in, keyboard interactions, event names - told apart only by `title` until `context` existed. `context` (inherited from section.schema.yaml - see its own $comment) makes the job machine-readable: a renderer can find \"the anatomy table\" by checking `context: anatomy` instead of matching on a human-written heading string, which drifts and gets localized. `title` still carries the human-facing heading; `context` is what a tool reads.",
+      "description": "Term definitions. Can describe content labels within components or patterns, define naming conventions, act as a glossary, or be a simple way to outline component anatomy or props/APIs.",
+      "$comment": "A `definitions` section on an entry defines that entry's own terms. Distinct from `metadata.tags` or any other classification label.\n`definitions` does several genuinely different jobs - a component's anatomy, a glossary, a prop list stand-in, keyboard interactions, event names - told apart only by `title` until `context` existed. `context` (inherited from section.schema.yaml - see its own $comment) makes the job machine-readable: a renderer can find \"the anatomy table\" by checking `context: anatomy` instead of matching on a human-written heading string, which drifts and gets localized. `title` still carries the human-facing heading; `context` is what a tool reads.\nAn anatomy section is also how a component lists its sub-components. An anatomy item whose `uses` points at another entry makes that entry a part of this one (processing model section 5): `Tab` is a part of `Tabs`.",
       "allOf": [
         {
           "$ref": "https://designsystemdocspec.org/v0.25.0/sections/section.schema.yaml"
@@ -1606,7 +1606,7 @@
             },
             "uses": {
               "$ref": "https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/targets",
-              "description": "Entries this item relates to, like the components a step involves (uses).",
+              "description": "Entries this item relates to (uses). In an anatomy section, the entry this part is: a `tabs` anatomy item adds `tab` as a part.",
               "example": [
                 {
                   "to": "button"
@@ -1744,32 +1744,14 @@
       "$defs": {
         "check": {
           "type": "object",
-          "description": "One way this rule is checked: what runs it, and how it works. Each entry is one check, so a rule with an automated test and a person's review has two. `kind` says who checked the rule. `programmatic` is code that returns the same answer every run. `discriminative` is a trained model that returns decisions. `generative` is a model that judges the rule against its statement, such as an LLM. `manual` is a person working through it. `programmatic` and `discriminative` checks need an `href` to what runs them.",
-          "$comment": "A check states its own `kind`, so nothing else needs recording to say who checked the rule. `programmatic` is code, and returns the same answer every run. `discriminative` is a trained model that returns decisions, usually from a config file such as a Jev file. `generative` is a model that judges the rule against its statement, such as an LLM. `manual` is a person working through it. A person reviewing an automated check's flagged cases is a second `manual` entry, and its `note` says which cases it covers. There's no flag for that, because a second entry already says it. `programmatic` and `discriminative` must point at what runs them with `href` (DSDS-03, checked by the validator).",
-          "examples": [
-            {
-              "kind": "programmatic",
-              "href": "./tests/button.a11y.test.ts",
-              "role": "test",
-              "note": "vitest + axe-core"
-            },
-            {
-              "kind": "discriminative",
-              "href": "./checks/button-label-contrast.jev.yaml",
-              "role": "classifier",
-              "note": "A trained model scores rendered screenshots of each story."
-            },
-            {
-              "kind": "generative",
-              "href": "./evals/button-copy.yaml",
-              "role": "agent-test",
-              "note": "An eval config grades the copy."
-            },
-            {
-              "kind": "manual",
-              "note": "A person reviews the lines the eval flags."
-            }
-          ],
+          "description": "How a guideline is checked, and by what: a test, a model or a person. It tells readers how much to trust the rule, and tells tools what to run.",
+          "$comment": "Add one check for each way the rule is checked. If a person reviews what a test flags, that's two checks: the test, then a `manual` check whose `note` says what the person looks at. A `programmatic` or `discriminative` check needs an `href` to the test, lint rule or classifier that runs it (DSDS-03). A `generative` or `manual` check judges the rule by its `statement`, so the guideline needs one.",
+          "example": {
+            "kind": "programmatic",
+            "href": "./tests/button.a11y.test.ts",
+            "role": "test",
+            "note": "vitest + axe-core"
+          },
           "required": [
             "kind"
           ],
@@ -1788,13 +1770,13 @@
             },
             "href": {
               "$ref": "https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/href",
-              "description": "A file or URL that runs the check, such as a test, a lint rule, a classifier config, or an eval config. Required for `programmatic` and `discriminative`.",
+              "description": "A file or URL for this check. For `programmatic` and `discriminative`, what runs it (a test, a lint rule, a classifier config), and required. For `generative`, an eval config. For `manual`, a page that explains how to review it.",
               "example": "./tests/button.a11y.test.ts"
             },
             "to": {
               "$ref": "https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/to",
-              "description": "Another entry or a checklist step in this document, for a `manual` check.",
-              "$comment": "A checklist step is how a person's review is written down. A `to` never runs anything, so it doesn't satisfy DSDS-03.",
+              "description": "A checklist step or another entry in the project that guides the review, usually for a `manual` check.",
+              "$comment": "A checklist step is how a person's review is written down. A `to` never runs anything, so it doesn't satisfy DSDS-03. A `manual` check can have a `to`, an `href`, both, or neither.",
               "example": "button-icon-label-checklist"
             },
             "role": {

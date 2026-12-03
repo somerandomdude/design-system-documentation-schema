@@ -336,7 +336,7 @@ const DOCUMENT_IMPLEMENTATIONS = {
   // validateSameAsLevels's local pass - a same-as ref to another file (resolveWiderScope's
   // wider-scope case) is out of scope here too, matching the actual bug found (a single
   // document with a shared entry) and keeping this fix from growing beyond it.
-  "guideline-missing-checkedby": (doc, emit) => {
+  "guideline-missing-checks": (doc, emit) => {
     const entities = entitiesWithPointers(doc);
     const itemsByEntityId = new Map(entities.map(([entity]) => [entity.id, collectItemsById(entity)]));
 
@@ -358,7 +358,7 @@ const DOCUMENT_IMPLEMENTATIONS = {
         if ((item.level === "must" || item.level === "must-not") && !item.checks && !inheritsChecks(item)) {
           emit(
             `${at}${p}/checks`,
-            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checks, and no same-as target that declares them — add a checks with a check record (kind tool, agent or human) so a tool can tell whether this rule is verifiable at all.`,
+            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checks, and no same-as target that declares them — add a checks entry with a kind (programmatic, discriminative, generative or manual) so a tool can tell whether this rule is verifiable at all.`,
           );
         }
       });

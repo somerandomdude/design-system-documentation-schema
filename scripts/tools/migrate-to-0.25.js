@@ -13,6 +13,9 @@
  *     the same. A check with no `checkedBy` to say so gets the kind its pointer implies (a test or lint
  *     rule is programmatic, a classifier discriminative, an agent-test generative, a `to` checklist step
  *     manual). `checkedBy` is then removed.
+ *   - A bare-string check (`checks: [./a.test.ts]`) becomes `{href: ./a.test.ts}`, then gets its kind.
+ *   - A 0.23 `checkedBy: automated` (a document that never ran migrate-to-0.24.js) is migrated too:
+ *     each check gets the kind its pointer implies, and `programmatic` when the pointer doesn't say.
  *   - `schemaVersion` and any versioned `$schema` URL move to 0.25.0.
  *
  * What it only reports:
@@ -20,6 +23,7 @@
  *   - A component that has both `sourceFiles` and `source`. 0.25.0 rejects that, and the migration
  *     can't tell which one the author meant, so both are left for a person to fix.
  *   - A `checkedBy: assisted`. It names no decider, so a person rewrites it as an automated check and a manual review.
+ *   - A check whose kind its pointer doesn't imply, and a `checkedBy: automated` with no checks.
  *
  * It re-serialises each changed document with the `yaml` package, which keeps comments, flow-style
  * lists and quoting. It may rejoin prose that a multi-line value had wrapped. Run `dsds-format` and
@@ -57,21 +61,39 @@ function kindFromPointer(check) {
 }
 
 // Gives each of an item's checks a `kind`, and moves a 0.24.0 `checkedBy` onto them (then removes it).
-// `checkedBy: assisted` names no decider, so it's reported, not guessed. Returns true when it changed the item.
+// `checkedBy: assisted` names no decider, so it's reported, not guessed. A 0.23 `checkedBy: automated`
+// (a document that skipped migrate-to-0.24.js) is handled too: each check gets the kind its pointer
+// implies, and `programmatic` when the pointer doesn't say. A bare-string check, which 0.24.0 allowed
+// and 0.25.0 doesn't, becomes `{kind, href}`. Returns true when it changed the item.
 function migrateGuidelineItem(item, label, notes, doc) {
   const cb = pairOf(item, "checkedBy");
   const value = cb && YAML.isScalar(cb.value) ? cb.value.value : undefined;
+  const checks = pairOf(item, "checks");
+  let changed = false;
+
+  // Bare strings first, so every check below is a map.
+  if (checks && YAML.isSeq(checks.value)) {
+    checks.value.items = checks.value.items.map((c) => {
+      if (!YAML.isScalar(c) || typeof c.value !== "string") return c;
+      changed = true;
+      notes.push(`${label}: a bare-string check "${c.value}" -> {href: ${c.value}}`);
+      return doc.createNode({ href: c.value });
+    });
+  }
+
   if (value === "assisted") {
     notes.push(`${label}: checkedBy: assisted has no mapping. Rewrite it by hand: a check for the automated part, and a manual check for the review of its flagged cases.`);
-    return false;
+    return changed;
   }
-  const checks = pairOf(item, "checks");
   const entries = checks && YAML.isSeq(checks.value) ? checks.value.items.filter(YAML.isMap) : [];
-  if (!cb && entries.length === 0) return false;
-  let changed = false;
+  if (!cb && entries.length === 0) return changed;
   for (const check of entries) {
     if (pairOf(check, "kind")) continue;
-    const kind = KIND_FOR[value] || kindFromPointer(check);
+    let kind = KIND_FOR[value] || kindFromPointer(check);
+    if (value === "automated") {
+      kind = kindFromPointer(check) || "programmatic";
+      if (kind === "generative") notes.push(`${label}: checkedBy: automated with an agent-test check -> kind: generative. Check that a model, not code, decides.`);
+    }
     if (!kind) {
       notes.push(`${label}: a check has no kind, and its pointer doesn't say which (no test, classifier, agent-test or to). Add one by hand.`);
       continue;
@@ -79,13 +101,34 @@ function migrateGuidelineItem(item, label, notes, doc) {
     check.items.unshift(new YAML.Pair(new YAML.Scalar("kind"), new YAML.Scalar(kind)));
     changed = true;
   }
-  if (cb && KIND_FOR[value]) {
-    if (!checks) item.items.push(new YAML.Pair(new YAML.Scalar("checks"), doc.createNode([{ kind: KIND_FOR[value] }])));
+  if (cb && (KIND_FOR[value] || value === "automated")) {
+    if (!checks) {
+      if (value === "automated") {
+        notes.push(`${label}: checkedBy: automated with nothing in checks. Add the test or lint rule that runs it, as {kind: programmatic, href: ...}.`);
+      } else {
+        item.items.push(new YAML.Pair(new YAML.Scalar("checks"), doc.createNode([{ kind: KIND_FOR[value] }])));
+      }
+    }
     item.items = item.items.filter((p) => p !== cb);
-    notes.push(`${label}: checkedBy: ${value} -> kind: ${KIND_FOR[value]} on its checks`);
+    notes.push(`${label}: checkedBy: ${value} -> kind on its checks`);
     changed = true;
   }
   return changed;
+}
+
+// One 0.24.0 `sourceFiles` item -> one `source` item: `file` becomes `href`, or, when `file` is an
+// object ({href, role, note}), its fields move up beside `platform`.
+function migrateSourceItem(item, label, notes) {
+  const file = pairOf(item, "file");
+  if (!file) return;
+  const at = item.items.indexOf(file);
+  if (YAML.isScalar(file.value)) {
+    item.items.splice(at, 1, new YAML.Pair(new YAML.Scalar("href"), file.value));
+  } else if (YAML.isMap(file.value)) {
+    const moved = file.value.items.filter((p) => YAML.isScalar(p.key) && p.key.value !== "to");
+    if (pairOf(file.value, "to")) notes.push(`${label}: a sourceFiles file pointed at another entry with \`to\`, which source doesn't allow. Dropped; say it with uses or extends.`);
+    item.items.splice(at, 1, ...moved);
+  }
 }
 
 function migrateDoc(doc, label) {
@@ -126,7 +169,7 @@ function migrateDoc(doc, label) {
         notes.push(`${label}: component "${name}" has both sourceFiles and source. Left as is - keep one and delete the other.`);
       } else if (YAML.isSeq(sourceFiles.value)) {
         sourceFiles.key.value = "source";
-        for (const item of sourceFiles.value.items) if (YAML.isMap(item)) migrateItem(item);
+        for (const item of sourceFiles.value.items) if (YAML.isMap(item)) migrateSourceItem(item, label, notes);
         changed = true;
       }
     }

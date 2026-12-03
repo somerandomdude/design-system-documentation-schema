@@ -87,13 +87,13 @@ tags: [accessibility, naming]
 
 ## check {#sections-guidelines-check}
 
-One way this rule is checked: what runs it, and how it works. Each entry is one check, so a rule with an automated test and a person's review has two. `kind` says who checked the rule. `programmatic` is code that returns the same answer every run. `discriminative` is a trained model that returns decisions. `generative` is a model that judges the rule against its statement, such as an LLM. `manual` is a person working through it. `programmatic` and `discriminative` checks need an `href` to what runs them.
+How a guideline is checked, and by what: a test, a model or a person. It tells readers how much to trust the rule, and tells tools what to run.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `kind` | `"programmatic"` \| `"discriminative"` \| `"generative"` \| `"manual"` | ✓ | How the check works. `programmatic` is code, `discriminative` a trained model returning decisions, `generative` a model judging the statement, and `manual` a person. |
-| `href` | [href](schema.md#common-ref-href) |  | A file or URL that runs the check, such as a test, a lint rule, a classifier config, or an eval config. Required for `programmatic` and `discriminative`. |
-| `to` | [to](schema.md#common-ref-to) |  | Another entry or a checklist step in this document, for a `manual` check. |
+| `href` | [href](schema.md#common-ref-href) |  | A file or URL for this check. For `programmatic` and `discriminative`, what runs it (a test, a lint rule, a classifier config), and required. For `generative`, an eval config. For `manual`, a page that explains how to review it. |
+| `to` | [to](schema.md#common-ref-to) |  | A checklist step or another entry in the project that guides the review, usually for a `manual` check. |
 | `role` | [role](schema.md#common-ref-role) |  | What kind of check the `href` points at, such as `test`, `lint-rule`, `classifier` or `agent-test`. |
 | `note` | [note](schema.md#common-ref-note) |  | Anything else worth saying about this check. On a `manual` check, say which cases it covers, such as the ones an automated check flagged. |
 

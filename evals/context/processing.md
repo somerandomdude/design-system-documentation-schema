@@ -95,7 +95,7 @@ Every `rel`, where it's written, and what a consumer does with it:
 
 | `rel` | Where it's written | What it means | Read backwards | What a consumer does |
 |---|---|---|---|---|
-| `uses` | `uses`, on an entry or a section item | This is built from the target, needs it, or follows it. A dialog uses its button. A button uses a color token, and the pattern it follows. | used by | Follows `uses` backwards to answer "what is affected if this changes?" Follows it as a chain (§9). |
+| `uses` | `uses`, on an entry or a section item | This is built from the target, needs it, or follows it. A dialog uses its button. A button uses a color token, and the pattern it follows. On an anatomy item, the target is a part of this entry (see Parts, below). | used by | Follows `uses` backwards to answer "what is affected if this changes?" Follows it as a chain (§9). |
 | `same-as` | `refs`, on an item | This item reuses another item's content instead of repeating it. | reused by | Shows the reusing item with its effective content (§4). |
 | `replaced-by` | `replacedBy`, in the deprecated `status` of an entry, trait or trait value | The target replaces this. | replaces | Follows it to the successor (§7). |
 | `file` | `refs` | Another DSDS document in the same project. A code or token file is `source` instead. | — | Reads the target as part of the project (§3). |
@@ -115,6 +115,14 @@ A "—" means the pointer leads outside the project, so nothing in the project r
 Only pointers are relationships. An inline link in prose (§2.4) isn't one.
 
 When a consumer shows an entry's relationships, it SHOULD include the ones written on other entries that point at it. A pointer inside an item belongs to that item. So a step that `uses` `button` is a relationship from the step, not from its whole entry.
+
+### Parts
+
+A `uses` on an item in a definitions section with `context: anatomy` says more than "needs": the target is a **part** of the entry, such as `tab` in `tabs`. That's how a compound component lists its sub-components, written once, on the whole.
+
+- A consumer MUST read each entry named by an anatomy item's `uses` as a part of that item's entry, and the anatomy item as where it's listed (vector: parts). Read backwards, the part is **part of** the whole.
+- An entry used by the whole outside its anatomy, in the entry's own `uses` or another section, is a dependency, not a part (vector: parts).
+- Whether a part only works inside its whole is written in prose, in the item's `definition` or `usage`, or in the part's own `description`.
 
 ## 6. `extends`
 
@@ -150,6 +158,8 @@ A consumer follows four kinds of pointer from one thing to the next. Each one an
 A chain MUST NOT lead back to where it started, because then its question has no answer (DSDS-06; vector: cycles). A loop is an error, and a consumer that finds one MUST stop following it instead of going round forever (vector: cycles).
 
 `uses` and `extends` link entries. `same-as` and `replaced-by` link items, traits, trait values and entries. Each kind is checked on its own: a `uses` ref and an `extends` ref pointing at each other don't make a loop.
+
+A part's `uses` back to its whole isn't a loop either (§5, Parts). A sub-component usually needs its parent's context, so `tab` using `tabs` is normal. A consumer MUST NOT report a loop made only by that edge (DSDS-06; vector: parts). Any longer chain back to the whole is still a loop.
 
 ## 10. Problems
 

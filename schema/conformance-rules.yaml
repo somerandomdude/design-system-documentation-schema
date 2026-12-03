@@ -25,15 +25,15 @@
 - id: DSDS-03
   name: CHECKED_BY_NEEDS_REF
   enforcement: semantic
-  title: "A `tool` check needs something that actually runs it."
+  title: "A `programmatic` or `discriminative` check needs something that actually runs it."
   description: >-
     A guideline with a `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to list, in its
     `checks`, at least one test, lint rule, or config that runs the
     model: a pointer with an `href` to something that runs outside the
     document. A checklist step (a `to`) doesn't count, because a person
-    works through it. Without one, the record is a label nobody can verify. `agent` and `human` records are judged against their statement, so they don't need one.
+    works through it. Without one, the check is a label nobody can verify. `generative` and `manual` checks are judged against the statement, so they don't need one.
   fix: >-
-    Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change the check's `kind` to `generative` (an agent) or `manual`.
+    Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change the check's `kind` to `generative` (a model judges the statement) or `manual` (a person).
   note: >-
     This only checks that such a pointer exists, not what it proves. A
     model's result is often a score rather than a clear pass or fail, so a
@@ -80,7 +80,9 @@
     deprecated. Following any of them must never lead back to where it
     started, or the question has no answer. `uses` and `extends` link
     entries. `same-as` and `replaced-by` link items, trait values and
-    entries. Each kind is checked on its own.
+    entries. Each kind is checked on its own. A part's `uses` back to its
+    whole isn't a loop: an anatomy item that uses `tab` makes `tab` a part of
+    `tabs`, and `tab` using `tabs` for its context is expected.
   fix: >-
     Remove or change one ref so the chain no longer leads back to where it started.
   note: >-
@@ -169,7 +171,7 @@
     `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL
     (`https:`, `npm:` and so on), is skipped.
   fix: >-
-    Fix the path so it's correct relative to this document's folder (or, for `source`, the system's `sourceRoot`), or remove the reference if the file is gone. If the code lives in another repository, set `metadata.sourceRoot` on the system entry.
+    Fix the path so it's correct relative to this document's folder (or, for a component's `source`, the system's `sourceRoot`), or remove the reference if the file is gone. If the code lives in another repository, set `metadata.sourceRoot` on the system entry.
   note: >-
     A warning, which becomes a failure with `--strict`, like `DSDS-05`,
     `DSDS-08` and `DSDS-09`. It's opt-in for a similar reason: it's the one
@@ -212,7 +214,7 @@
     information in it is never flagged.
 
 - id: DSDS-14
-  name: guideline-missing-checkedby
+  name: guideline-missing-checks
   enforcement: advisory
   title: "A `must` or `must-not` guideline has no `checks`."
   description: >-

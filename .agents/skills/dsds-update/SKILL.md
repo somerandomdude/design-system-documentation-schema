@@ -26,6 +26,7 @@ Modify an existing `.dsds.yaml` file.
 | New variant value | Top-level `traits` item with `traitType: variant` and `kind: enum`, in its `values` array |
 | New state | Top-level `traits` item with `traitType: state` |
 | Anatomy change | The `definitions` section with `context: anatomy` |
+| New sub-component | Its own `component` entry, plus an item in the parent's anatomy that `uses` it |
 | New accessibility requirement | A `guidelines` item in a `framing: how-to-use` section, or a `definitions` section with `context: keyboard` |
 | New worked example | An item in an `examples` section, or a guideline's own `example` when it illustrates one rule |
 | Status change | `metadata.status` (always an object: `{status: "..."}`) |

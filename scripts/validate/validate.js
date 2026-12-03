@@ -10,7 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const Ajv = require("ajv/dist/2020");
 const addFormats = require("ajv-formats");
-const { rootDir, schemaDir, loadYaml, walkYamlFiles, defaultTargets, findRefs, entriesIn, escapePointer, declaredProps, itemAddresses, resolveAddress, ownerOf, entryFieldOrder, inlineLinksIn, TO_PATTERN } = require("../lib");
+const { rootDir, schemaDir, loadYaml, walkYamlFiles, defaultTargets, findRefs, entriesIn, escapePointer, declaredProps, itemAddresses, resolveAddress, ownerOf, entryFieldOrder, inlineLinksIn, TO_PATTERN, partToWhole } = require("../lib");
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
@@ -615,27 +615,21 @@ function validateUndeclaredFields(entry, report, base) {
 function validateSemanticRules(entry, report, base) {
   const sections = entry.sections || [];
 
-  // A programmatic or discriminative check needs a `checks` entry pointing at something that
-  // runs outside the document - a test, lint rule, or config that runs a model (an `href`). A checklist step (a `to`)
-  // is a person checking by hand, so it doesn't count. Doesn't require the target to resolve.
-  // The other three values are judged against the statement, so `checks` is optional there.
+  // A programmatic or discriminative check needs an `href` at something that runs outside the
+  // document - a test, a lint rule, or a config that runs a model. A checklist step (a `to`) is a
+  // person checking by hand, so it doesn't count. Doesn't require the target to resolve. Generative
+  // and manual checks are judged against the statement, so they need no pointer.
   const runsOutside = (r) => typeof r === "string" || (r && typeof r === "object" && typeof r.href === "string");
   for (const [si, section] of sections.entries()) {
     if (section.kind !== "guidelines") continue;
     for (const [i, item] of (section.items || []).entries()) {
-      if (item.checkedBy === "automated") {
-        // Removed in 0.24.0. The schema already rejects the value; this says what replaced it.
-        report.error(
-          `entry "${entry.id}" ${section.kind} item[${i}] declares checkedBy: automated, which 0.24.0 removed. Say who or what decides: programmatic (code), discriminative (a trained model), or generative (an LLM)`,
-          { pointer: `${base}/sections/${si}/items/${i}/checkedBy`, fix: "Replace `automated` with `programmatic`, `discriminative` or `generative`, or run scripts/tools/migrate-to-0.24.js." },
-        );
-        continue;
-      }
       if (item.checkedBy !== undefined) {
-        // Removed in 0.25.0. Its value now lives on each check, as the check's kind.
+        // Removed in 0.25.0 (and its `automated` value in 0.24.0). The schema already rejects the
+        // field; this says what replaced it. migrate-to-0.25.js handles both, including `automated`.
+        const was = item.checkedBy === "automated" ? "checkedBy: automated, which 0.24.0 removed, and checkedBy itself, which 0.25.0 removed" : "checkedBy, which 0.25.0 removed";
         report.error(
-          `entry "${entry.id}" ${section.kind} item[${i}] declares checkedBy, which 0.25.0 removed. Put a \`kind\` on each \`checks\` entry instead (programmatic, discriminative, generative or manual). scripts/tools/migrate-to-0.25.js does this.`,
-          { pointer: `${base}/sections/${si}/items/${i}/checkedBy`, fix: "Move checkedBy's value onto each checks entry as kind, or run scripts/tools/migrate-to-0.25.js." },
+          `entry "${entry.id}" ${section.kind} item[${i}] declares ${was}. Put a \`kind\` on each \`checks\` entry instead: programmatic (code), discriminative (a trained model), generative (a model judging the statement) or manual (a person). scripts/tools/migrate-to-0.25.js does this.`,
+          { pointer: `${base}/sections/${si}/items/${i}/checkedBy`, fix: "Remove checkedBy and give each checks entry a kind, or run scripts/tools/migrate-to-0.25.js." },
         );
       }
       const checks = Array.isArray(item.checks) ? item.checks : [];
@@ -822,6 +816,8 @@ const ENTRY_ONLY_RELS = new Set(["uses", "extends"]);
 function validateGraphCycles(doc, report) {
   const pointers = entitiesWithPointers(doc);
   const books = new Map(entriesIn(doc).map((e) => [e.id, itemAddresses(e)]));
+  // A part's `uses` back to its whole (processing model §5) isn't a loop.
+  const isPartToWhole = partToWhole(entriesIn(doc));
   const labels = new Map();
   const nodeOf = (entityId, candidate, address) => {
     const node = candidate ? `${entityId}${candidate.pointer}` : entityId;
@@ -848,6 +844,7 @@ function validateGraphCycles(doc, report) {
       for (const { to, rel: foundRel, pointer } of found) {
         if (foundRel !== rel) continue;
         if (ENTRY_ONLY_RELS.has(rel) && to.includes("#")) continue;
+        if (rel === "uses" && isPartToWhole(entity.id, to)) continue;
         const owner = ENTRY_ONLY_RELS.has(rel) || !book ? null : ownerOf(book, pointer);
         const from = owner ? nodeOf(entity.id, owner.candidate, owner.address) : nodeOf(entity.id, null);
         const target = ENTRY_ONLY_RELS.has(rel) ? nodeOf(to, null) : targetNode(to);

@@ -1,0 +1,52 @@
+# Processing model §5: an anatomy item that `uses` another entry makes that entry a part of its
+# own entry. `tab-list`, `tab` and `tab-panel` are parts of `tabs`, and each part reads back as
+# `partOf` the whole, at the anatomy item that lists it.
+# §9: `tab` uses `tabs` for its context. A part's `uses` back to its whole isn't a loop.
+# `button` is used by `tabs` but isn't in its anatomy, so it's a dependency, not a part.
+schemaVersion: "0.25.0"
+name: Parts
+entries:
+  - kind: component
+    id: tabs
+    name: Tabs
+    description: Switches between panels of related content in one place.
+    sections:
+      - kind: definitions
+        for: all
+        context: anatomy
+        items:
+          - id: list
+            term: Tab list
+            definition: Holds the tabs, before the panels.
+            uses:
+              - to: tab-list
+          - id: tab
+            term: Tab
+            definition: One per panel.
+            uses:
+              - to: tab
+          - id: panel
+            term: Tab panel
+            definition: The content for one tab.
+            uses:
+              - to: tab-panel
+    uses:
+      - to: button
+  - kind: component
+    id: tab-list
+    name: Tab list
+    description: The row of tabs.
+  - kind: component
+    id: tab
+    name: Tab
+    description: One tab. Only works inside Tabs, which tells it whether it's selected.
+    uses:
+      - to: tabs
+  - kind: component
+    id: tab-panel
+    name: Tab panel
+    description: The content for one tab.
+  - kind: component
+    id: button
+    name: Button
+    description: Triggers an action.

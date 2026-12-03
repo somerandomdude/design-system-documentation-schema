@@ -69,39 +69,19 @@ $defs:
   check:
     type: object
     description: >-
-      One way this rule is checked: what runs it, and how it works. Each entry is
-      one check, so a rule with an automated test and a person's review has two.
-      `kind` says who checked the rule. `programmatic` is code that returns the same
-      answer every run. `discriminative` is a trained model that returns decisions.
-      `generative` is a model that judges the rule against its statement, such as an
-      LLM. `manual` is a person working through it. `programmatic` and
-      `discriminative` checks need an `href` to what runs them.
+      How a guideline is checked, and by what: a test, a model or a person. It
+      tells readers how much to trust the rule, and tells tools what to run.
     $comment: >-
-      A check states its own `kind`, so nothing else needs recording to say who
-      checked the rule. `programmatic` is code, and returns the same answer every
-      run. `discriminative` is a trained model that returns decisions, usually from
-      a config file such as a Jev file. `generative` is a model that judges the
-      rule against its statement, such as an LLM. `manual` is a person working
-      through it. A person reviewing an automated check's flagged cases is a second
-      `manual` entry, and its `note` says which cases it covers. There's no flag for
-      that, because a second entry already says it. `programmatic` and
-      `discriminative` must point at what runs them with `href` (DSDS-03, checked by
-      the validator).
-    examples:
-      - kind: programmatic
-        href: ./tests/button.a11y.test.ts
-        role: test
-        note: vitest + axe-core
-      - kind: discriminative
-        href: ./checks/button-label-contrast.jev.yaml
-        role: classifier
-        note: A trained model scores rendered screenshots of each story.
-      - kind: generative
-        href: ./evals/button-copy.yaml
-        role: agent-test
-        note: An eval config grades the copy.
-      - kind: manual
-        note: A person reviews the lines the eval flags.
+      Add one check for each way the rule is checked. If a person reviews what a
+      test flags, that's two checks: the test, then a `manual` check whose `note`
+      says what the person looks at. A `programmatic` or `discriminative` check
+      needs an `href` to the test, lint rule or classifier that runs it (DSDS-03). A `generative` or `manual` check judges the rule by its
+      `statement`, so the guideline needs one.
+    example:
+      kind: programmatic
+      href: ./tests/button.a11y.test.ts
+      role: test
+      note: vitest + axe-core
     required: [kind]
     additionalProperties: false
     properties:
@@ -116,12 +96,12 @@ $defs:
         example: programmatic
       href:
         $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/href
-        description: A file or URL that runs the check, such as a test, a lint rule, a classifier config, or an eval config. Required for `programmatic` and `discriminative`.
+        description: A file or URL for this check. For `programmatic` and `discriminative`, what runs it (a test, a lint rule, a classifier config), and required. For `generative`, an eval config. For `manual`, a page that explains how to review it.
         example: ./tests/button.a11y.test.ts
       to:
         $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/to
-        description: Another entry or a checklist step in this document, for a `manual` check.
-        $comment: A checklist step is how a person's review is written down. A `to` never runs anything, so it doesn't satisfy DSDS-03.
+        description: A checklist step or another entry in the project that guides the review, usually for a `manual` check.
+        $comment: A checklist step is how a person's review is written down. A `to` never runs anything, so it doesn't satisfy DSDS-03. A `manual` check can have a `to`, an `href`, both, or neither.
         example: button-icon-label-checklist
       role:
         $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/role
