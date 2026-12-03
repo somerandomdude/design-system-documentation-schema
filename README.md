@@ -13,7 +13,7 @@ DSDS defines a YAML-based format for documenting a design system as a graph of *
 - **System:** The design system as a whole.
 - **Tokens:** Documents the purpose, guidelines, and organization of a design token. Values and types live in the DTCG source file each token entry points at.
 - **Themes:** A named set of token overrides, pointing at its own DTCG source file.
-- **Components:** Reusable UI elements, with their own `sourceFiles`/`imports` (pointing at real source instead of hand-typing an interface), `traits` (variants and states, each tagged `traitType`), and `combos` (pairing rules).
+- **Components:** Reusable UI elements, with their own `source`/`imports` (pointing at real source instead of hand-typing an interface), `traits` (variants and states, each tagged `traitType`), and `combos` (pairing rules).
 - **Entries:** An open kind for anything else. Link a foundation, pattern, or guide. Custom kinds can also be namespaced (ex: `acme.icon-library`) for teams that want recognizable custom entries.
 
 Every entry's structured documentation lives in a **sections** array. Each section is a typed object with a `kind` tag (`definitions`, `guidelines`, `steps`, or the generic `section`). Sections also include `freeform` for nestable content that sits alongside its own structured `items`. Any entry kind can use any section kind. A section also carries a `for` field (`human`, `agent`, or `all`) naming its audience, so audience-specific content can be displayed when appropriate.
@@ -36,7 +36,7 @@ The W3C Design Tokens Community Group defines a format for trading token **value
 
 ## Interoperability
 
-DSDS is built to sit alongside the formats that already own a layer. **If another format owns a fact, DSDS points at it rather than restating it**. A token entry has a `source` and no `value`; a component entry has `sourceFiles` and `specs` and no property table.
+DSDS is built to sit alongside the formats that already own a layer. **If another format owns a fact, DSDS points at it rather than restating it**. A token entry has a `source` and no `value`; a component entry has `source` and `specs` and no property table.
 
 <!-- dsds:interop-map -->
 
@@ -44,7 +44,7 @@ DSDS is built to sit alongside the formats that already own a layer. **If anothe
 |---|---|---|
 | [DTCG](https://www.w3.org/community/reports/design-tokens/CG-FINAL-format-20251028/) (W3C Design Tokens) | Token values, types, aliases | A token entry's `source`; a theme's `source` |
 | [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (CEM), or any standard contract document | Component API contract, already generated | A component's `specs` |
-| `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | Component source, per platform | A component's `sourceFiles` |
+| `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | Component source, per platform | A component's `source` |
 | [Component Story Format](https://storybook.js.org/docs/api/csf) (CSF), Storybook, or an equivalent | Stories and live demos | A `refs`/`examples` entry with `rel: demo` |
 | A test or lint rule — vitest, axe-core, stylelint, ESLint | Whether a guideline actually holds | A guideline's `checks`, with `role: test`, `lint-rule`, `classifier` or `agent-test` |
 | WCAG, ARIA APG, MDN, an internal RFC | Why a guideline exists | A guideline's `evidence` |
@@ -142,7 +142,7 @@ Add `--json` for a machine-readable report: each finding carries its rule id, a 
 
 To put a document's fields in the style guide's order, run `node scripts/format/format.js my-system.dsds.yaml` (`dsds-format` once installed). It only moves lines, so text and comments stay as they are. Add `--check` to change nothing and exit 1 if a file needs formatting.
 
-Reference `https://designsystemdocspec.org/v0.24.0/dsds.bundled.yaml` from your DSDS files via the `$schema` keyword for editor autocompletion and inline validation.
+Reference `https://designsystemdocspec.org/v0.25.0/dsds.bundled.yaml` from your DSDS files via the `$schema` keyword for editor autocompletion and inline validation.
 
 For document structure, composing hand-split fragments (`scripts/tools/compose.js`), and authoring narrative pages with schema-driven property tables, see the **[Quick Start docs page](https://designsystemdocspec.org/quickstart.html)** and [How the schema is organized](https://designsystemdocspec.org/schema.html#how-the-schema-is-organized).
 
@@ -185,7 +185,7 @@ For a documentation-only edit (no schema/example changes), just commit the `site
 
 ## Contributing
 
-This is an early-stage specification (currently DSDS 0.24.0). Feedback and contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for what a rule, example, or schema change needs to land, and [SECURITY.md](SECURITY.md) to report a vulnerability.
+This is an early-stage specification (currently DSDS 0.25.0). Feedback and contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for what a rule, example, or schema change needs to land, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ### Contributors
 
@@ -217,7 +217,7 @@ Everyone who has landed a PR here, with what it added:
 - **[Chris Strahl](https://github.com/chrisstrahl)** — real API identifier shapes on a
   trait `id` and the widened `combo` target
   ([#42](https://github.com/somerandomdude/design-system-documentation-schema/pull/42)),
-  and resolving a `same-as` target before flagging a missing `checkedBy`, fixing a
+  and resolving a `same-as` target before flagging a missing `checks`, fixing a
   `DSDS-14` false positive
   ([#43](https://github.com/somerandomdude/design-system-documentation-schema/pull/43)).
 - **[isabelthedesigner](https://www.isabelthedesigner.com)** — the anti-pattern for bare

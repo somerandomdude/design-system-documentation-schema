@@ -209,7 +209,7 @@ function loadProject(entryAbsPath) {
   };
 }
 
-// DSDS-11: does a relative sourceFiles[].file/source/rel:file href exist on disk? Reuses the
+// DSDS-11: does a relative component `source` href, a token's or theme's `source`, or a rel:file/rel:source href exist on disk? Reuses the
 // same directory boundary as loadProject(). URL-scheme hrefs (https:, npm:) are never checked.
 const URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -233,7 +233,7 @@ function checkFileExists(href, filePath, report, label, pointer, { baseDir, hint
 
 const filePart = (href) => href.split("#")[0].split("?")[0];
 
-// Where relative sourceFiles paths start from: the folder a system's metadata.sourceRoot names,
+// Where a component's relative `source` paths start from: the folder a system's metadata.sourceRoot names,
 // read from the document that holds that system entry. undefined when no system in view sets
 // one; null when it's a URL, which this check can't look inside.
 function sourceBaseDir(opts) {
@@ -297,7 +297,7 @@ function findFileHrefRefs(value, out, pointer = "") {
   }
 }
 
-// sourceFiles[].file and source accept a bare string (shorthand for href) or a full {href, ...}
+// A source (a component's source list item, or a token's or theme's source) accepts a bare string (shorthand for href) or a full {href, ...}
 // object - both point at a file regardless of `rel`, unlike a general `refs` entry.
 function refHref(value) {
   if (typeof value === "string") return value;
@@ -305,26 +305,44 @@ function refHref(value) {
   return undefined;
 }
 
+// Every source an entry declares, normalized to one shape, so the per-platform rules read one list.
+// `pointer` is relative to the entry, so each caller prefixes its own base.
+function sourceEntries(entity) {
+  const out = [];
+  if (Array.isArray(entity.source)) {
+    entity.source.forEach((item, i) => out.push({
+      platform: item && typeof item === "object" ? item.platform : undefined,
+      target: item,
+      label: `source[${i}]`,
+      pointer: `/source/${i}`,
+    }));
+  } else if (entity.source !== undefined) {
+    const single = entity.source;
+    out.push({ platform: single && typeof single === "object" ? single.platform : undefined, target: single, label: "source", pointer: "/source" });
+  }
+  return out;
+}
+
 function validateFileRefs(entity, report, opts) {
   if (!opts.filePath) return;
   const base = opts.pointer || "";
-  if (entity.kind === "component") {
-    const baseDir = sourceBaseDir(opts);
-    const hint = baseDir === undefined ? "if the code lives somewhere else, set the system's metadata.sourceRoot and validate this file together with the document that holds it" : undefined;
-    if (baseDir !== null) {
-      for (const [i, sf] of (entity.sourceFiles || []).entries()) {
-        checkFileExists(refHref(sf.file), opts.filePath, report, `"${entity.id}" sourceFiles[${i}].file`, `${base}/sourceFiles/${i}/file`, { baseDir, hint });
-      }
+  // Components keep their sourceRoot-aware check: a relative path starts from the system's
+  // metadata.sourceRoot, and is skipped when the root is unknown in a single-file validation.
+  const componentBaseDir = entity.kind === "component" ? sourceBaseDir(opts) : undefined;
+  const hint = componentBaseDir === undefined ? "if the code lives somewhere else, set the system's metadata.sourceRoot and validate this file together with the document that holds it" : undefined;
+  for (const src of sourceEntries(entity)) {
+    if (entity.kind === "component") {
+      if (componentBaseDir === null) continue;
+      checkFileExists(refHref(src.target), opts.filePath, report, `"${entity.id}" ${src.label}`, `${base}${src.pointer}`, { baseDir: componentBaseDir, hint });
+    } else {
+      checkFileExists(refHref(src.target), opts.filePath, report, `"${entity.id}" ${src.label}`, `${base}${src.pointer}`);
     }
   }
-  if ((entity.kind === "token" || entity.kind === "theme") && entity.source !== undefined) {
-    checkFileExists(refHref(entity.source), opts.filePath, report, `"${entity.id}" source`, `${base}/source`);
-  }
-  // Exclude sourceFiles/source from this generic walk - already checked
+  // Exclude source from this generic walk - already checked
   // explicitly above, regardless of whether they use the bare-string or
   // {href, rel: file} object form. Walking them again here would double
   // up a finding whenever the object form happens to carry rel: file.
-  const { sourceFiles, source, ...rest } = entity;
+  const { source, ...rest } = entity;
   const fileHrefs = [];
   findFileHrefRefs(rest, fileHrefs, base);
   for (const { href, rel, pointer } of fileHrefs) {
@@ -597,7 +615,7 @@ function validateUndeclaredFields(entry, report, base) {
 function validateSemanticRules(entry, report, base) {
   const sections = entry.sections || [];
 
-  // checkedBy: programmatic or discriminative needs a `checks` entry pointing at something that
+  // A programmatic or discriminative check needs a `checks` entry pointing at something that
   // runs outside the document - a test, lint rule, or config that runs a model (an `href`). A checklist step (a `to`)
   // is a person checking by hand, so it doesn't count. Doesn't require the target to resolve.
   // The other three values are judged against the statement, so `checks` is optional there.
@@ -613,27 +631,43 @@ function validateSemanticRules(entry, report, base) {
         );
         continue;
       }
-      if (item.checkedBy !== "programmatic" && item.checkedBy !== "discriminative") continue;
-      if (!(Array.isArray(item.checks) && item.checks.some(runsOutside))) {
+      if (item.checkedBy !== undefined) {
+        // Removed in 0.25.0. Its value now lives on each check, as the check's kind.
         report.error(
-          `entry "${entry.id}" ${section.kind} item[${i}] declares checkedBy: ${item.checkedBy} but its \`checks\` points at no test, lint rule, or config that runs a model (an \`href\`) that actually runs the check`,
-          { rule: RULES.CHECKED_BY_NEEDS_REF, pointer: `${base}/sections/${si}/items/${i}/checkedBy` },
+          `entry "${entry.id}" ${section.kind} item[${i}] declares checkedBy, which 0.25.0 removed. Put a \`kind\` on each \`checks\` entry instead (programmatic, discriminative, generative or manual). scripts/tools/migrate-to-0.25.js does this.`,
+          { pointer: `${base}/sections/${si}/items/${i}/checkedBy`, fix: "Move checkedBy's value onto each checks entry as kind, or run scripts/tools/migrate-to-0.25.js." },
         );
       }
+      const checks = Array.isArray(item.checks) ? item.checks : [];
+      // DSDS-03: a programmatic check, or a discriminative one (a trained model run from a config), needs a
+      // pointer at what runs it. A generative or manual check is judged against the statement instead.
+      checks.forEach((check, ci) => {
+        if (check && typeof check === "object" && (check.kind === "programmatic" || check.kind === "discriminative") && !runsOutside(check)) {
+          report.error(
+            `entry "${entry.id}" ${section.kind} item[${i}] checks[${ci}] is ${check.kind} but has no test, lint rule, or config that runs it (an \`href\`)`,
+            { rule: RULES.CHECKED_BY_NEEDS_REF, pointer: `${base}/sections/${si}/items/${i}/checks/${ci}` },
+          );
+        }
+      });
     }
   }
 
-  // One sourceFiles entry per platform (including "no platform given," which share one bucket).
-  const sourceFilesByPlatform = new Map(); // platform -> indexes into sourceFiles
-  for (const [i, sourceFile] of (entry.sourceFiles || []).entries()) {
-    const key = sourceFile.platform || "(unspecified)";
-    sourceFilesByPlatform.set(key, [...(sourceFilesByPlatform.get(key) || []), i]);
-  }
-  for (const [platform, indexes] of sourceFilesByPlatform) {
+
+  // One API per platform (DSDS-01) applies to components. Any other kind's list is just labelled sources,
+  // so two unplatformed items there are not a clash.
+  const sourcesByPlatform = new Map(); // platform -> indexes into sourceEntries(entry)
+  const sources = entry.kind === "component" ? sourceEntries(entry) : [];
+  sources.forEach((src, i) => {
+    // A source with no platform is any file that isn't tied to one, so several of them are fine.
+    if (!src.platform) return;
+    sourcesByPlatform.set(src.platform, [...(sourcesByPlatform.get(src.platform) || []), i]);
+  });
+  for (const [platform, indexes] of sourcesByPlatform) {
     if (indexes.length > 1) {
-      report.error(`entry "${entry.id}" declares ${indexes.length} sourceFiles entries for platform "${platform}" - only one is allowed per platform`, {
+      const second = sources[indexes[1]];
+      report.error(`entry "${entry.id}" declares ${indexes.length} source entries for platform "${platform}" - only one is allowed per platform`, {
         rule: RULES.ONE_API_PER_PLATFORM,
-        pointer: `${base}/sourceFiles/${indexes[1]}`,
+        pointer: `${base}${second.pointer}`,
       });
     }
   }
@@ -699,11 +733,11 @@ function validateBase(doc, report, opts = {}) {
     const known = new Set(declaredPlatforms);
     const rule = RULES.PLATFORM_VOCABULARY;
     for (const [ei, entry] of (doc.entries || []).entries()) {
-      for (const [i, sourceFile] of (entry.sourceFiles || []).entries()) {
-        if (sourceFile.platform && !known.has(sourceFile.platform)) {
+      for (const src of entry.kind === "component" ? sourceEntries(entry) : []) {
+        if (src.platform && !known.has(src.platform)) {
           report.error(
-            `entry "${entry.id}" sourceFiles[${i}] declares platform "${sourceFile.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
-            { rule, pointer: `/entries/${ei}/sourceFiles/${i}/platform` },
+            `entry "${entry.id}" ${src.label} declares platform "${src.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
+            { rule, pointer: `/entries/${ei}${src.pointer}/platform` },
           );
         }
       }

@@ -1,5 +1,5 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://designsystemdocspec.org/v0.24.0/metadata/entry-metadata.schema.yaml
+$id: https://designsystemdocspec.org/v0.25.0/metadata/entry-metadata.schema.yaml
 title: EntryMetadata
 description: Information about a single entry, on top of the fields every metadata object shares.
 $comment: >-
@@ -16,25 +16,33 @@ $comment: >-
   instead, since only this schema applies there.
 
 allOf:
-  - $ref: https://designsystemdocspec.org/v0.24.0/metadata/metadata.schema.yaml
+  - $ref: https://designsystemdocspec.org/v0.25.0/metadata/metadata.schema.yaml
   - type: object
     properties:
       preview:
-        $ref: https://designsystemdocspec.org/v0.24.0/common/showcase.schema.yaml
+        $ref: https://designsystemdocspec.org/v0.25.0/common/showcase.schema.yaml
         description: A visual sample of this entry, either a media file or a link.
         $comment: For a code sample, use a section's own examples instead, which can point at a real file or story.
       since:
-        $ref: https://designsystemdocspec.org/v0.24.0/common/since.schema.yaml
+        $ref: https://designsystemdocspec.org/v0.25.0/common/since.schema.yaml
         description: The version this entry was first introduced.
       status:
         $ref: "#/$defs/status"
       group:
         type: string
-        description: A group name this entry belongs to, for example "color.action" on a set of related tokens, or "action" on a family of related components.
+        pattern: '^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*$'
+        description: >-
+          The category this entry belongs to, as a dotted path. The first segment is
+          the broad kind of thing it is, and each later segment nests within it, so
+          `icon.directional` is a directional icon, still under `icon`. Recommended
+          first segments are `pattern`, `foundation`, `guide`, `icon`, `illustration`
+          and `skill`. Nothing enforces a closed list: a team can use its own.
         $comment: >-
-          Any entry can be grouped. Components, tokens, themes, etc. This
-          property is used for simple organization and categorization.
-        example: color.action
+          Any entry can be grouped. Components, tokens, themes, etc. A consumer that
+          wants every entry in a category matches the first segment, so `icon` finds
+          `icon.directional` and `icon.action` alike. `tags` stays freeform keywords
+          for search, and never says what an entry is.
+        example: component.action
       aliases:
         type: array
         items:
@@ -73,7 +81,7 @@ $defs:
         required: [status]
         properties:
           platform:
-            $ref: https://designsystemdocspec.org/v0.24.0/common/id.schema.yaml
+            $ref: https://designsystemdocspec.org/v0.25.0/common/id.schema.yaml
             description: Which platform this status applies to.
             $comment: >-
               This field isn't necessary if only one platform exists. It is
@@ -83,7 +91,7 @@ $defs:
           status:
             $ref: "#/$defs/statusValue"
           since:
-            $ref: https://designsystemdocspec.org/v0.24.0/common/since.schema.yaml
+            $ref: https://designsystemdocspec.org/v0.25.0/common/since.schema.yaml
             description: The version this platform (or the system overall) reached this status.
           deprecationNotice:
             type: string
@@ -91,7 +99,7 @@ $defs:
             $comment: Required when `status` is deprecated.
             example: Use `icon-button` instead - this variant never got contrast-tested and is being removed in 2.0.
           replacedBy:
-            $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/targets
+            $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/targets
             description: "What replaces this, when `status` is deprecated (replaced-by). No `rel` is needed."
             $comment: >-
               Sits next to `deprecationNotice`, where a reader finds out the

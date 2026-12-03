@@ -1,4 +1,4 @@
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Acme Design System
 
@@ -25,7 +25,8 @@ entries:
         items:
           - level: must
             statement: This design system follows semver; breaking token renames bump the major version.
-            checkedBy: manual
+            checks:
+              - kind: manual
 
   - kind: token
     id: color.action.primary
@@ -42,10 +43,10 @@ entries:
     description: The default theme - standard luminance for well-lit surfaces.
     metadata:
       status: {status: stable}
-    colorScheme: light
     source:
       href: tokens/light.tokens.json
       note: DTCG source for this theme's own token values.
+    colorScheme: light
 
   - kind: theme
     id: dark
@@ -55,10 +56,10 @@ entries:
       status: {status: stable}
     extends:
       - to: light
-    colorScheme: dark
     source:
       href: tokens/dark.tokens.json
       note: DTCG source for this theme's token overrides - the specific tokens that differ from `light` are whichever this file redeclares.
+    colorScheme: dark
 
   - kind: component
     id: button
@@ -118,9 +119,9 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
                 role: WCAG 2.2 SC 1.4.3 (AA)
             checks:
-              - href: ./tests/a11y/contrast.test.ts
+              - kind: programmatic
+                href: ./tests/a11y/contrast.test.ts
                 role: test
-            checkedBy: programmatic
 
           - id: non-text-contrast
             level: must
@@ -128,7 +129,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
                 role: WCAG 2.2 SC 1.4.11 (AA)
-            checkedBy: assisted
+            checks:
+              - kind: manual
 
           - id: not-color-alone
             level: must
@@ -136,7 +138,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html
                 role: WCAG 2.2 SC 1.4.1 (A)
-            checkedBy: manual
+            checks:
+              - kind: manual
 
           - id: reflow
             level: must
@@ -144,7 +147,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
                 role: WCAG 2.2 SC 1.4.10 (AA)
-            checkedBy: assisted
+            checks:
+              - kind: manual
 
           - id: text-resize
             level: must
@@ -152,7 +156,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html
                 role: WCAG 2.2 SC 1.4.4 (AA)
-            checkedBy: assisted
+            checks:
+              - kind: manual
 
       - kind: guidelines
         for: all
@@ -164,7 +169,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html
                 role: WCAG 2.2 SC 2.1.1 (A)
-            checkedBy: manual
+            checks:
+              - kind: manual
 
           - id: no-keyboard-trap
             level: must
@@ -172,7 +178,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html
                 role: WCAG 2.2 SC 2.1.2 (A)
-            checkedBy: manual
+            checks:
+              - kind: manual
 
           - id: focus-visible
             level: must
@@ -180,7 +187,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html
                 role: WCAG 2.2 SC 2.4.7 (AA)
-            checkedBy: assisted
+            checks:
+              - kind: manual
 
           - id: focus-not-obscured
             level: must
@@ -188,7 +196,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
                 role: "WCAG 2.2 SC 2.4.11 (AA), new in WCAG 2.2"
-            checkedBy: manual
+            checks:
+              - kind: manual
 
           # `touch-target` id preserved so existing same-as refs keep resolving.
           # `target-size` would be the more W3C-accurate name since the criterion
@@ -200,9 +209,9 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
                 role: "WCAG 2.2 SC 2.5.8 (AA), new in WCAG 2.2"
             checks:
-              - href: ./tests/a11y/target-size.test.ts
+              - kind: programmatic
+                href: ./tests/a11y/target-size.test.ts
                 role: test
-            checkedBy: programmatic
 
           - id: label-in-name
             level: must
@@ -211,9 +220,9 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html
                 role: WCAG 2.2 SC 2.5.3 (A)
             checks:
-              - href: ./tests/a11y/label-in-name.test.ts
+              - kind: programmatic
+                href: ./tests/a11y/label-in-name.test.ts
                 role: test
-            checkedBy: programmatic
 
           - id: dismissible-hover-content
             level: must
@@ -221,18 +230,18 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html
                 role: WCAG 2.2 SC 1.4.13 (AA)
-            checkedBy: manual
+            checks:
+              - kind: manual
 
           - id: reduced-motion
             level: must
             statement: >-
-              Non-essential motion is removed or substantially reduced under
-              `prefers-reduced-motion: reduce`. Parallax, autoplaying loops, and
-              large-scale transitions all count.
+              Non-essential motion is removed or substantially reduced under `prefers-reduced-motion: reduce`. Parallax, autoplaying loops, and large-scale transitions all count.
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
                 role: "WCAG 2.2 SC 2.3.3 (AAA), adopted here as a must"
-            checkedBy: manual
+            checks:
+              - kind: manual
 
       - kind: guidelines
         for: all
@@ -244,7 +253,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html
                 role: WCAG 2.2 SC 4.1.3 (AA)
-            checkedBy: assisted
+            checks:
+              - kind: manual
 
           - id: error-identification
             level: must
@@ -252,7 +262,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html
                 role: WCAG 2.2 SC 3.3.1 (A)
-            checkedBy: manual
+            checks:
+              - kind: manual
 
           - id: consistent-identification
             level: must
@@ -260,7 +271,8 @@ shared:
             evidence:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html
                 role: WCAG 2.2 SC 3.2.4 (AA)
-            checkedBy: manual
+            checks:
+              - kind: manual
 
           - id: native-semantics-first
             level: should
@@ -268,7 +280,8 @@ shared:
             evidence:
               - href: https://www.w3.org/TR/using-aria/
                 role: "W3C Using ARIA, first rule of ARIA"
-            checkedBy: manual
+            checks:
+              - kind: manual
 
       - kind: guidelines
         for: agent
@@ -276,7 +289,8 @@ shared:
         items:
           - level: must
             statement: When generating a component, emit the accessible name, keyboard handling, and focus indicator in the first pass. Do not defer them to a follow-up.
-            checkedBy: manual
+            checks:
+              - kind: manual
           # A pure pointer: statement and level both come from the target,
           # so neither is restated here.
           - refs:

@@ -6,7 +6,7 @@
  *
  * Nothing checked these before, and both had rotted. `dsds-add`'s component template wrote
  * `context: how-to-use` (the field is `framing`; `context` has its own enum), carried an empty
- * `items: []` that fails minItems, and put `sourceFiles`/`imports` ahead of `sections` -
+ * `items: []` that fails minItems, and put `source`/`imports` ahead of `sections` -
  * against the field order the same file told the agent to follow. The style guide's §7
  * "complete example" validated but tripped `DSDS-14` three times.
  *
@@ -15,7 +15,7 @@
  *     `<placeholder>` values. This is what catches a template that contradicts the guide.
  *   - Validate when the snippet is a whole entry or base document. Placeholders are swapped for
  *     stand-ins that satisfy the schema's patterns first (see PLACEHOLDER_STANDINS), and any
- *     file a `sourceFiles`/`specs` entry points at is created in the temp dir so DSDS-11 can
+ *     file a `source`/`specs` entry points at is created in the temp dir so DSDS-11 can
  *     pass. Snippets using a literal `...` elision are illustrative, not documents, so they're
  *     linted but not validated.
  *
@@ -154,9 +154,11 @@ for (const rel of SOURCES) {
     if (!wrapped.whole || /(^|\s)\.\.\.(\s|$)/.test(fence.body)) continue;
     const filled = fillPlaceholders(wrapped.doc);
     const dir = fs.mkdtempSync(path.join(tmp, "doc-"));
-    for (const list of [filled.sourceFiles, filled.specs, filled.imports].filter(Array.isArray)) {
+    // `source` is one target or a list of them (0.25.0); a bare string is shorthand for {href}.
+    const sourceList = filled.source === undefined ? [] : Array.isArray(filled.source) ? filled.source : [filled.source];
+    for (const list of [sourceList, filled.specs, filled.imports].filter(Array.isArray)) {
       for (const item of list) {
-        const target = typeof item?.file === "string" ? item.file : item?.href;
+        const target = typeof item === "string" ? item : item?.href;
         if (typeof target !== "string" || /^[a-z]+:/i.test(target)) continue;
         const abs = path.join(dir, target);
         fs.mkdirSync(path.dirname(abs), { recursive: true });

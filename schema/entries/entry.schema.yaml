@@ -1,5 +1,5 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://designsystemdocspec.org/v0.24.0/entries/entry.schema.yaml
+$id: https://designsystemdocspec.org/v0.25.0/entries/entry.schema.yaml
 title: Entry
 type: object
 description: >-
@@ -35,7 +35,7 @@ if:
 else:
   properties:
     id:
-      $ref: https://designsystemdocspec.org/v0.24.0/common/id.schema.yaml
+      $ref: https://designsystemdocspec.org/v0.25.0/common/id.schema.yaml
 properties:
   kind:
     description: "What kind of thing this entry is, as a real design-system artifact: one of the 5 well-known kinds, or a namespaced custom kind."
@@ -44,7 +44,7 @@ properties:
       - type: string
         enum: [system, token, theme, component, entry]
         default: entry
-      - $ref: https://designsystemdocspec.org/v0.24.0/common/id.schema.yaml#/$defs/namespaced
+      - $ref: https://designsystemdocspec.org/v0.25.0/common/id.schema.yaml#/$defs/namespaced
         description: A namespaced custom kind.
         example: acme.icon-library
   id:
@@ -69,7 +69,7 @@ properties:
     $comment: "Not a ref target: `to:` pointers still use `id`."
     example: 550e8400-e29b-41d4-a716-446655440000
   description:
-    $ref: https://designsystemdocspec.org/v0.24.0/common/markdown.schema.yaml
+    $ref: https://designsystemdocspec.org/v0.25.0/common/markdown.schema.yaml
     description: What this entry is, and why it exists. Lead with what it is, in one sentence.
     $comment: >-
       The one place an entry says why it exists. 0.22.0 folded the separate `purpose` field
@@ -79,15 +79,15 @@ properties:
       as in a table or a search result, shows each link as its text.
     example: An interactive element that triggers an action. Gives users one consistent way to act across the product.
   metadata:
-    $ref: https://designsystemdocspec.org/v0.24.0/metadata/entry-metadata.schema.yaml
+    $ref: https://designsystemdocspec.org/v0.25.0/metadata/entry-metadata.schema.yaml
   sections:
     type: array
     minItems: 1
     description: Every documentation section for this entry.
     items:
-      $ref: https://designsystemdocspec.org/v0.24.0/sections/section.schema.yaml#/$defs/dispatch
+      $ref: https://designsystemdocspec.org/v0.25.0/sections/section.schema.yaml#/$defs/dispatch
   uses:
-    $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/targets
+    $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/targets
     description: "Entries this one is built from, needs, or follows (uses). No `rel` is needed."
     $comment: >-
       A dialog uses its button; a button uses a color token, and the pattern
@@ -97,26 +97,79 @@ properties:
     example:
       - to: color.action.primary
   extends:
-    $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/targets
+    $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/targets
     description: "The entry this one inherits from (extends). No `rel` is needed."
     $comment: A consumer never merges the extended entry's content into this one (processing model section 6).
     example:
       - to: base-dialog
   alternatives:
-    $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/targets
+    $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/targets
     description: "Entries to use instead of this one, in some situation (alternative-to). No `rel` is needed."
     $comment: Say when in a `note`, or in a `when-to-use` guideline that points at the alternative.
     example:
       - to: link
   refs:
-    $ref: https://designsystemdocspec.org/v0.24.0/common/ref.schema.yaml#/$defs/list
+    $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/list
     description: Every other pointer from this entry, to entries and outside resources, each with its own `rel`.
     example:
       - href: https://github.com/org/ds/react/button
         rel: source
+  source:
+    $ref: "#/$defs/source"
   $extensions:
-    $ref: https://designsystemdocspec.org/v0.24.0/common/extensions.schema.yaml
+    $ref: https://designsystemdocspec.org/v0.25.0/common/extensions.schema.yaml
 $defs:
+  source:
+    description: >-
+      Where this entry is built from: one file, a repository, or a package
+      (`npm:@acme/ui`), or a list of them, one per platform or per variant.
+      A tool that reads an API or a file from it reads only the items that
+      resolve to a file, and skips the rest.
+    $comment: >-
+      One field for every kind. Token and theme narrow it to a single
+      plain target with allOf in their own files, since a DTCG file is one
+      file, so they take no `platform`. `platform` is checked for components only
+      (DSDS-01, DSDS-02); on any other kind it is just a label. `to` is not
+      allowed: a source is a file, a repository or a package, which `href`
+      covers, and an entry built from another entry says so with `uses` or
+      `extends`.
+    oneOf:
+      - $ref: "#/$defs/sourceItem"
+      - type: array
+        minItems: 1
+        description: One item per platform, variant or build output.
+        items:
+          $ref: "#/$defs/sourceItem"
+        example:
+          - platform: react
+            href: ./src/Button.tsx
+          - platform: swift
+            href: ./ios/Button.swift
+            note: SwiftUI
+  sourceItem:
+    description: One source - a plain path or URL, or an object with an `href` and an optional `platform`.
+    $comment: >-
+      Repeats common/ref.schema.yaml's target object, with `platform` added and
+      `to` left out, because a source is never another entry. Keep the two in step.
+    oneOf:
+      - type: string
+        format: uri-reference
+        description: "A plain path or URL, short for `{href: <string>}`."
+        example: ./src/Button.tsx
+      - type: object
+        required: [href]
+        properties:
+          href:
+            $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/href
+          role:
+            $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/role
+          note:
+            $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/note
+          platform:
+            $ref: https://designsystemdocspec.org/v0.25.0/common/id.schema.yaml
+            description: The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs.
+            example: react
+        additionalProperties: false
   dispatch:
     description: >-
       Routes an entry to its own kind-specific schema by `kind`
@@ -135,7 +188,7 @@ $defs:
         kind:
           const: component
     then:
-      $ref: https://designsystemdocspec.org/v0.24.0/entries/component.schema.yaml
+      $ref: https://designsystemdocspec.org/v0.25.0/entries/component.schema.yaml
     else:
       if:
         required: [kind]
@@ -143,7 +196,7 @@ $defs:
           kind:
             const: token
       then:
-        $ref: https://designsystemdocspec.org/v0.24.0/entries/token.schema.yaml
+        $ref: https://designsystemdocspec.org/v0.25.0/entries/token.schema.yaml
       else:
         if:
           required: [kind]
@@ -151,7 +204,7 @@ $defs:
             kind:
               const: theme
         then:
-          $ref: https://designsystemdocspec.org/v0.24.0/entries/theme.schema.yaml
+          $ref: https://designsystemdocspec.org/v0.25.0/entries/theme.schema.yaml
         else:
           if:
             required: [kind]
@@ -159,6 +212,6 @@ $defs:
               kind:
                 const: system
           then:
-            $ref: https://designsystemdocspec.org/v0.24.0/entries/system.schema.yaml
+            $ref: https://designsystemdocspec.org/v0.25.0/entries/system.schema.yaml
           else:
-            $ref: https://designsystemdocspec.org/v0.24.0/entries/entry.schema.yaml
+            $ref: https://designsystemdocspec.org/v0.25.0/entries/entry.schema.yaml

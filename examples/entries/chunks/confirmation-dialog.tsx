@@ -6,7 +6,7 @@
  * documents a recurring *composition* — Dialog + Button + Icon — rather than
  * a new primitive. This file is what that composition looks like assembled,
  * which is why the entry points at it with `rel: file` instead of declaring
- * `sourceFiles`: there is no new API surface to extract, only three existing
+ * `source`: there is no new API surface to extract, only three existing
  * components wired together in the order the pattern prescribes.
  *
  * Minimal on purpose — a fixture for the pointer, not shippable code.

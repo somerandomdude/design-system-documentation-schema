@@ -4,7 +4,7 @@ Rules for an entry. When and how to use it. Each item pairs a rule with why it e
 
 Source: `sections/guidelines.schema.yaml`
 
-**2 definitions** in this file: `GuidelinesSection`, `guidelineItem`
+**3 definitions** in this file: `GuidelinesSection`, `guidelineItem`, `check`
 
 ## GuidelinesSection {#sections-guidelines}
 
@@ -23,7 +23,7 @@ Rules for an entry. When and how to use it. Each item pairs a rule with why it e
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data scoped to just this one section, keyed by namespace. |
 | `framing` | `"when-to-use"` \| `"how-to-use"` |  | Which kind of guidance this section holds. (Default: `"how-to-use"`) |
 
-**References:** [Section](schema.md#sections-section), [guidelineItem](schema.md#sections-guidelines-guidelineitem), [Id](schema.md#common-id), [RequirementLevel](schema.md#common-requirement-level), [Markdown](schema.md#common-markdown), [Example](schema.md#common-example), [targets](schema.md#common-ref-targets), [list](schema.md#common-ref-list), [Extensions](schema.md#common-extensions), [namespaced](schema.md#common-id-namespaced), [freeformEntry](schema.md#sections-section-freeformentry)
+**References:** [Section](schema.md#sections-section), [guidelineItem](schema.md#sections-guidelines-guidelineitem), [href](schema.md#common-ref-href), [to](schema.md#common-ref-to), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Id](schema.md#common-id), [RequirementLevel](schema.md#common-requirement-level), [Markdown](schema.md#common-markdown), [Example](schema.md#common-example), [targets](schema.md#common-ref-targets), [check](schema.md#sections-guidelines-check), [list](schema.md#common-ref-list), [Extensions](schema.md#common-extensions), [namespaced](schema.md#common-id-namespaced), [freeformEntry](schema.md#sections-section-freeformentry)
 
 **Example:**
 
@@ -59,8 +59,7 @@ One guideline - a rule paired with why it exists, or a pointer to where it's rea
 | `example` | [Example](schema.md#common-example) |  | An example illustrating this rule. It MUST reflect `level`. A `must-not` item's example MUST show what not to do. |
 | `alternatives` | [targets](schema.md#common-ref-targets) |  | What to use instead, when this is a fit judgment (alternative-to). No `rel` is needed. |
 | `evidence` | [targets](schema.md#common-ref-targets) |  | The outside standard this rule follows, like a WCAG criterion or MDN (cites). No `rel` is needed. |
-| `checks` | [targets](schema.md#common-ref-targets) |  | The tests or evals that checks the rule . For `programmatic` and `discriminative` it's what returns the decision: a test, a lint rule, or a config for a discriminative model, such as a Jev file (reference with `href` and a `role` defining the type of evalution: `test`, `lint-rule` or `classifier`). This property is optional for `generative`, `assisted` and `manual`, and applies the statement: an eval config, the tool that flags cases, or a checklist step (a `to`). No `rel` is needed. |
-| `checkedBy` | `"programmatic"` \| `"discriminative"` \| `"generative"` \| `"assisted"` \| `"manual"` |  | Who or what decides whether this rule holds. |
+| `checks` | [check](schema.md#sections-guidelines-check)[] |  | How this rule is checked. One entry per check: what runs it, and how it works. No `rel` is needed. (Min items: 1) |
 | `tags` | string[] |  | Freeform keywords that relate guidelines across categories. (Min items: 1) |
 | `refines` | [targets](schema.md#common-ref-targets) |  | A broader rule this one adds to, adjusts, or narrows (refines). No `rel` is needed. |
 | `uses` | [targets](schema.md#common-ref-targets) |  | Entries this item is about or needs, like the components a step involves (uses). No `rel` is needed. |
@@ -71,7 +70,7 @@ One guideline - a rule paired with why it exists, or a pointer to where it's rea
 - `statement` must be present
 - `refs` must be present
 
-**References:** [Id](schema.md#common-id), [RequirementLevel](schema.md#common-requirement-level), [Markdown](schema.md#common-markdown), [Example](schema.md#common-example), [targets](schema.md#common-ref-targets), [list](schema.md#common-ref-list), [Extensions](schema.md#common-extensions)
+**References:** [Id](schema.md#common-id), [RequirementLevel](schema.md#common-requirement-level), [Markdown](schema.md#common-markdown), [Example](schema.md#common-example), [targets](schema.md#common-ref-targets), [check](schema.md#sections-guidelines-check), [list](schema.md#common-ref-list), [Extensions](schema.md#common-extensions)
 
 **Example:**
 
@@ -79,9 +78,32 @@ One guideline - a rule paired with why it exists, or a pointer to where it's rea
 level: must
 statement: Give an icon-only button an accessible name that matches its visible tooltip.
 checks:
-  - href: ./tests/button.a11y.test.ts
+  - kind: programmatic
+    href: ./tests/button.a11y.test.ts
     role: test
     note: vitest + axe-core
-checkedBy: programmatic
 tags: [accessibility, naming]
+```
+
+## check {#sections-guidelines-check}
+
+One way this rule is checked: what runs it, and how it works. Each entry is one check, so a rule with an automated test and a person's review has two. `kind` says who checked the rule. `programmatic` is code that returns the same answer every run. `discriminative` is a trained model that returns decisions. `generative` is a model that judges the rule against its statement, such as an LLM. `manual` is a person working through it. `programmatic` and `discriminative` checks need an `href` to what runs them.
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| `kind` | `"programmatic"` \| `"discriminative"` \| `"generative"` \| `"manual"` | ✓ | How the check works. `programmatic` is code, `discriminative` a trained model returning decisions, `generative` a model judging the statement, and `manual` a person. |
+| `href` | [href](schema.md#common-ref-href) |  | A file or URL that runs the check, such as a test, a lint rule, a classifier config, or an eval config. Required for `programmatic` and `discriminative`. |
+| `to` | [to](schema.md#common-ref-to) |  | Another entry or a checklist step in this document, for a `manual` check. |
+| `role` | [role](schema.md#common-ref-role) |  | What kind of check the `href` points at, such as `test`, `lint-rule`, `classifier` or `agent-test`. |
+| `note` | [note](schema.md#common-ref-note) |  | Anything else worth saying about this check. On a `manual` check, say which cases it covers, such as the ones an automated check flagged. |
+
+**References:** [href](schema.md#common-ref-href), [to](schema.md#common-ref-to), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note)
+
+**Example:**
+
+```yaml
+kind: programmatic
+href: ./tests/button.a11y.test.ts
+role: test
+note: vitest + axe-core
 ```

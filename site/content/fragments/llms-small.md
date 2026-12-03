@@ -8,7 +8,7 @@ DSDS (Design System Doc Spec) is a YAML or JSON format for design system documen
 
 One document serves two readers. A docs site renders it for people, and an agent reads the same file as ground truth. A section's `for` field says who it's written for.
 
-DSDS points at other formats instead of copying them. A token entry's `source` points at its DTCG file. A component's `sourceFiles` and `specs` point at its real code and API contract. Don't hand-type props, token values or story code into a document. If a document has no prop table, follow `sourceFiles` or `specs` to find the props.
+DSDS points at other formats instead of copying them. A token entry's `source` points at its DTCG file. A component's `source` and `specs` point at its real code and API contract. Don't hand-type props, token values or story code into a document. If a document has no prop table, follow `source` or `specs` to find the props.
 
 ## The words to use
 
@@ -67,7 +67,7 @@ A guideline item states one rule:
 - `level`: how strict it is. One of {{LEVELS}}.
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
-- `checkedBy`: who or what decides whether the rule holds. `programmatic` (code: a test or lint rule), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM judging the statement), `assisted` (a tool flags likely cases and a person decides), or `manual`. Leave it out if you don't know yet. `generative`, `assisted` and `manual` rules need a `statement`.
+- `checks`: one entry per check. `kind` is `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person). `programmatic` and `discriminative` checks need an `href` (`DSDS-03`). A person's review of an automated check's flagged cases is a second `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
 - `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need at least one `href`; for the other values `checks` is optional.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
@@ -131,7 +131,7 @@ Common fixes:
 
 - An unknown field: most DSDS objects are closed, so a misspelled field fails. On a generic `entry` or `section` it's a warning (`DSDS-24`) that names the closest real field. Vendor data goes in `$extensions`, under a namespaced key like `com.figma`.
 - A `to:` that doesn't resolve (`DSDS-05`, `DSDS-08`): fix the id, or validate the files that define it in the same run.
-- `checkedBy: programmatic` or `discriminative` with no `checks` ref (`DSDS-03`): add the ref, or use `generative`, `assisted` or `manual`.
+- A `programmatic` check with no `href` (`DSDS-03`): add the pointer, or change the kind.
 - A `uses` chain that loops back on itself (`DSDS-06`): break the loop.
 
 Every rule, with how to fix it: {{SITE_URL}}/conformance#rule-details

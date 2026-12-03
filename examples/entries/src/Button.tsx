@@ -1,7 +1,7 @@
 /**
- * Illustrative source for examples/entries/button.yaml's `sourceFiles` entry.
+ * Illustrative source for examples/entries/button.yaml's `source` entry.
  *
- * The point of `sourceFiles` is that a tool extracts the component's real
+ * The point of `source` is that a tool extracts the component's real
  * interface from here — props, types, defaults, JSDoc — instead of that
  * interface being hand-retyped into the DSDS document. So this file carries
  * the API surface button.yaml deliberately does NOT restate: the prop names

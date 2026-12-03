@@ -55,7 +55,7 @@ A DSDS document starts with a **base**: `schemaVersion`, a `name`, and a list of
 This is valid YAML, but it's not a valid DSDS document yet. `entries` still need to be added:
 
 ```yaml
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Acme Design System
 ```
@@ -69,7 +69,7 @@ name: Acme Design System
 DSDS uses entries to describe pieces of the system—even the system itself. So the best entry to add first is a system. This entry allows you to document all system-level information (version, organization, url, license, platforms). It also gives you the freedom to document multiple systems in one document (if that's your kind of thing):
 
 ```yaml
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Pizza Party Design System
 
@@ -97,7 +97,7 @@ This is what your document would look like once a system and component are added
 
 
 ```yaml
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Pizza Party Design System
 
@@ -144,7 +144,7 @@ It's cool to add all your content into one DSDS YAML file. But that's going to g
 DSDS has a `refs` property which allows you to point to other files. This lets the base DSDS document be a list of links to all of your DSDS YAML files. It also gives you the freedom to organize your documents however you want.
 
 ```yaml
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Pizza Party Design System
 
@@ -175,7 +175,7 @@ refs:
 
 A few of the more common ones: 
 * `owner`: An RFC 5322 mailbox for the responsible team
-* `tags`: Keywords for search and grouping. The schema treats the first tag as a category
+* `tags`: Freeform keywords for search and filtering.
 * `since`: The version this entry was introduced
 * `group`: A way to tie related entries together, like `color.action` on a family of tokens.
 * `status`: Defines where an entry is in the system lifecycle (ex: beta, available, deprecated). 
@@ -209,7 +209,7 @@ Every section also carries a `for` field (`human`, `agent`, or `all`) naming its
 * `when-to-use`: Describes when and when not to use the entry 
 * `how-to-use` (default): Explains how to use the entry correctly
 
-A fully-defined guideline acts as both guidance and a reference to test against. But it can also be as simple as a `statement` with a `level`. That's all you need to make a guideline. You can optionally add `alternatives` to point towards a better option for use cases, `evidence` to back up a statement, or a `checkedBy`/`checks` verification pair for testing purposes. `checkedBy` says who or what decides: `programmatic` (a test or lint rule), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM), `assisted` (a tool flags, a person decides) or `manual`. 
+A fully-defined guideline acts as both guidance and a reference to test against. But it can also be as simple as a `statement` with a `level`. That's all you need to make a guideline. You can optionally add `alternatives` to point towards a better option for use cases, `evidence` to back up a statement, or `checks` for testing purposes. Each check has a `kind` saying who or what decides: `programmatic` (a test or lint rule), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM), or `manual`. A person's review of an automated check's flagged cases is a second `manual` check, whose `note` says which cases it covers. 
 
 ```yaml
 kind: component
@@ -270,7 +270,8 @@ sections:
       - id: aria-label-required
         level: must
         statement: Give an icon-only button an aria-label.
-        checkedBy: manual
+        checks:
+          - kind: manual
         checks:
           - to: button#icon-only-buttons-have-an-aria-label
   - kind: steps
@@ -307,17 +308,17 @@ sections:
 
 A component is an opinionated kind of entry. And with that, it comes with specific properties to document a component. Here are the special properties it contains:
 
-- **`sourceFiles`**: Points to the component's source file. This pointer can be used for tools to extract the component's API. One entry per platform. 
+- **`source`**: Points to the component's source file. This pointer can be used for tools to extract the component's API. One entry per platform. 
 - **`imports`**: A code sample showing how to import the component. One entry per platform.
 - **`traits`**: Describes every way the component can vary. A trait can be a `traitType`: `variant` (like `size: sm | md | lg`), or `state` (like `hover` or `loading`). 
 - **`combos`**: Helps describe acceptable and unacceptable pairing between traits, tokens, or entries (ex: "loading and disabled must not both be set").
 
-Here's `sourceFiles`, `traits`, and `combos` together:
+Here's `source`, `traits`, and `combos` together:
 
 ```yaml
-sourceFiles:
+source:
   - platform: react
-    file: ./src/Button.tsx
+    href: ./src/Button.tsx
 
 traits:
   - id: tone
@@ -440,8 +441,8 @@ sections:
       - level: must
         statement: Pair with `color.surface.default` or `color.surface.raised` only — contrast is unverified on any other background.
 
-tokenType: color
 source: ./tokens.dtcg.json
+tokenType: color
 ```
 
 </ds-guide-section>
@@ -481,7 +482,7 @@ A lot of design system documentation covers the same topics—and you shouldn't 
 The target can be an item in the base document's `shared` array, or an item in any entry. Use `shared` when the content doesn't fit in any single entry:
 
 ```yaml
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Pizza Party Design System
 
@@ -532,7 +533,8 @@ entries:
           - id: name-the-order
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
-            checkedBy: manual
+            checks:
+              - kind: manual
 
 shared:
   - id: shared-a11y
@@ -545,10 +547,11 @@ shared:
           - id: touch-target
             level: must
             statement: Minimum touch target 44x44px.
-            checkedBy: assisted
+            checks:
+              - kind: manual
 ```
 
-The button's accessibility section uses `tags: [accessibility]` to identify its topic for conforming consumers, while its `same-as` pointer supplies the shared rule. Keep unrelated guidance in a separate section. The tag identifies documentation; it does not mean the component has passed an accessibility audit. Use `checks` and `checkedBy` on the rule to describe how it is verified.
+The button's accessibility section uses `tags: [accessibility]` to identify its topic for conforming consumers, while its `same-as` pointer supplies the shared rule. Keep unrelated guidance in a separate section. The tag identifies documentation; it does not mean the component has passed an accessibility audit. Use `checks` and `checks` on the rule to describe how it is verified.
 
 </ds-guide-section>
 
@@ -562,7 +565,7 @@ When a description or a rule mentions another part of the system, link to it wit
 - `[names what's being ordered](dsds:order-confirmation#name-the-order)` shows your own words. Use this form for a guideline, which has no short name.
 
 ```yaml
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Pizza Party Design System
 
@@ -581,8 +584,7 @@ entries:
           # A guideline has no short name, so this link writes its own text.
           - level: should
             statement: >-
-              Use to place an order on the current screen, with a label that
-              [names what's being ordered](dsds:order-confirmation#name-the-order).
+              Use to place an order on the current screen, with a label that [names what's being ordered](dsds:order-confirmation#name-the-order).
     # The link above only mentions the pattern. This pointer says the button
     # follows it, which is what a tool reads to answer "what does this affect?"
     uses:
@@ -599,7 +601,8 @@ entries:
           - id: name-the-order
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
-            checkedBy: manual
+            checks:
+              - kind: manual
 ```
 
 A link only mentions something. If the entry depends on what it mentions, say so with `uses` as well, as the button does here. Tools read pointers, not prose, to work out what a change affects.
@@ -617,8 +620,8 @@ Every complete document on this page validates as written. The first one is deli
 Add `$schema` to a base document, the file that has `schemaVersion`, to get editor autocompletion and inline validation. Entry files don't take `$schema`. To get the same help in them, map those files to the schema in your editor's YAML settings instead:
 
 ```yaml
-$schema: https://designsystemdocspec.org/v0.24.0/dsds.bundled.yaml
-schemaVersion: "0.24.0"
+$schema: https://designsystemdocspec.org/v0.25.0/dsds.bundled.yaml
+schemaVersion: "0.25.0"
 name: My Design System
 entries:
   - kind: component

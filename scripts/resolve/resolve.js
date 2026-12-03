@@ -30,7 +30,7 @@ const { loadYaml, entriesIn, findRefs, itemAddresses, resolveAddress, ownerOf, i
 
 // The fields that make up an item's content, per section kind (§4).
 const CONTENT_FIELDS = {
-  guidelines: ["level", "statement", "checkedBy"],
+  guidelines: ["level", "statement", "checks"],
   definitions: ["term", "definition", "usage"],
   steps: ["title", "description"],
   examples: ["title", "description"],

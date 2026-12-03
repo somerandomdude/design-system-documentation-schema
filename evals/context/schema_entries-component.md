@@ -23,14 +23,14 @@ A reusable UI element, like a button or a dialog.
 | `extends` | [targets](schema.md#common-ref-targets) |  | The entry this one inherits from (extends). No `rel` is needed. |
 | `alternatives` | [targets](schema.md#common-ref-targets) |  | Entries to use instead of this one, in some situation (alternative-to). No `rel` is needed. |
 | `refs` | [list](schema.md#common-ref-list) |  | Every other pointer from this entry, to entries and outside resources, each with its own `rel`. |
+| `source` | [source](schema.md#entries-entry-source) |  | Where this entry is built from: one file, a repository, or a package (`npm:@acme/ui`), or a list of them, one per platform or per variant. A tool that reads an API or a file from it reads only the items that resolve to a file, and skips the rest. |
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data, or for an outside id that doesn't fit this schema's own id pattern. Each top-level key MUST be a dotted namespace, like `com.acme`, matching the Design Tokens Community Group's own `$extensions` convention. |
-| `sourceFiles` | object {platform, file}[] |  | One entry per platform's source file. (Min items: 1) |
 | `imports` | object {platform, code, package}[] |  | One entry per platform. (Min items: 1) |
 | `specs` | [targets](schema.md#common-ref-targets) |  | Machine-readable API contract(s) for this component (props, slots, events, etc.) in a standard, tool-readable format (contract). No `rel` is needed. |
 | `traits` | object \| object[] |  | The component's variants and states. Every item says which one it is with `traitType`, and carries a `kind` of `boolean` or `enum` for the form it takes - an enum has its own `values` list, a boolean is a plain toggle. (Min items: 1) |
 | `combos` | [Combo](schema.md#common-combo)[] |  | Define which of this component's own boolean traits or enum values can or cannot be paired with each other. (Min items: 1) |
 
-**References:** [Entry](schema.md#entries-entry), [EntryMetadata](schema.md#metadata-entry-metadata), [Id](schema.md#common-id), [target](schema.md#common-ref-target), [targets](schema.md#common-ref-targets), [traitValue](schema.md#entries-component-traitvalue), [traitType](schema.md#entries-component-traittype), [list](schema.md#common-ref-list), [Combo](schema.md#common-combo), [apiId](schema.md#common-id-apiid), [Markdown](schema.md#common-markdown), [list](schema.md#common-example-list), [Since](schema.md#common-since), [status](schema.md#metadata-entry-metadata-status), [dispatch](schema.md#sections-section-dispatch), [Extensions](schema.md#common-extensions)
+**References:** [Entry](schema.md#entries-entry), [EntryMetadata](schema.md#metadata-entry-metadata), [Id](schema.md#common-id), [targets](schema.md#common-ref-targets), [traitValue](schema.md#entries-component-traitvalue), [traitType](schema.md#entries-component-traittype), [list](schema.md#common-ref-list), [Combo](schema.md#common-combo), [apiId](schema.md#common-id-apiid), [Markdown](schema.md#common-markdown), [list](schema.md#common-example-list), [Since](schema.md#common-since), [status](schema.md#metadata-entry-metadata-status), [dispatch](schema.md#sections-section-dispatch), [source](schema.md#entries-entry-source), [Extensions](schema.md#common-extensions)
 
 **Example:**
 
@@ -50,9 +50,9 @@ sections:
     items: [{statement: Limit each surface to one primary button., level: should}]
 $extensions:
   com.acme: {...}
-sourceFiles:
+source:
   - platform: react
-    file: ./src/Button.tsx
+    href: ./src/Button.tsx
 imports:
   - platform: react
     code: "import { Button } from '@acme/ui';"

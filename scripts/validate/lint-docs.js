@@ -321,10 +321,10 @@ function sameAsTargets(item, itemsByEntityId) {
 // Document-scoped rules run once per file, against the raw parsed document, instead of once
 // per entity - see activeRules()'s own comment.
 const DOCUMENT_IMPLEMENTATIONS = {
-  // A hard-requirement guideline (level: must/must-not) with no checkedBy at all is invisible
-  // to any dashboard built off it. DSDS-03 already blocks the narrower case (checkedBy:
-  // programmatic or discriminative with no checks ref); this flags checkedBy left out entirely - unless the item
-  // borrows its content via a same-as ref (DSDS-10's rel) whose target declares checkedBy, in
+  // A hard-requirement guideline (level: must/must-not) with no checks at all is invisible
+  // to any dashboard built off it. DSDS-03 already blocks the narrower case (checks:
+  // programmatic or discriminative with no checks ref); this flags checks left out entirely - unless the item
+  // borrows its content via a same-as ref (DSDS-10's rel) whose target declares checks, in
   // which case it inherits that too and isn't actually invisible to tooling.
   //
   // This has to be document-scoped rather than entity-scoped: a same-as ref commonly points at
@@ -340,25 +340,25 @@ const DOCUMENT_IMPLEMENTATIONS = {
     const entities = entitiesWithPointers(doc);
     const itemsByEntityId = new Map(entities.map(([entity]) => [entity.id, collectItemsById(entity)]));
 
-    // True if some same-as ref on this item defers checkedBy to its target. Two cases:
-    //  - the target is in this document and declares checkedBy: it inherits it.
+    // True if some same-as ref on this item defers checks to its target. Two cases:
+    //  - the target is in this document and declares checks: it inherits it.
     //  - the target's entry isn't in this document at all (a cross-file same-as): this rule
     //    can't see what the target declares, so it stays silent rather than demanding the
     //    pointer restate it. Restating it would also mean restating the target's `checks`
     //    to satisfy DSDS-03 - the duplication the pointer form exists to avoid. Whether the
     //    target exists is DSDS-05/DSDS-08's job, not this rule's.
-    // A same-as ref to a target in this document with no checkedBy still leaves the item
+    // A same-as ref to a target in this document with no checks still leaves the item
     // unresolved, so it's correctly flagged.
-    function inheritsCheckedBy(item) {
-      return sameAsTargets(item, itemsByEntityId).some((t) => !t.found || Boolean(t.item.checkedBy));
+    function inheritsChecks(item) {
+      return sameAsTargets(item, itemsByEntityId).some((t) => !t.found || Boolean(t.item.checks));
     }
 
     for (const [entity, at] of entities) {
       eachGuidelineItem(entity, (item, p) => {
-        if ((item.level === "must" || item.level === "must-not") && !item.checkedBy && !inheritsCheckedBy(item)) {
+        if ((item.level === "must" || item.level === "must-not") && !item.checks && !inheritsChecks(item)) {
           emit(
-            `${at}${p}/checkedBy`,
-            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checkedBy, and no same-as target that declares one — declare 'programmatic', 'discriminative', 'generative', 'assisted', or 'manual' so a tool can tell whether this rule is verifiable at all.`,
+            `${at}${p}/checks`,
+            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checks, and no same-as target that declares them — add a checks with a check record (kind tool, agent or human) so a tool can tell whether this rule is verifiable at all.`,
           );
         }
       });

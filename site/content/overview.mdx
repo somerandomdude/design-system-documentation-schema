@@ -47,7 +47,8 @@ sections:
     items:
       - level: must-not
         statement: Do not build a button from a div with a click handler.
-        checkedBy: assisted
+        checks:
+          - kind: manual
 ```
 
 ### What a docs site shows
@@ -78,7 +79,8 @@ Agents can be given their own specific documentation with a `for: agent` section
   items:
     - level: must-not
       statement: Do not build a button from a div with a click handler.
-      checkedBy: assisted
+      checks:
+        - kind: manual
 ```
 
 ### What the linter reports
@@ -87,12 +89,12 @@ Agents can be given their own specific documentation with a `for: agent` section
 
 ```
 button.yaml
-  ⚠ [DSDS-14 guideline-missing-checkedby] /sections/1/items/0/checkedBy: guideline in "button" is a hard requirement (level: must) with no checkedBy, and no same-as target that declares one — declare 'programmatic', 'discriminative', 'generative', 'assisted', or 'manual' so a tool can tell whether this rule is verifiable at all.
+  ⚠ [DSDS-14 guideline-missing-checks] /sections/1/items/0/checks: guideline in "button" is a hard requirement (level: must) with no checks, and no same-as target that declares them — add a checks entry with a kind so a tool can tell whether this rule is verifiable at all.
 
 1 file(s) linted: 0 clean, 1 warning(s).
 ```
 
-The labeling rule is a `must`, but nothing says how anyone would check it. Add `checkedBy: manual` and the warning clears. The linter never fails a build. It points out what a reviewer would otherwise have to catch.
+The labeling rule is a `must`, but nothing says how anyone would check it. Add a `checks` entry with `kind: manual` and the warning clears. The linter never fails a build. It points out what a reviewer would otherwise have to catch.
 
 ---
 
@@ -134,7 +136,7 @@ Because the links are data, a docs site can show what's related, an agent can ch
 
 No open standard covers design-system documentation end to end. The formats that do exist each cover one layer well — [DTCG](https://www.w3.org/community/reports/design-tokens/CG-FINAL-format-20251028/) owns token values, [CEM](https://github.com/webcomponents/custom-elements-manifest) owns a component's generated API, [CSF](https://storybook.js.org/docs/api/csf) owns a story, a test runner owns whether a rule actually holds.
 
-DSDS sits above them and documents meaning and usage. **If another format owns a fact, DSDS points at it rather than restating it** — which is why a token entry has a `source` and no `value`, and a component entry has `sourceFiles` and `specs` and no property table. A pointer can go stale in exactly one way, and `DSDS-11` catches it; a copy goes stale silently.
+DSDS sits above them and documents meaning and usage. **If another format owns a fact, DSDS points at it rather than restating it** — which is why a token entry has a `source` and no `value`, and a component entry has `source` and `specs` and no property table. A pointer can go stale in exactly one way, and `DSDS-11` catches it; a copy goes stale silently.
 
 → **[Interoperability](interoperability.html)** covers every format DSDS is built to sit alongside, the field that points at each, and a worked example for all of them.
 
@@ -153,7 +155,7 @@ Write for people by default. Add a `for: agent` section where an agent needs som
 
 A document is a [**base**](schema.html#base) — `schemaVersion`, `name`, and a list of [**entries**](schema.html#entries-entry): a [system](schema.html#entries-system), any number of [components](schema.html#entries-component), [tokens](schema.html#entries-token), [themes](schema.html#entries-theme), or the generic `entry` for anything else. The same file feeds your docs site, gives your agents context, and shows up everywhere your design system does.
 
-Design systems have different documentation needs. This schema can be as simple or as detailed as needed. Every entry's structured docs live in one `sections` array, and each section has a `kind`. The spec defines four kinds — `guidelines`, `definitions`, `steps`, `examples`, plus the generic `section`. Any section can also carry `freeform`: headed, nestable prose alongside its own `items`. A component also carries `sourceFiles`, `specs`, `traits`, `combos`, and `imports` as fields of its own, not sections.
+Design systems have different documentation needs. This schema can be as simple or as detailed as needed. Every entry's structured docs live in one `sections` array, and each section has a `kind`. The spec defines four kinds — `guidelines`, `definitions`, `steps`, `examples`, plus the generic `section`. Any section can also carry `freeform`: headed, nestable prose alongside its own `items`. A component also carries `source`, `specs`, `traits`, `combos`, and `imports` as fields of its own, not sections.
 
 Any entry kind can use any section kind — nothing restricts which goes with which.
 

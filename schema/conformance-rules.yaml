@@ -1,14 +1,14 @@
 - id: DSDS-01
   name: ONE_API_PER_PLATFORM
   enforcement: semantic
-  title: At most one `sourceFiles` entry per platform.
+  title: At most one `source` entry per platform.
   description: >-
-    A component can't have two `sourceFiles` entries for the same
-    `platform`, or two with no `platform` at all. A tool reads each
-    platform's API from exactly one source file, so it needs to know which
-    one.
+    A component can't have two `source` entries for the same
+    `platform`. A tool reads each platform's API from exactly one source
+    file, so it needs to know which one. Sources with no `platform` aren't
+    a clash: a component can have several files that aren't tied to one.
   fix: >-
-    Merge the duplicate `sourceFiles` entries, or give each one its own `platform`.
+    Merge the duplicate `source` entries, or give each one its own `platform`.
 
 - id: DSDS-02
   name: PLATFORM_VOCABULARY
@@ -17,7 +17,7 @@
   description: >-
     When a `kind: system` entry lists `metadata.platforms`, every
     `platform` used anywhere in the document has to be on that list. That
-    includes a component's `sourceFiles` and `imports` entries, and a
+    includes a component's `source` and `imports` entries, and a
     status.
   fix: >-
     Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
@@ -25,17 +25,15 @@
 - id: DSDS-03
   name: CHECKED_BY_NEEDS_REF
   enforcement: semantic
-  title: "A `programmatic` or `discriminative` rule needs something that actually runs it."
+  title: "A `tool` check needs something that actually runs it."
   description: >-
-    A guideline checked by code (`programmatic`) or by a model that
-    returns decisions, like Jev (`discriminative`) has to list, in its
+    A guideline with a `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to list, in its
     `checks`, at least one test, lint rule, or config that runs the
     model: a pointer with an `href` to something that runs outside the
     document. A checklist step (a `to`) doesn't count, because a person
-    works through it. Without one, the value is a label nobody can verify. `generative`, `assisted` and `manual` rules are judged against their
-    statement, so they don't need one.
+    works through it. Without one, the record is a label nobody can verify. `agent` and `human` records are judged against their statement, so they don't need one.
   fix: >-
-    Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change `checkedBy` to `generative`, `assisted` or `manual`.
+    Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change the check's `kind` to `generative` (an agent) or `manual`.
   note: >-
     This only checks that such a pointer exists, not what it proves. A
     model's result is often a score rather than a clear pass or fail, so a
@@ -155,15 +153,15 @@
 - id: DSDS-11
   name: FILE_REF_EXISTS
   enforcement: semantic
-  title: "A relative file path in `sourceFiles`, `source`, `rel: file` or `rel: source` must point at a file that exists."
+  title: "A relative file path in `source`, `rel: file` or `rel: source` must point at a file that exists."
   description: >-
     A relative path should point at a real file. That covers a component's
-    `sourceFiles[].file`, a token's or theme's `source`, and the `href` of
+    `source` (each item's `href`), a token's or theme's `source`, and the `href` of
     any `rel: file` or `rel: source` ref. A typo or an out-of-date path
     quietly breaks what those fields promise: that a tool can read the API,
     or the DTCG tokens, straight from the file named there. Anything after
     a `#` or `?` is ignored, so only the file itself has to exist. A
-    `sourceFiles` path starts from the system's `metadata.sourceRoot` when
+    component's `source` path starts from the system's `metadata.sourceRoot` when
     the validator can see it (in the same document, or in a file validated
     in the same run), and from the document's own folder otherwise. A
     `sourceRoot` that's a URL isn't checked. Only paths inside the folder
@@ -171,7 +169,7 @@
     `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL
     (`https:`, `npm:` and so on), is skipped.
   fix: >-
-    Fix the path so it's correct relative to this document's folder (or, for `sourceFiles`, the system's `sourceRoot`), or remove the reference if the file is gone. If the code lives in another repository, set `metadata.sourceRoot` on the system entry.
+    Fix the path so it's correct relative to this document's folder (or, for `source`, the system's `sourceRoot`), or remove the reference if the file is gone. If the code lives in another repository, set `metadata.sourceRoot` on the system entry.
   note: >-
     A warning, which becomes a failure with `--strict`, like `DSDS-05`,
     `DSDS-08` and `DSDS-09`. It's opt-in for a similar reason: it's the one
@@ -216,24 +214,24 @@
 - id: DSDS-14
   name: guideline-missing-checkedby
   enforcement: advisory
-  title: "A `must` or `must-not` guideline has no `checkedBy`."
+  title: "A `must` or `must-not` guideline has no `checks`."
   description: >-
-    `checkedBy` says whether a guideline is checked automatically, with
+    `checks` says whether a guideline is checked at all, and how, with
     help, or by hand. Leaving it out means a tool can't tell whether the
     rule can be checked at all, not just that nobody has yet. Only `must`
     and `must-not` items are flagged: a `should` or `may` item that doesn't
     say how it's checked matters much less. An item that reuses another
-    with `same-as` (DSDS-10) takes the target's `checkedBy`, like the rest
+    with `same-as` (DSDS-10) takes the target's `checks`, like the rest
     of its content, so it's only flagged when neither one has it. A `same-as`
     target in another document isn't flagged: the lint can't see it, and
-    making the pointer repeat its `checkedBy` would defeat the point of the
+    making the pointer repeat its `checks` would defeat the point of the
     pointer.
   fix: >-
-    Add `checkedBy`: `programmatic` or `discriminative` with a `checks` ref, or `generative`, `assisted` or `manual`.
+    Add a `checks` entry with a `kind`. A `programmatic` check needs an `href`; a `generative` or `manual` check needs a statement.
   note: >-
-    DSDS-03 already blocks a narrower case: `checkedBy: programmatic` or
-    `discriminative` with no `checks` to back it. This advisory rule covers the case DSDS-03 can't
-    see: `checkedBy` left out entirely.
+    DSDS-03 already blocks a narrower case: a `programmatic` check with no
+    `href` to back it. This advisory rule covers the case DSDS-03 can't
+    see: `checks` left out entirely.
 
 - id: DSDS-15
   name: component-missing-when-to-use

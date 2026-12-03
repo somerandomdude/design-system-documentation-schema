@@ -2,7 +2,7 @@
 name: dsds-update
 description: Update an existing DSDS spec based on implementation changes, Figma updates, or written instructions. Triggers on "update spec", "modify spec", "add prop to spec", "sync spec", "spec drift".
 metadata:
-  version: 0.24.0
+  version: 0.25.0
 ---
 
 # Update a DSDS Spec
@@ -21,8 +21,8 @@ Modify an existing `.dsds.yaml` file.
 
 | Change | Location in the document |
 | --- | --- |
-| New prop | `sourceFiles` already points at the real file — no edit needed, unless there's no source file, in which case update the `definitions` section that stands in for the prop list |
-| New API contract | `specs` (top-level, no `rel`: the field says it) — the generated contract document, not the raw source `sourceFiles` names |
+| New prop | `source` already points at the real file — no edit needed, unless there's no source file, in which case update the `definitions` section that stands in for the prop list |
+| New API contract | `specs` (top-level, no `rel`: the field says it) — the generated contract document, not the raw source `source` names |
 | New variant value | Top-level `traits` item with `traitType: variant` and `kind: enum`, in its `values` array |
 | New state | Top-level `traits` item with `traitType: state` |
 | Anatomy change | The `definitions` section with `context: anatomy` |
@@ -53,7 +53,7 @@ Modify an existing `.dsds.yaml` file.
 
 When adding new sections or fields, verify the exact fields:
 
-- **Bundled schema**: `https://designsystemdocspec.org/v0.24.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if DSDS is installed as a dependency)
+- **Bundled schema**: `https://designsystemdocspec.org/v0.25.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if DSDS is installed as a dependency)
 - **Section reference**: `/schema/sections-<kind>.md` on this site — for example
   [sections-guidelines.md](https://designsystemdocspec.org/schema/sections-guidelines.md)
 - **Entry reference**: `/schema/entries-<kind>.md` — for example
@@ -64,5 +64,5 @@ When adding new sections or fields, verify the exact fields:
 
 - Modifying `id` or `kind` is a breaking change — confirm with the user.
 - A trait's fields are closed, so a field the schema doesn't declare is a hard error, not a warning. Every trait carries `traitType` (`variant` or `state`) alongside its `kind`.
-- DSDS doesn't track which props are "required" as a schema fact — that lives in the real source file `sourceFiles` points at. A new required prop is still a breaking change worth calling out in a `guidelines` item, just not a field to flip in the spec itself.
+- DSDS doesn't track which props are "required" as a schema fact — that lives in the real source file `source` points at. A new required prop is still a breaking change worth calling out in a `guidelines` item, just not a field to flip in the spec itself.
 - Token references (in `traits`, `combos`, or prose) must match `id`s of tokens actually documented in `tokens/`.

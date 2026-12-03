@@ -61,14 +61,14 @@ Pre-1.0 breaking changes land batched into a named release, not trickled one fie
 - `dsds-format` puts fields in the style guide's order, replacing the four lint rules that reported it (`DSDS-17`, `DSDS-20`, `DSDS-22`, `DSDS-23`, now retired).
 - The pointer fields stay, but each means one `rel`, so a pointer in it has no `rel` of its own. Entry `related` becomes `alternatives`; guideline `related` becomes `refines` on the narrower rule; a checklist step is listed in the guideline's `checks` instead of pointing at it.
 - `rel` goes from 23 values to 14. `test`, `lint-rule` and `agent-test` become `checked-by`, with the kind of check in `role`; `external-link` becomes `cites` or `relates-to`; `storybook` becomes `demo`; `package` becomes `source`; `see-also`, `pairs-with` and `excludes` become `relates-to`.
-- `rel: file` is only for DSDS documents. A code file or DTCG token file is `rel: source`. A token's or theme's `source` and a component's `sourceFiles[].file` take no `rel`.
+- `rel: file` is only for DSDS documents. A code file or DTCG token file is `rel: source`. A token's or theme's `source` and a component's `source` (each item's `href`) take no `rel`.
 
 `scripts/tools/migrate-to-0.22.js` covers all of it in one pass.
 
 **0.24.0 is a small breaking window, and it is now closed.** It changes one field, `checkedBy`, and adds one section kind:
 
 - `checkedBy: automated` is removed. The new values say who or what decides whether a rule holds: `programmatic` (hand-written code), `discriminative` (a model that returns decisions, like Jev), `generative` (a generative model such as an LLM), `assisted` and `manual`. There was no deprecation release first. A pre-1.0 minor release is allowed to break, and the migration script rewrites every `automated` value.
-- A `programmatic` or `discriminative` rule needs a test, lint rule, or config that runs the model in `checks` (`DSDS-03`). A `generative`, `assisted` or `manual` rule is judged against its `statement`, so it must have one, or reuse one with `same-as`. Its `checks` stays optional.
+- A `programmatic` or `discriminative` rule needs a test, lint rule, or config that runs the model in `checks` (`DSDS-03`). A `generative` or `manual` rule is judged against its `statement`, so it must have one, or reuse one with `same-as`. Its `checks` stays optional.
 - `examples` is a new section kind, for an entry whose examples are the content. Its items are the same example objects used elsewhere, with a required `title`, an optional `id`, and `uses`. A common example now takes an optional `id` too. This part is additive.
 
 `scripts/tools/migrate-to-0.24.js` covers the `checkedBy` change. From here, the plan is additive releases (new optional fields, new fixtures, restored tooling) until the 1.0 criteria below are met.
@@ -87,7 +87,7 @@ A document already in the 0.20 YAML shape takes a different script: `scripts/too
 
 ## Migrating a 0.22.x or 0.23.x document
 
-`scripts/tools/migrate-to-0.24.js <files-or-dirs…> [--dry-run]` brings a 0.22 or 0.23 document to 0.24.0. It rewrites `checkedBy: automated` to `programmatic` and moves `schemaVersion` and any versioned `$schema` URL to 0.24.0. It edits the file in place, so comments survive. It doesn't guess further: it reports any rule with an `agent-test` check, which may be `generative`, and any `generative`, `assisted` or `manual` rule with no `statement` and no `same-as`.
+`scripts/tools/migrate-to-0.24.js <files-or-dirs…> [--dry-run]` brings a 0.22 or 0.23 document to 0.24.0. It rewrites `checkedBy: automated` to `programmatic` and moves `schemaVersion` and any versioned `$schema` URL to 0.24.0. It edits the file in place, so comments survive. It doesn't guess further: it reports any rule with an `agent-test` check, which may be `generative`, and any `generative` or `manual` rule with no `statement` and no `same-as`.
 
 ## Designed to grow without a version bump
 

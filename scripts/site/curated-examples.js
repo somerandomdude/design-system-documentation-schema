@@ -279,9 +279,9 @@ sections:
     items: [{statement: Limit each surface to one primary button., level: should}]
 $extensions:
   com.acme: {...}
-sourceFiles:
+source:
   - platform: react
-    file: ./src/Button.tsx
+    href: ./src/Button.tsx
 imports:
   - platform: react
     code: "import { Button } from '@acme/ui';"
@@ -434,15 +434,22 @@ combos:
   $extensions:
     com.acme: {...}`,
   },
+  "sections-guidelines-check": {
+    file: "examples/entries/button.yaml",
+    yaml: `kind: programmatic
+href: ./tests/button.a11y.test.ts
+role: test
+note: vitest + axe-core`,
+  },
   "sections-guidelines-guidelineitem": {
     file: "examples/entries/button.yaml",
     yaml: `level: must
 statement: Give an icon-only button an accessible name that matches its visible tooltip.
 checks:
-  - href: ./tests/button.a11y.test.ts
+  - kind: programmatic
+    href: ./tests/button.a11y.test.ts
     role: test
     note: vitest + axe-core
-checkedBy: programmatic
 tags: [accessibility, naming]`,
   },
   "sections-definitions-definitionitem": {
