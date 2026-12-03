@@ -83,7 +83,7 @@ Every rule is checked in one of three ways:
 |---|---|---|
 | Structural | By the schema itself: required fields, patterns, and other built-in checks | Blocks: validation fails |
 | Semantic | By the code in `scripts/validate/validate.js` (`DSDS-01`–`DSDS-11`, `DSDS-24` and `DSDS-25`): do references point at something, are ids unique, and so on | Blocks: validation fails |
-| Advisory | By `scripts/validate/lint-docs.js` (`npm run lint`, `DSDS-13`–`DSDS-21`) where a check exists, such as a token description that only repeats its id, or a hard requirement with no `checkedBy`. Otherwise it's a judgment call. Field order isn't a rule: `dsds-format` applies it | Never blocks: always exits 0, warnings only |
+| Advisory | By `scripts/validate/lint-docs.js` (`npm run lint`, `DSDS-13`–`DSDS-21`) where a check exists, such as a token description that only repeats its id, or a hard requirement with no `checks`. Otherwise it's a judgment call. Field order isn't a rule: `dsds-format` applies it | Never blocks: always exits 0, warnings only |
 
 The advisory tier doesn't yet cover every SHOULD and MAY in the spec. It grows over time, so a gap means a check nobody has written, not a document that passed.
 
@@ -110,9 +110,9 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 
 | ID | Rule |
 |---|---|
-| [`DSDS-01`](#dsds-01) | At most one `sourceFiles` entry per platform. |
+| [`DSDS-01`](#dsds-01) | At most one `source` entry per platform. |
 | [`DSDS-02`](#dsds-02) | Once a system lists its platforms in `metadata.platforms`, no other platform can be used. |
-| [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` rule needs something that actually runs it. |
+| [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` check needs something that actually runs it. |
 | [`DSDS-04`](#dsds-04) | Entry and shared ids are unique within a document. |
 | [`DSDS-05`](#dsds-05) | An `entryId#itemId` ref must point at something that exists. |
 | [`DSDS-06`](#dsds-06) | A `uses`, `extends`, `same-as` or `replaced-by` chain must not loop. |
@@ -120,10 +120,10 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 | [`DSDS-08`](#dsds-08) | A `to` with no `#` must point at an entry that exists. |
 | [`DSDS-09`](#dsds-09) | A combo's `subject` and `items` must point at things that exist. |
 | [`DSDS-10`](#dsds-10) | If a `same-as` item states a `level`, it must match its target's. |
-| [`DSDS-11`](#dsds-11) | A relative file path in `sourceFiles`, `source`, `rel: file` or `rel: source` must point at a file that exists. |
+| [`DSDS-11`](#dsds-11) | A relative file path in `source`, `rel: file` or `rel: source` must point at a file that exists. |
 | [`DSDS-12`](#dsds-12) | Retired: a guideline's `level` already says how strong it is. |
 | [`DSDS-13`](#dsds-13) | A token's `description` shouldn't just repeat its id, its name or its value. |
-| [`DSDS-14`](#dsds-14) | A `must` or `must-not` guideline has no `checkedBy`. |
+| [`DSDS-14`](#dsds-14) | A `must` or `must-not` guideline has no `checks`. |
 | [`DSDS-15`](#dsds-15) | A component has no `guidelines` section framed `when-to-use`. |
 | [`DSDS-16`](#dsds-16) | A token's `description` shouldn't just repeat its place on a scale. |
 | [`DSDS-17`](#dsds-17) | Retired: `dsds-format` applies this order. |
@@ -150,7 +150,7 @@ An unresolved reference is a **warning** rather than a failure only in this cros
 
 Whether a `to` even *looks like* an id is checked separately, by the schema. The `to` field in `common/ref.schema.yaml` only accepts values shaped like an id. So a display name, or a value with a space in it, fails before `DSDS-05`, `DSDS-08` or `DSDS-09` run. See [common/ref](schema.html#common-ref).
 
-**`DSDS-11`** checks files the same way: that a relative path in `sourceFiles[].file`, `source`, or a `rel: file` or `rel: source` `href` points at a file that exists. A path starts from the file being validated, or for `sourceFiles`, from the system's `sourceRoot`. It stays inside the same folder as `DSDS-05`, `DSDS-08` and `DSDS-09`. It covers a base document's own `refs`, as well as each entry's. It's a warning, which becomes a failure with `--strict`, like those three. It's the one rule that opens files beyond the document being validated.
+**`DSDS-11`** checks files the same way: that a relative path in `source`, or a `rel: file` or `rel: source` `href` points at a file that exists. A path starts from the file being validated, or for a component's `source`, from the system's `sourceRoot`. It stays inside the same folder as `DSDS-05`, `DSDS-08` and `DSDS-09`. It covers a base document's own `refs`, as well as each entry's. It's a warning, which becomes a failure with `--strict`, like those three. It's the one rule that opens files beyond the document being validated.
 
 One related check isn't built, on purpose: confirming that an id or path *inside* another file exists, as checking a DTCG path would need. That means reading and parsing the other file, not only checking it's there.
 
@@ -162,13 +162,13 @@ One section for each rule: what it checks, how to fix a finding and, for most va
 
 ### DSDS-01
 
-**At most one `sourceFiles` entry per platform.**
+**At most one `source` entry per platform.**
 
 *Checked by `dsds-validate`.*
 
-A component can't have two `sourceFiles` entries for the same `platform`, or two with no `platform` at all. A tool reads each platform's API from exactly one source file, so it needs to know which one.
+A component can't have two `source` entries for the same `platform`. A tool reads each platform's API from exactly one source file, so it needs to know which one. Sources with no `platform` aren't a clash: a component can have several files that aren't tied to one.
 
-**How to fix:** Merge the duplicate `sourceFiles` entries, or give each one its own `platform`.
+**How to fix:** Merge the duplicate `source` entries, or give each one its own `platform`.
 
 **Example that breaks it:** [`DSDS-01-one-api-per-platform.yaml`](/examples/invalid/DSDS-01-one-api-per-platform.yaml)
 
@@ -178,7 +178,7 @@ A component can't have two `sourceFiles` entries for the same `platform`, or two
 
 *Checked by `dsds-validate`.*
 
-When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes a component's `sourceFiles` and `imports` entries, and a status.
+When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes a component's `source` and `imports` entries, and a status.
 
 **How to fix:** Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
@@ -186,17 +186,17 @@ When a `kind: system` entry lists `metadata.platforms`, every `platform` used an
 
 ### DSDS-03
 
-**A `programmatic` or `discriminative` rule needs something that actually runs it.**
+**A `programmatic` or `discriminative` check needs something that actually runs it.**
 
 *Checked by `dsds-validate`.*
 
-A guideline checked by code (`programmatic`) or by a model that returns decisions, like Jev (`discriminative`) has to list, in its `checks`, at least one test, lint rule, or config that runs the model: a pointer with an `href` to something that runs outside the document. A checklist step (a `to`) doesn't count, because a person works through it. Without one, the value is a label nobody can verify. `generative`, `assisted` and `manual` rules are judged against their statement, so they don't need one.
+A guideline with a `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to list, in its `checks`, at least one test, lint rule, or config that runs the model: a pointer with an `href` to something that runs outside the document. A checklist step (a `to`) doesn't count, because a person works through it. Without one, the check is a label nobody can verify. `generative` and `manual` checks are judged against the statement, so they don't need one.
 
-**How to fix:** Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change `checkedBy` to `generative`, `assisted` or `manual`.
+**How to fix:** Add the test, lint rule, or the config that runs the model to `checks` as an `href`, with `role` saying which. If nothing runs it, change the check's `kind` to `generative` (a model judges the statement) or `manual` (a person).
 
 **Note:** This only checks that such a pointer exists, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
 
-**Example that breaks it:** [`DSDS-03-checked-by-needs-ref.yaml`](/examples/invalid/DSDS-03-checked-by-needs-ref.yaml), [`DSDS-03-discriminative-needs-ref.yaml`](/examples/invalid/DSDS-03-discriminative-needs-ref.yaml)
+**Example that breaks it:** [`DSDS-03-check-discriminative-needs-ref.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-ref.yaml), [`DSDS-03-check-programmatic-needs-href.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-href.yaml)
 
 ### DSDS-04
 
@@ -228,7 +228,7 @@ When a ref's `to` has a `#` (see [common/ref](schema.html#common-ref)), the entr
 
 *Checked by `dsds-validate`.*
 
-A consumer follows these four kinds of pointer from one thing to the next, to find out what an entry is built from, what it inherits from, where an item's content is stated, and what replaces something deprecated. Following any of them must never lead back to where it started, or the question has no answer. `uses` and `extends` link entries. `same-as` and `replaced-by` link items, trait values and entries. Each kind is checked on its own.
+A consumer follows these four kinds of pointer from one thing to the next, to find out what an entry is built from, what it inherits from, where an item's content is stated, and what replaces something deprecated. Following any of them must never lead back to where it started, or the question has no answer. `uses` and `extends` link entries. `same-as` and `replaced-by` link items, trait values and entries. Each kind is checked on its own. A part's `uses` back to its whole isn't a loop: an anatomy item that uses `tab` makes `tab` a part of `tabs`, and `tab` using `tabs` for its context is expected.
 
 **How to fix:** Remove or change one ref so the chain no longer leads back to where it started.
 
@@ -284,13 +284,13 @@ An item that reuses another with `same-as` takes the target's `level`, so it doe
 
 ### DSDS-11
 
-**A relative file path in `sourceFiles`, `source`, `rel: file` or `rel: source` must point at a file that exists.**
+**A relative file path in `source`, `rel: file` or `rel: source` must point at a file that exists.**
 
 *Checked by `dsds-validate`.*
 
-A relative path should point at a real file. That covers a component's `sourceFiles[].file`, a token's or theme's `source`, and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A `sourceFiles` path starts from the system's `metadata.sourceRoot` when the validator can see it (in the same document, or in a file validated in the same run), and from the document's own folder otherwise. A `sourceRoot` that's a URL isn't checked. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped.
+A relative path should point at a real file. That covers a component's `source` (each item's `href`), a token's or theme's `source`, and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A component's `source` path starts from the system's `metadata.sourceRoot` when the validator can see it (in the same document, or in a file validated in the same run), and from the document's own folder otherwise. A `sourceRoot` that's a URL isn't checked. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped.
 
-**How to fix:** Fix the path so it's correct relative to this document's folder (or, for `sourceFiles`, the system's `sourceRoot`), or remove the reference if the file is gone. If the code lives in another repository, set `metadata.sourceRoot` on the system entry.
+**How to fix:** Fix the path so it's correct relative to this document's folder (or, for a component's `source`, the system's `sourceRoot`), or remove the reference if the file is gone. If the code lives in another repository, set `metadata.sourceRoot` on the system entry.
 
 **Note:** A warning, which becomes a failure with `--strict`, like `DSDS-05`, `DSDS-08` and `DSDS-09`. It's opt-in for a similar reason: it's the one rule that opens files the validator otherwise wouldn't read.
 
@@ -320,15 +320,15 @@ A token's `description` is optional and meant to be short. If an author writes o
 
 ### DSDS-14
 
-**A `must` or `must-not` guideline has no `checkedBy`.**
+**A `must` or `must-not` guideline has no `checks`.**
 
 *A suggestion from `dsds-lint`. It never fails a build.*
 
-`checkedBy` says whether a guideline is checked automatically, with help, or by hand. Leaving it out means a tool can't tell whether the rule can be checked at all, not just that nobody has yet. Only `must` and `must-not` items are flagged: a `should` or `may` item that doesn't say how it's checked matters much less. An item that reuses another with `same-as` (DSDS-10) takes the target's `checkedBy`, like the rest of its content, so it's only flagged when neither one has it. A `same-as` target in another document isn't flagged: the lint can't see it, and making the pointer repeat its `checkedBy` would defeat the point of the pointer.
+`checks` says whether a guideline is checked at all, and how, with help, or by hand. Leaving it out means a tool can't tell whether the rule can be checked at all, not just that nobody has yet. Only `must` and `must-not` items are flagged: a `should` or `may` item that doesn't say how it's checked matters much less. An item that reuses another with `same-as` (DSDS-10) takes the target's `checks`, like the rest of its content, so it's only flagged when neither one has it. A `same-as` target in another document isn't flagged: the lint can't see it, and making the pointer repeat its `checks` would defeat the point of the pointer.
 
-**How to fix:** Add `checkedBy`: `programmatic` or `discriminative` with a `checks` ref, or `generative`, `assisted` or `manual`.
+**How to fix:** Add a `checks` entry with a `kind`. A `programmatic` check needs an `href`; a `generative` or `manual` check needs a statement.
 
-**Note:** DSDS-03 already blocks a narrower case: `checkedBy: programmatic` or `discriminative` with no `checks` to back it. This advisory rule covers the case DSDS-03 can't see: `checkedBy` left out entirely.
+**Note:** DSDS-03 already blocks a narrower case: a `programmatic` check with no `href` to back it. This advisory rule covers the case DSDS-03 can't see: `checks` left out entirely.
 
 ### DSDS-15
 
@@ -480,8 +480,7 @@ Each release publishes it at [`/v{{VERSION}}/conformance-suite/manifest.json`](/
 Some questions the schema leaves open on purpose. They aren't oversights: a fixed answer would suit some teams and not others.
 
 - **Where does a pointer on a guideline item go: `refs`, or a named field?** Each named field holds one kind of pointer and says what kind, so a pointer there has no `rel`: `uses`, `alternatives` (alternative-to), `evidence` (cites), `checks` (checked-by) and `refines`. Every other kind, such as `same-as` and `relates-to`, goes in `refs` with its `rel`. A kind that has its own field never goes in `refs` (`DSDS-25`). See [common/ref](schema.html#common-ref) for what each `rel` means.
-- **Where does an entry's main source file go?** In `refs`, with `rel: source`. A component's per-platform source files go in `sourceFiles` instead. See [common/ref](schema.html#common-ref).
-- **What does `tags[0]` mean?** By convention, the first tag is the entry's main category. See [metadata](schema.html#metadata-metadata).
+- **Where does an entry's main source file go?** In `refs`, with `rel: source`. A component's per-platform source files go in `source` instead. See [common/ref](schema.html#common-ref).
 - **How does a token's `source` point at one token inside a shared DTCG file?** By convention, a token's `id` is also its path in the DTCG file: `color.action.primary` names the same token in both. That's why a token's `id` allows the slashes other DSDS ids don't. When a project's DTCG paths don't match its DSDS ids, add a JSON Pointer to the file path instead (`./tokens.dtcg.json#/color/action/primary`). It's ordinary URL syntax, so the schema doesn't need to change.
 - **What is a component's status when it ships on more than one platform?** Write one `metadata.status` for each platform, and work out the overall status from those. Don't write a separate overall status that could quietly disagree. See [Status across platforms](#status-across-platforms) below.
 
@@ -511,7 +510,7 @@ When a document uses per-platform statuses, a producer SHOULD list `metadata.pla
 
 ## Passing isn't the same as good
 
-A document with no errors and no warnings can still be poor documentation. The schema checks structure, not judgment. [`examples/anti-patterns/`](examples.html#anti-patterns) collects a few small documents that pass and are still worth avoiding: a definition that only repeats its own term, a `checkedBy: manual` claim too vague to check, and a guideline that talks about a "token-group" entry, which the spec doesn't have. A comment at the top of each file says what's wrong and why the schema can't catch it. They're left out of `npm run check` on purpose, and aren't meant to be copied.
+A document with no errors and no warnings can still be poor documentation. The schema checks structure, not judgment. [`examples/anti-patterns/`](examples.html#anti-patterns) collects a few small documents that pass and are still worth avoiding: a definition that only repeats its own term, a `kind: manual` check too vague to check, and a guideline that talks about a "token-group" entry, which the spec doesn't have. A comment at the top of each file says what's wrong and why the schema can't catch it. They're left out of `npm run check` on purpose, and aren't meant to be copied.
 
 ## Index of every normative statement
 
@@ -523,7 +522,7 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 
 {/* dsds:normative-index */}
 
-*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 21 statements: 15 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
+*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 20 statements: 14 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
 
 ### common
 
@@ -549,7 +548,6 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 
 #### entries/component
 
-- **MUST** — When the document declares a `metadata.platforms` list, this MUST be one of its entries. <small>`entries/component§[allOf][1].sourceFiles.items.platform.1`</small>
 - **MUST** — When the document declares a `metadata.platforms` list, this MUST be one of its entries. <small>`entries/component§[allOf][1].imports.items.platform.1`</small>
 
 #### entries/entry
@@ -566,7 +564,7 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 #### metadata/system-metadata
 
 - **MUST** — When this list is present, every other `platform` value used anywhere in the document MUST match one of these. <small>`metadata/system-metadata§[allOf][1].platforms.1`</small>
-- **MUST** — Every relative `sourceFiles` path in the project MUST be read from here when it's set (DSDS-11). <small>`metadata/system-metadata§[allOf][1].sourceRoot.1`</small>
+- **MUST** — Every relative component `source` path in the project MUST be read from here when it's set (DSDS-11). <small>`metadata/system-metadata§[allOf][1].sourceRoot.1`</small>
 
 ### sections
 

@@ -1,10 +1,10 @@
 /**
  * Illustrative source for examples/interop/my-element.dsds.yaml's
- * `sourceFiles` entry, and the input a Custom Elements Manifest analyzer
+ * `source` entry, and the input a Custom Elements Manifest analyzer
  * would read to produce the sibling my-element.custom-elements.json.
  *
  * This is the whole interop story in three files: the DSDS entry documents
- * meaning and usage, this file is the raw source (`sourceFiles`), and the
+ * meaning and usage, this file is the raw source (`source`), and the
  * CEM manifest is the already-extracted API contract (`specs`). Every member
  * below has a counterpart in that manifest on purpose — the `disabled` field
  * and attribute, the `fire()` method, the `disabled-changed` event — because

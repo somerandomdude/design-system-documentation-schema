@@ -2,7 +2,7 @@
 name: dsds-add
 description: Author a new Design System Doc Spec (DSDS) spec from component implementation, Figma design, or written requirements. Triggers on "add spec", "create spec", "new spec", "author spec", "spec from component", "spec from Figma".
 metadata:
-  version: 0.24.0
+  version: 0.25.0
 ---
 
 # Add a DSDS Spec
@@ -55,11 +55,12 @@ sections:
     items:
       - level: must
         statement: <a rule for using it correctly>
-        checkedBy: manual
+        checks:
+          - kind: manual
 
-sourceFiles:
+source:
   - platform: <react|web-component|...>
-    file: <path to the real source file>
+    href: <path to the real source file>
 
 imports:
   - platform: <react|web-component|...>
@@ -78,23 +79,23 @@ traits:
 
 ## Sections to Include (Components)
 
-Include at minimum: a `guidelines` section (`framing: how-to-use`, the default) covering usage rules and accessibility requirements. Add `traits` (top-level, not a section) for variants/states, a `guidelines` section with `framing: when-to-use` for fit judgments, and a `definitions` section for props/anatomy only when there's no real source file to point `sourceFiles` at instead. Add a `for: agent` section for firm rules an agent needs but a person wouldn't.
+Include at minimum: a `guidelines` section (`framing: how-to-use`, the default) covering usage rules and accessibility requirements. Add `traits` (top-level, not a section) for variants/states, a `guidelines` section with `framing: when-to-use` for fit judgments, and a `definitions` section for props/anatomy only when there's no real source file to point `source` at instead. Add a `for: agent` section for firm rules an agent needs but a person wouldn't.
 
 When a section has a recognizable job, say so in `context` (`anatomy`, `terms`, `keyboard`, `events`) rather than relying on its `title` — that's the field a tool reads to find the anatomy table. Tag a single-subject section with `tags` (`[accessibility]`) and place it after the broader sections on the same entry.
 
 ## Extraction Guidelines
 
-- **From code**: Point `sourceFiles` at the real file instead of hand-typing props — that's the whole point of the field. If your build already generates an API contract (a Custom Elements Manifest, a DS Contracts document), point `specs` at that generated document too, with `rel: contract`. Map variant/state props → `traits`, each tagged `traitType: variant` or `traitType: state`, with `kind: enum` or `kind: boolean` for the form its value takes. Give each trait the real prop or attribute name as its `id`, in whatever case the API uses — `isDisabled` stays `isDisabled`. Map CSS parts or named sub-elements → a `definitions` section with `context: anatomy`.
-- **From Figma**: Map component properties → `traits`, layer structure → a `definitions` section with `context: anatomy`, variable bindings → token `refs`. A Figma variable's own name is a valid token `id` as written, slashes and capitals included.
+- **From code**: Point `source` at the real file instead of hand-typing props — that's the whole point of the field. If your build already generates an API contract (a Custom Elements Manifest, a DS Contracts document), point `specs` at that generated document too, with `rel: contract`. Map variant/state props → `traits`, each tagged `traitType: variant` or `traitType: state`, with `kind: enum` or `kind: boolean` for the form its value takes. Give each trait the real prop or attribute name as its `id`, in whatever case the API uses — `isDisabled` stays `isDisabled`. Map CSS parts or named sub-elements → a `definitions` section with `context: anatomy`.
+- **From Figma**: Map component properties → `traits`, layer structure → a `definitions` section with `context: anatomy` (a sub-component gets its own entry, listed in the parent's anatomy with `uses`), variable bindings → token `refs`. A Figma variable's own name is a valid token `id` as written, slashes and capitals included.
 - **From requirements**: Map acceptance criteria → `guidelines` items (`level` from RFC 2119: `must`/`should`/`should-not`/`must-not`/`may`), interaction requirements → a `definitions` section with `context: keyboard` (term = key, definition = action).
 
-`checkedBy` says who or what decides: `programmatic` (code), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM), `assisted` (a tool flags, a person decides) or `manual`. A `programmatic` or `discriminative` guideline's `checks` must point at what runs the check, as an `href` with `role: test`, `role: lint-rule`, `role: classifier` (a config that runs a trained model) or `role: agent-test`. A `generative`, `assisted` or `manual` guideline is judged against its `statement`, so it needs one, and `checks` is optional. No `rel` in `uses`, `checks`, `evidence`, `alternatives`, `extends`, `specs` or `replacedBy`: each field says what its pointers are. An agent eval backs a `generative` rule.
+Each guideline's `checks` entry has a `kind` (`programmatic`, `discriminative`, `generative` or `manual`). A `programmatic` check needs an `href` to what runs it, with `role: test`, `role: lint-rule`, `role: classifier` or `role: agent-test`. A `generative` or `manual` check is judged against the guideline's `statement`, so it needs one. No `rel` in `uses`, `checks`, `evidence`, `alternatives`, `extends`, `specs` or `replacedBy`: each field says what its pointers are.
 
 ## Schema References
 
 When unsure about fields or required properties, consult:
 
-- **Bundled schema**: `https://designsystemdocspec.org/v0.24.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if DSDS is installed as a dependency)
+- **Bundled schema**: `https://designsystemdocspec.org/v0.25.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if DSDS is installed as a dependency)
 - **One entry kind's fields**: `/schema/entries-<kind>.md` on this site — a few KB of field
   names, types, requiredness and descriptions for that kind alone, in the order the schema
   declares them. Prefer it over the whole bundle when you need one shape:
@@ -108,7 +109,7 @@ When unsure about fields or required properties, consult:
 ## Gotchas
 
 - `id` must match the filename (e.g. `checkbox` → `checkbox.dsds.yaml`).
-- A component's `sourceFiles`, `specs`, `imports`, `traits`, and `combos` are top-level fields on the entry, never inside a section.
+- A component's `source`, `specs`, `imports`, `traits`, and `combos` are top-level fields on the entry, never inside a section.
 - Every trait requires `traitType`. `kind` answers a different question and never substitutes for it. A trait carries no other classification field.
 - Use RFC 2119 levels in guidelines: `must`, `should`, `should-not`, `must-not`, `may`.
 - `metadata.status` is always an object (`{status: "draft"}`), never a bare string.

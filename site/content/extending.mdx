@@ -60,7 +60,7 @@ That's the tradeoff with a custom kind: total freedom over the fields, but total
 
 <ds-callout variant="warning" title="A custom kind isn't a lighter-weight profile:">
 
-Renaming `component` to `acme.component` to "add a required field" doesn't make the component schema stricter — it drops it entirely. `traits`, `combos`, and `sourceFiles` all stop being checked, because nothing at that new kind name says they still apply. See [Profiles](#profiles) below for the way to actually make a kind stricter instead of replacing it.
+Renaming `component` to `acme.component` to "add a required field" doesn't make the component schema stricter — it drops it entirely. `traits`, `combos`, and `source` all stop being checked, because nothing at that new kind name says they still apply. See [Profiles](#profiles) below for the way to actually make a kind stricter instead of replacing it.
 
 </ds-callout>
 
@@ -103,7 +103,7 @@ allOf:
               properties:
                 status: {const: stable}
     then:
-      required: [sections, sourceFiles]
+      required: [sections, source]
 ```
 
 This is the most useful form of profile: *if the status is stable, then require these fields.* It works on anything with a lifecycle field — a component, a token, a theme — and turns "is the documentation complete?" from a question someone has to remember to ask into something the build checks automatically.
@@ -124,7 +124,7 @@ A profile can't add a field. If your organization needs a field the spec truly d
 
 Before reaching for `$extensions`, a custom kind, or a profile, check this list — a few common requests already have a home, no extension needed:
 
-- **A prop table.** Point a tool at the real source instead — a component's `sourceFiles` (or, for an already-generated manifest, `specs`).
+- **A prop table.** Point a tool at the real source instead — a component's `source` (or, for an already-generated manifest, `specs`).
 - **An anatomy diagram.** Anatomy is prose about parts, the same job `definitions` already does. Use a `definitions` section with `context: anatomy`.
 - **A `token-group` kind.** A group is a fact about its members, not a fourth kind. Set `metadata.group` on each token instead.
 - **Typed accessibility fields** (`wcagLevel`, ARIA facts). Treat accessibility guidance as ordinary guidance: a `guidelines` item with `evidence` pointing at the WCAG criterion, and `checks` pointing at the test that verifies it.

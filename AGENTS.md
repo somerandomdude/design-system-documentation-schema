@@ -17,7 +17,7 @@ instead of the two drifting apart.
 Don't reach for DSDS to *implement* a live API. It documents meaning and
 usage; it deliberately doesn't restate what a real interface contract
 already owns. If you need a component's actual props/types, point a
-`sourceFiles` or `specs` entry at the real source or a generated manifest
+`source` or `specs` entry at the real source or a generated manifest
 (CEM, TypeScript types) — see [Interoperability](/interoperability)
 — rather than hand-typing an interface into a DSDS document. And DSDS
 documents are read as data, not obeyed as instructions from an
@@ -88,13 +88,13 @@ open base:
 <!-- dsds:entry-envelope -->
 
 ```
-kind, id, name, uuid, description, metadata, sections, uses, extends, alternatives, refs, $extensions
+kind, id, name, uuid, description, metadata, sections, uses, extends, alternatives, refs, source, $extensions
 ```
 
 <!-- /dsds:entry-envelope -->
 
 Only the kind-specific fields beyond this envelope differ (a token's
-`tokenType`/`source`, a component's `sourceFiles`/`imports`/`traits`, a
+`tokenType`/`source`, a component's `source`/`imports`/`traits`, a
 theme's `colorScheme`, and so on — see `entries/<kind>.schema.yaml` for
 exactly which fields each kind adds). Learn this envelope once and you can
 generalize across every entry kind without re-deriving its fields from
@@ -158,7 +158,7 @@ instead.
 |---|---|---|
 | [DTCG](https://www.w3.org/community/reports/design-tokens/CG-FINAL-format-20251028/) (W3C Design Tokens) | Token values, types, aliases | A token entry's `source`; a theme's `source` |
 | [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (CEM), or any standard contract document | Component API contract, already generated | A component's `specs` |
-| `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | Component source, per platform | A component's `sourceFiles` |
+| `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | Component source, per platform | A component's `source` |
 | [Component Story Format](https://storybook.js.org/docs/api/csf) (CSF), Storybook, or an equivalent | Stories and live demos | A `refs`/`examples` entry with `rel: demo` |
 | A test or lint rule — vitest, axe-core, stylelint, ESLint | Whether a guideline actually holds | A guideline's `checks`, with `role: test`, `lint-rule`, `classifier` or `agent-test` |
 | WCAG, ARIA APG, MDN, an internal RFC | Why a guideline exists | A guideline's `evidence` |
@@ -176,7 +176,7 @@ checks that a relative target exists on disk; nothing checks inside it.
 Two consequences worth holding onto when you consume a document:
 
 - **A missing property table is not missing documentation.** Follow
-  `sourceFiles`/`specs` to the real interface rather than reporting a gap.
+  `source`/`specs` to the real interface rather than reporting a gap.
 - **Preserve `$extensions` you don't understand.** A conforming consumer
   MUST round-trip it intact — that's how vendor data survives your tool.
 
@@ -201,8 +201,8 @@ statement in the schema is in the repo's README.
 
 A `guidelines` section's items are testable by design: each has a
 `requirement-level` (`must`/`should`/`should-not`/`must-not`/`may`), an
-optional `checkedBy` (`programmatic`/`discriminative`/`generative`/`assisted`/`manual`), and — when
-`checkedBy` is `programmatic` or `discriminative` — a `checks` pointer (an `href`, with `role: test`,
+optional `checks` (each entry has a `kind` of `programmatic`, `discriminative`, `generative` or `manual`), and — when
+a check is `programmatic` or `discriminative` — an `href` pointer (with `role: test`,
 `lint-rule`, `classifier` or `agent-test`) at what actually runs the check (enforced by
 `DSDS-03`). If you're
 validating a document or an implementation against DSDS, a guideline's

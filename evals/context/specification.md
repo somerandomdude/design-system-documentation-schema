@@ -1,6 +1,6 @@
-# Specification — DSDS 0.24.0
+# Specification — DSDS 0.25.0
 
-This page defines DSDS 0.24.0. The [schema](schema.html) gives the exact shape of every field. This page says what those shapes mean together, and what a document, a validator and a consumer have to do. If the two ever seem to disagree, the schema is right and this page has a bug.
+This page defines DSDS 0.25.0. The [schema](schema.html) gives the exact shape of every field. This page says what those shapes mean together, and what a document, a validator and a consumer have to do. If the two ever seem to disagree, the schema is right and this page has a bug.
 
 ## 1. Conventions
 
@@ -54,9 +54,9 @@ A document with no `schemaVersion` is a single entry, written at the top level (
 
 A large system is usually split across several files. A base document lists the others in `refs`, with `rel: file`. A `rel: file` ref MUST point at another DSDS document (DSDS-25). A code file or a DTCG token file is `rel: source` instead.
 
-A relative path MUST point at a file that exists (DSDS-11). That applies to the path in a `rel: file` or `rel: source` ref, in a component's `sourceFiles`, and in a token's or theme's `source`.
+A relative path MUST point at a file that exists (DSDS-11). That applies to the path in a `rel: file` or `rel: source` ref, in a component's `source`, and in a token's or theme's `source`.
 
-The code a system describes often lives somewhere other than its documents, such as in a separate repository. A system entry can say where with `metadata.sourceRoot`: a path relative to its own document, or a URL. When a project's system sets it, every relative `sourceFiles` path in the project MUST be read starting from there (DSDS-11). The [processing model, §3](processing.html#3-projects) says how a consumer gathers a project's files.
+The code a system describes often lives somewhere other than its documents, such as in a separate repository. A system entry can say where with `metadata.sourceRoot`: a path relative to its own document, or a URL. When a project's system sets it, every relative component `source` path in the project MUST be read starting from there (DSDS-11). The [processing model, §3](processing.html#3-projects) says how a consumer gathers a project's files.
 
 ### 2.5 Markdown fields
 
@@ -114,11 +114,11 @@ Every date in `metadata` MUST be written as `YYYY-MM-DD` (schema: metadata/metad
 
 ### 4.3 Components
 
-A component's `sourceFiles` points at its real source code, with one entry for each platform. Each entry MUST have a `platform` and a `file` (schema: entries/component). Two entries MUST NOT name the same platform (DSDS-01).
+A component's `source` points at its real source code: a single source, or a list. Each entry is a plain path, or an object with an `href`, and may name a `platform`. Two entries MUST NOT name the same platform (DSDS-01). Entries with no platform aren't a clash, so a component can have several files that aren't tied to one (schema: entries/component).
 
 Each of a component's `traits` MUST say whether it's a `variant` or a `state` with `traitType`, and whether it's a `boolean` or an `enum` with `kind` (schema: entries/component). Each trait MUST also have an `id` and a `description` (schema: entries/component). An `enum` trait MUST list its `values`, each with an `id` and a `description` (schema: entries/component). A trait or a value MAY have its own `status`, with the same shape as an entry's.
 
-Whether the caller sets a trait as a prop is a fact about the component's API, so DSDS doesn't record it. A consumer reads it from `sourceFiles` or `specs`.
+Whether the caller sets a trait as a prop is a fact about the component's API, so DSDS doesn't record it. A consumer reads it from `source` or `specs`.
 
 ### 4.4 Combos
 
@@ -136,7 +136,7 @@ A token's `tokenType` names its DTCG type, and MUST be a camelCase word like `co
 
 A theme's `colorScheme` MUST be `light` or `dark` (schema: entries/theme).
 
-A system's `metadata.platforms` lists the platforms it ships on. Once that list exists, every `platform` in the document MUST be one of them (DSDS-02). That covers a status, a `sourceFiles` entry and an `imports` entry.
+A system's `metadata.platforms` lists the platforms it ships on. Once that list exists, every `platform` in the document MUST be one of them (DSDS-02). That covers a status, a `source` entry and an `imports` entry.
 
 ## 5. Sections
 
@@ -161,13 +161,15 @@ It MUST have a `level` unless it has `refs` (schema: sections/guidelines).
 
 When an item that reuses another states its own `level`, the two MUST match (DSDS-10).
 
-`checkedBy` says who or what decides whether the rule holds: `programmatic` (hand-written code), `discriminative` (a model that returns decisions, like Jev), `generative` (a generative model such as an LLM), `assisted` (a tool flags cases and a person decides) or `manual` (a person). A `programmatic` or `discriminative` rule MUST list at least one test, lint rule, or config that runs the model in `checks` (DSDS-03). A `generative`, `assisted` or `manual` rule is judged against its `statement`, so it MUST have a `statement`, or reuse one with `same-as` (schema: sections/guidelines). Its `checks` is optional.
+`checks` says how the rule is checked, one entry per check. `kind` says how each one works: `programmatic` (code that returns the same answer every run), `discriminative` (a trained model that returns decisions), `generative` (a model that judges the statement, such as an LLM), or `manual` (a person). A `programmatic` check MUST point at what runs it with an `href` (DSDS-03), and so must a `discriminative` check. A person's review of an automated check's flagged cases is a second `manual` check, whose `note` says which cases it covers. A `manual` check MAY point at what guides the review: a checklist step with `to`, or a page with `href`. A `generative` or `manual` check is judged against the rule's `statement`, so the rule MUST have one, or reuse one with `same-as` (schema: sections/guidelines).
 
 ### 5.3 Definitions, steps and examples
 
 A definitions item MUST have a `term` and a `definition`, unless it has `refs` (schema: sections/definitions). A steps item MUST have a `title`, unless it has `refs` (schema: sections/steps). An examples item MUST have a `title` (schema: sections/examples). It can't reuse another item with `same-as`, since it has no `refs`.
 
 Use `context` on a definitions section to say what it's for: `anatomy`, `terms`, `keyboard`, `events`, or a namespaced value.
+
+A component lists its sub-components in a definitions section with `context: anatomy`. An anatomy item whose `uses` points at another entry makes that entry a part of this one ([processing model §5](processing.html#5-relationships-and-their-reverse)).
 
 ## 6. Pointers
 
@@ -194,7 +196,7 @@ There are fourteen kinds of pointer, and each one is a `rel` value. Eight have a
 
 The other six go in `refs`: `same-as`, `file`, `source`, `design`, `demo` and `relates-to`. A pointer in `refs` MUST have a `rel` (schema: common/ref). A `rel` MUST be one of the fourteen, or namespaced (schema: common/ref). When an object has a field for a kind of pointer, that kind MUST go in the field, not in `refs` (DSDS-25).
 
-`source` belongs to both groups. Three fields each hold one source, with no `rel`: a token's `source` and a theme's `source` (their DTCG file), and the `file` in each of a component's `sourceFiles` (schema: entries/token, entries/theme, entries/component). Any other source, such as the package that ships the component, goes in `refs` as `rel: source`.
+`source` belongs to both groups. Three places hold a source with no `rel`: a token's `source` and a theme's `source` (their DTCG file), and each item of a component's `source` (schema: entries/token, entries/theme, entries/component). Any other source, such as the package that ships the component, goes in `refs` as `rel: source`.
 
 For what each kind means, which end it's written on, and what a consumer does with it, see the [table in the processing model, §5](processing.html#5-relationships-and-their-reverse).
 

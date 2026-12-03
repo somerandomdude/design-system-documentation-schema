@@ -23,7 +23,7 @@ const DIST_DIR = path.join(ROOT, "site", "dist");
 
 // Keys a DSDS example starts with. Prose can say "Note: ..." without being flagged, because
 // only these keys count, and only at the start of a line.
-const DSDS_KEY = /^\s*(?:- )?(kind|schemaVersion|entries|shared|sections|statement|level|framing|traits|combos|items|checkedBy|tokenType|sourceFiles|description|name|id):\s/;
+const DSDS_KEY = /^\s*(?:- )?(kind|schemaVersion|entries|shared|sections|statement|level|framing|traits|combos|items|tokenType|source|description|name|id):\s/;
 
 function mdxFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

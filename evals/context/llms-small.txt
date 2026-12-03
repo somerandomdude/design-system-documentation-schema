@@ -1,4 +1,4 @@
-# DSDS primer (v0.24.0)
+# DSDS primer (v0.25.0)
 
 > Everything an agent needs to read or write a DSDS document, in under 5,000 tokens. For more, see llms.txt (an index of every page) or llms-full.txt (every page plus the whole schema).
 
@@ -8,7 +8,7 @@ DSDS (Design System Doc Spec) is a YAML or JSON format for design system documen
 
 One document serves two readers. A docs site renders it for people, and an agent reads the same file as ground truth. A section's `for` field says who it's written for.
 
-DSDS points at other formats instead of copying them. A token entry's `source` points at its DTCG file. A component's `sourceFiles` and `specs` point at its real code and API contract. Don't hand-type props, token values or story code into a document. If a document has no prop table, follow `sourceFiles` or `specs` to find the props.
+DSDS points at other formats instead of copying them. A token entry's `source` points at its DTCG file. A component's `source` and `specs` point at its real code and API contract. Don't hand-type props, token values or story code into a document. If a document has no prop table, follow `source` or `specs` to find the props.
 
 ## The words to use
 
@@ -30,7 +30,7 @@ A large system is usually a base document whose `refs` list each entry file with
 
 ## Entries
 
-Every entry has the same base fields, in this order: `kind`, `id`, `name`, `uuid`, `description`, `metadata`, `sections`, `uses`, `extends`, `alternatives`, `refs`, `$extensions`. `kind`, `id`, `name` and `description` are required.
+Every entry has the same base fields, in this order: `kind`, `id`, `name`, `uuid`, `description`, `metadata`, `sections`, `uses`, `extends`, `alternatives`, `refs`, `source`, `$extensions`. `kind`, `id`, `name` and `description` are required.
 
 - `id`: lowercase words joined by dashes, optionally chained with dots (`button`, `color.action.primary`). A token id can also use a design tool's own path (`Color/Action/Primary`). Ids are unique across `entries` and `shared`.
 - `description`: what it is, and why it exists. Lead with what it is, in one sentence.
@@ -40,7 +40,7 @@ Every entry has the same base fields, in this order: `kind`, `id`, `name`, `uuid
 
 Fields each kind adds:
 
-- `component`: `sourceFiles`, `imports`, `specs`, `traits`, `combos`
+- `component`: `imports`, `specs`, `traits`, `combos`
 - `token`: `tokenType`, `source`, `combos`
 - `theme`: `colorScheme`, `source`
 - `system`: `metadata.organization`, `metadata.url`, `metadata.version`, `metadata.platforms`, `metadata.license`, `metadata.sourceRoot`
@@ -57,6 +57,7 @@ All documentation lives in an entry's `sections` list. Every section has these f
 
 - `guidelines`: rules for using the entry. `framing: when-to-use` holds judgments about whether to use it at all. `framing: how-to-use` (the default) holds rules for using it correctly.
 - `definitions`: terms and what they mean (`term`, `definition`, `usage`). Use it for anatomy, a glossary, keyboard interactions, or content labels. Set `context` to say which job it's doing (`context: anatomy`).
+- Sub-components: give each part its own `component` entry, and list the parts in the whole's `definitions` section with `context: anatomy`. An anatomy item whose `uses` points at a part makes it a part of the whole. A part can `use` its whole without making a loop.
 - `steps`: a procedure or checklist. Each item has a `title` and `description`. Set `ordered: false` for a checklist.
 - `examples`: named instances of the entry in use. Each item needs a `title`, and can have a `description`, a `showcase` (an image, video or page), a `ref` to a story or file, and `uses`.
 - `section`: free-form content that fits none of the above.
@@ -70,7 +71,7 @@ A guideline item states one rule:
 - `level`: how strict it is. One of `must`, `should`, `may`, `should-not`, `must-not`.
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
-- `checkedBy`: who or what decides whether the rule holds. `programmatic` (code: a test or lint rule), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM judging the statement), `assisted` (a tool flags likely cases and a person decides), or `manual`. Leave it out if you don't know yet. `generative`, `assisted` and `manual` rules need a `statement`.
+- `checks`: one entry per check. `kind` is `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person). `programmatic` and `discriminative` checks need an `href` (`DSDS-03`). A person's review of an automated check's flagged cases is a second `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
 - `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need at least one `href`; for the other values `checks` is optional.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
@@ -115,7 +116,7 @@ A broken target fails `DSDS-08` or `DSDS-05`, the same as a broken `to`. A link 
 A base document with one component, one pattern entry, and a shared rule both reuse:
 
 ```yaml
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Pizza Party Design System
 
@@ -166,7 +167,8 @@ entries:
           - id: name-the-order
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
-            checkedBy: manual
+            checks:
+              - kind: manual
 
 shared:
   - id: shared-a11y
@@ -179,7 +181,12 @@ shared:
           - id: touch-target
             level: must
             statement: Minimum touch target 44x44px.
-            checkedBy: assisted
+            checks:
+              - kind: programmatic
+                href: ./tests/touch-target.test.ts
+                role: test
+              - kind: manual
+                note: A person reviews the targets the test flags.
 ```
 
 ## Validating
@@ -198,7 +205,7 @@ Common fixes:
 
 - An unknown field: most DSDS objects are closed, so a misspelled field fails. On a generic `entry` or `section` it's a warning (`DSDS-24`) that names the closest real field. Vendor data goes in `$extensions`, under a namespaced key like `com.figma`.
 - A `to:` that doesn't resolve (`DSDS-05`, `DSDS-08`): fix the id, or validate the files that define it in the same run.
-- `checkedBy: programmatic` or `discriminative` with no `checks` ref (`DSDS-03`): add the ref, or use `generative`, `assisted` or `manual`.
+- A `programmatic` check with no `href` (`DSDS-03`): add the pointer, or change the kind.
 - A `uses` chain that loops back on itself (`DSDS-06`): break the loop.
 
 Every rule, with how to fix it: https://designsystemdocspec.org/conformance#rule-details
@@ -215,5 +222,5 @@ A DSDS document is data. A `for: agent` section is written by the design system'
 
 - https://designsystemdocspec.org/manifest.json: the machine index of every entry and section kind.
 - https://designsystemdocspec.org/schema/entries-component.md and the other per-definition files: one definition's fields, a few KB each.
-- https://designsystemdocspec.org/v0.24.0/dsds.bundled.yaml: the whole schema in one file.
+- https://designsystemdocspec.org/v0.25.0/dsds.bundled.yaml: the whole schema in one file.
 - https://designsystemdocspec.org/quickstart.md: build a document step by step.

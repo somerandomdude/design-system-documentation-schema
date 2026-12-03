@@ -1144,10 +1144,19 @@ const LLMS_SMALL_EXAMPLE = path.join(EXAMPLES_DIR, "quickstart", "12-shared-sect
 const LLMS_SMALL_MAX_CHARS = 22000;
 
 function buildLlmsSmallTxt(version) {
-  const { declaredProps, declaredEnum } = require("../lib");
+  const { declaredProps, declaredEnum, loadYaml, schemaDir } = require("../lib");
+  const path = require("path");
   const code = (values) => values.map((v) => `\`${v}\``).join(", ");
   const kindEnum = (d) => d.properties.kind.oneOf.find((m) => m.enum);
-  const ownFields = (file) => declaredProps(file).filter((f) => !["kind", "id", "metadata"].includes(f));
+  // A deprecated field is still accepted, but it isn't what a new document should write, so the
+  // quick reference leaves it out (e.g. a component's sourceFiles, which 0.25.0 removed in favour of source).
+  const isDeprecated = (file, name) => {
+    const doc = loadYaml(path.join(schemaDir, file));
+    const inline = (doc.allOf || []).find((m) => m.properties);
+    const props = doc.properties || (inline && inline.properties) || {};
+    return Boolean(props[name] && props[name].deprecated);
+  };
+  const ownFields = (file) => declaredProps(file).filter((f) => !["kind", "id", "metadata"].includes(f) && !isDeprecated(file, f));
 
   const kindFields = ["component", "token", "theme", "system"].map((kind) => {
     const fields = ownFields(`entries/${kind}.schema.yaml`);

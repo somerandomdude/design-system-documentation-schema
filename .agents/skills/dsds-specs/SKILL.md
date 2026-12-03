@@ -2,20 +2,20 @@
 name: dsds-specs
 description: Everything about Design System Doc Spec (DSDS) — entry kinds, sections, schema structure, and how it fits into the ecosystem. Use when authoring, reviewing, or reasoning about DSDS specs and `*.dsds.yaml` files.
 metadata:
-  version: 0.24.0
+  version: 0.25.0
 ---
 
 # Design System Doc Spec (DSDS)
 
 [DSDS](https://designsystemdocspec.org/) is a machine-readable YAML format for documenting design systems. DSDS specs are the **single source of truth** — everything else (React components, Figma, docs, AI catalogs) derives from them.
 
-DSDS documents a graph of **entries** (a system, a component, a token, a theme, or the generic `entry` kind for anything else), each carrying typed **sections** (`definitions`, `guidelines`, `steps`, `examples`, or the generic `section`). It never duplicates data a better source of truth already owns — a component's `sourceFiles` points at the real code instead of hand-typing its props; a token's `source` points at the real DTCG value instead of restating it.
+DSDS documents a graph of **entries** (a system, a component, a token, a theme, or the generic `entry` kind for anything else), each carrying typed **sections** (`definitions`, `guidelines`, `steps`, `examples`, or the generic `section`). It never duplicates data a better source of truth already owns — a component's `source` points at the real code instead of hand-typing its props; a token's `source` points at the real DTCG value instead of restating it.
 
 ## Schema Sources
 
 When you need precise field-level details beyond this skill, consult these in order:
 
-1. **Bundled schema**: `https://designsystemdocspec.org/v0.24.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if installed as a dependency)
+1. **Bundled schema**: `https://designsystemdocspec.org/v0.25.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if installed as a dependency)
 2. **Schema architecture reference**: https://designsystemdocspec.org/schema#how-the-schema-is-organized (and [Conformance](https://designsystemdocspec.org/conformance) for conformance classes and the full rule catalog)
 3. **Quick start with examples**: https://designsystemdocspec.org/quickstart
    — and the [style guide](https://designsystemdocspec.org/style-guide)
@@ -47,7 +47,7 @@ example [/schema#entries-component](https://designsystemdocspec.org/schema#entri
 | Kind | Purpose | Suggested directory |
 | --- | --- | --- |
 | `system` | The design system as a whole — version, organization, url, license, platforms. One per project, usually the root `index.dsds.yaml`. | (root) |
-| `component` | A reusable UI element — API (via `sourceFiles`), variants/states (via `traits`), accessibility, usage. | `components/` |
+| `component` | A reusable UI element — API (via `source`), variants/states (via `traits`), accessibility, usage. | `components/` |
 | `token` | A single design token. Points at its real value via `source`; never carries the value itself. | `tokens/` |
 | `theme` | A named set of token overrides (dark mode, brand variant). Points at its DTCG source file. | `themes/` |
 | `entry` (generic, or a namespaced custom kind like `acme.icon-library`) | Anything else — a foundation, a pattern, a guide. Organize by folder for clarity even though the schema `kind` is uniform. | `foundations/`, `patterns/`, `guides/`, etc. |
@@ -68,7 +68,7 @@ description: A styled checkbox input for boolean or indeterminate selection.
 A **base document** (the root `index.dsds.yaml`, or any file meant to hold more than one entry) requires `schemaVersion`, `name`, and a non-empty `entries` array. System-wide facts live on that list's own `kind: system` entry:
 
 ```yaml
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 name: Acme Design System
 
 entries:
@@ -92,7 +92,7 @@ Splitting a system across many files uses `refs` (`rel: file`) pointing at sibli
 
 Every entry's structured docs live in one `sections` array. Each section has a `kind` and a `for` (`human`, `agent`, or `all`, naming its audience):
 
-- **`definitions`** — term/definition pairs. Use for anatomy, naming conventions, or a prop/event list when there's no real source file to extract from.
+- **`definitions`** — term/definition pairs. Use for anatomy (including a compound component's sub-components: an anatomy item whose `uses` points at a part's own entry makes it a part), naming conventions, or a prop/event list when there's no real source file to extract from.
 - **`guidelines`** — a `statement` paired with a `level` (`must`/`should`/`may`/`should-not`/`must-not`). Carries `framing: when-to-use` (a fit judgment) or `how-to-use` (the default, an implementation rule).
 - **`steps`** — an ordered procedure or unordered checklist.
 - **`examples`** — named instances of the entry in use. Each item needs a `title`, and can add a `description`, a `showcase`, a `ref` to a story or file, and `uses`.
@@ -103,15 +103,15 @@ Every section kind can also carry `freeform`: headed, nestable prose alongside i
 Two optional fields on any section kind make it findable without matching on a human-written `title`:
 
 - **`context`** — the job the section is doing: `anatomy`, `terms`, `keyboard`, `events`, or a namespaced custom value. Set it whenever the section has one of those jobs, so a tool can find "the anatomy table" by field rather than by heading text.
-- **`tags`** — what the whole section is about (`[accessibility]`). The first tag is the primary one. Tags only classify a section; they don't change where it sits.
+- **`tags`** — what the whole section is about (`[accessibility]`). Tags only classify a section; they don't change where it sits.
 
-A `guidelines` item's `checkedBy` names who or what decides: `programmatic` (code), `discriminative` (a model that returns a decision, like Jev), `generative` (an LLM), `assisted` (a tool flags, a person decides) or `manual`. A `programmatic` or `discriminative` item must list in `checks` what actually runs the check, as an `href` with `role` saying which kind: `test` (the design system's own code), `lint-rule` (static analysis), `classifier` (a config that runs a trained model, for a `discriminative` rule), or `agent-test` (a fixture that runs an AI agent against the guideline and grades what it generates). A pointer in `checks` has no `rel`: the field says it. A `generative`, `assisted` or `manual` item is judged against its `statement`, so it needs one, and its `checks` is optional: an agent eval config backs a `generative` rule.
+A `guidelines` item's `checks` says how the rule is checked, one entry per check. Each entry has a `kind`: `programmatic` (code that returns the same answer every run), `discriminative` (a trained model that returns decisions), `generative` (a model that judges the statement, such as an LLM) or `manual` (a person). A `programmatic` or `discriminative` check must point at what runs it, as an `href` with `role` saying which: `test`, `lint-rule`, `classifier` or `agent-test`. A person's review of an automated check's flagged cases is a second `manual` check, whose `note` says which cases it covers. A `generative` or `manual` check is judged against the item's `statement`, so the item needs one.
 
 ## A Component's Own Fields
 
 Not sections — facts about the component as a build artifact:
 
-- **`sourceFiles`** — one entry per platform, pointing a tool at the real file to extract the API from (`Button.tsx`). Prefer this over hand-typing props in a `definitions` section.
+- **`source`** — one entry per platform, pointing a tool at the real file to extract the API from (`Button.tsx`). Prefer this over hand-typing props in a `definitions` section.
 - **`specs`** — the already-generated contract document, one step later in the same pipeline (a Custom Elements Manifest, a DS Contracts document, your own format), with `rel: contract`. DSDS points at it and never parses it, so any standard format works.
 - **`imports`** — one entry per platform: install package + import statement.
 - **`traits`** — every variant and state the component has. Each one declares `traitType: variant` (a dimension the caller configures, like `size`) or `traitType: state` (a condition the component can be in, like `hover`). Separately, `kind` says whether its value is a `boolean` toggle or an `enum` with named `values` — either `traitType` can be either `kind`. A trait's `id` mirrors the real prop or attribute name, so `isDisabled` stays as written.
@@ -123,7 +123,7 @@ Mark a section `for: agent` for firm, ready-to-act notes a person wouldn't need 
 
 ## Schema Validation
 
-The bundled schema is published at `https://designsystemdocspec.org/v0.24.0/dsds.bundled.schema.json`, using JSON Schema draft 2020-12. Validate with:
+The bundled schema is published at `https://designsystemdocspec.org/v0.25.0/dsds.bundled.schema.json`, using JSON Schema draft 2020-12. Validate with:
 
 ```bash
 npx dsds-validate <files-or-globs>   # is this document allowed?
@@ -138,7 +138,7 @@ Fetch these pages when authoring specific pieces:
 
 | Topic | Reference |
 | --- | --- |
-| Component (sourceFiles, imports, traits, combos) | https://designsystemdocspec.org/schema/entries-component.md |
+| Component (source, imports, traits, combos) | https://designsystemdocspec.org/schema/entries-component.md |
 | Token | https://designsystemdocspec.org/schema/entries-token.md |
 | Theme | https://designsystemdocspec.org/schema/entries-theme.md |
 | System | https://designsystemdocspec.org/schema/entries-system.md |

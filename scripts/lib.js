@@ -211,6 +211,45 @@ function findRefs(value, at, out, pointer = "", impliedRel = null, field = null)
 }
 
 // ---------------------------------------------------------------------------
+// Parts (processing model §5): an anatomy item that `uses` another entry makes that entry a part
+// of its own entry.
+// ---------------------------------------------------------------------------
+
+// Every part, as { whole, part, address }. `whole` is the entry whose anatomy lists the
+// part, `part` is the entry the anatomy item uses, and `address` is the anatomy item's address.
+function partsIn(entities) {
+  const out = [];
+  for (const entity of entities) {
+    if (!entity || typeof entity.id !== "string") continue;
+    const book = itemAddresses(entity);
+    (Array.isArray(entity.sections) ? entity.sections : []).forEach((section, si) => {
+      if (!section || section.kind !== "definitions" || section.context !== "anatomy") return;
+      (Array.isArray(section.items) ? section.items : []).forEach((item, ii) => {
+        if (!item || !Array.isArray(item.uses)) return;
+        const owner = ownerOf(book, `/sections/${si}/items/${ii}`);
+        for (const u of item.uses) {
+          const to = u && typeof u === "object" ? u.to : null;
+          if (typeof to !== "string" || to.includes("#")) continue;
+          out.push({ whole: entity.id, part: to, address: owner ? owner.address : null });
+        }
+      });
+    });
+  }
+  return out;
+}
+
+// A `uses` ref from a part back to its whole isn't a loop: a part usually needs its whole's
+// context. Returns a predicate (from, to) that's true when that edge goes from a part to its whole.
+function partToWhole(entities) {
+  const wholesOf = new Map();
+  for (const { whole, part } of partsIn(entities)) {
+    if (!wholesOf.has(part)) wholesOf.set(part, new Set());
+    wholesOf.get(part).add(whole);
+  }
+  return (from, to) => Boolean(wholesOf.get(from) && wholesOf.get(from).has(to));
+}
+
+// ---------------------------------------------------------------------------
 // Item addresses (processing model §2): what the part after `#` in `entryId#address` names
 // ---------------------------------------------------------------------------
 
@@ -473,6 +512,8 @@ module.exports = {
   isBaseDoc,
   entriesIn,
   findRefs,
+  partsIn,
+  partToWhole,
   FIELD_RELS,
   escapePointer,
   PRIMARY_TEXT,

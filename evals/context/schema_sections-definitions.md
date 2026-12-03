@@ -1,6 +1,6 @@
 # DefinitionsSection
 
-Term definitions. Can describe content labels within components or patterns, define naming conventions, act as a glossary, or be a simple way to outline component props/APIs.
+Term definitions. Can describe content labels within components or patterns, define naming conventions, act as a glossary, or be a simple way to outline component anatomy or props/APIs.
 
 Source: `sections/definitions.schema.yaml`
 
@@ -8,7 +8,7 @@ Source: `sections/definitions.schema.yaml`
 
 ## DefinitionsSection {#sections-definitions}
 
-Term definitions. Can describe content labels within components or patterns, define naming conventions, act as a glossary, or be a simple way to outline component props/APIs.
+Term definitions. Can describe content labels within components or patterns, define naming conventions, act as a glossary, or be a simple way to outline component anatomy or props/APIs.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ One term - a name paired with what it means, or a pointer to where that's really
 | `definition` | [Markdown](schema.md#common-markdown) |  | What the term means. |
 | `usage` | [Markdown](schema.md#common-markdown) |  | When and how to use it, with formatting notes. |
 | `aliases` | string[] |  |  (Min items: 1) |
-| `uses` | [targets](schema.md#common-ref-targets) |  | Entries this item relates to, like the components a step involves (uses). |
+| `uses` | [targets](schema.md#common-ref-targets) |  | Entries this item relates to (uses). In an anatomy section, the entry this part is: a `tabs` anatomy item adds `tab` as a part. |
 | `refs` | [list](schema.md#common-ref-list) |  | Pointers from this term, including `rel: same-as` to borrow a term declared once, in `base.shared` or in any entry. |
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data scoped to just this one term, keyed by namespace. |
 

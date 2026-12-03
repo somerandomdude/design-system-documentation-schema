@@ -4,6 +4,38 @@ All notable changes to the DSDS specification are documented in this file.
 
 ---
 
+## [0.25.0] — 2026-12-03
+
+**A breaking release.** Every document that uses `checkedBy` or a component's `sourceFiles` fails validation until it's migrated, and so does a document with a bare-string check or a `metadata.group` that isn't a lowercase dotted path. Run `scripts/tools/migrate-to-0.25.js` on your 0.24 documents. It handles 0.23's `checkedBy: automated` too.
+
+This reverses part of 0.24.0, released two days earlier. 0.24.0 gave `checkedBy` five values; 0.25.0 removes the field. One value per rule couldn't describe a rule checked two ways, such as a test plus a person's review, and `assisted` mixed two checks into one word. Each check now says how it works. DSDS isn't ready for stable releases: more breaking windows are expected before 1.0 (see the Stability page).
+
+### Breaking
+
+- **`checkedBy` is removed.** Each entry in `checks` has a required `kind`: `programmatic` (code), `discriminative` (a trained model that returns decisions), `generative` (a model that judges the statement) or `manual` (a person). A rule checked two ways has two checks. The validator reports `checkedBy`, including the older `automated` value, with what replaced it.
+- **`assisted` is gone.** Write the automated check, then add a `manual` check for the person who reviews what it flags, with a `note` saying which cases it covers. The migration reports `checkedBy: assisted` and doesn't guess. Every example that was `assisted` in 0.24.0 is now written this way.
+- **A check is always an object.** 0.24.0 allowed a bare string in `checks`; 0.25.0 needs `{kind, href}`. The migration converts it.
+- **A component's `sourceFiles` is removed.** Use `source`, which every entry kind now has. It takes one target or a list whose items may name a `platform`, and `file` becomes `href`. The migration renames it.
+- **`source` doesn't accept `to`.** A source is a file, repository or package. An entry built from another entry says so with `uses` or `extends`.
+- **`metadata.group` must be lowercase dotted segments.** A value with capitals, spaces or underscores no longer validates.
+- **The first tag is no longer a category.** Earlier releases said that by convention the first of `metadata.tags` was the entry's main category. `metadata.group` is the category now, and `tags` are only freeform keywords for search. A tool that read `tags[0]` as a category should read `group`. Nothing in validation changes.
+- **DSDS-14's name is `guideline-missing-checks`,** not `guideline-missing-checkedby`. Its id is unchanged. A tool that matches on the name in lint output needs updating.
+
+### Added
+
+- **`source` on every entry kind.** One target, or a list whose items may name a `platform`. DSDS-01, DSDS-02 and DSDS-11 check it on components as they checked `sourceFiles`, and DSDS-11 checks a relative path on any kind.
+- **Sub-components.** A compound component lists its parts in a `definitions` section with `context: anatomy`: an anatomy item whose `uses` points at another entry makes that entry a part of this one, and a consumer reads it back as "part of". A part's `uses` back to its whole isn't a loop (DSDS-06). The Quick Start has a new section on it, with a Tabs example, and the `parts` test vector covers it.
+- **DSDS-01 allows several sources with no `platform`.** Two `sourceFiles` entries with no platform used to be an error. Sources with no platform, such as a component's tests or docs, aren't a clash. Two sources for the same platform still are.
+- **A `manual` check can point at what guides the review:** a checklist step with `to`, or a page that explains the guidance with `href`.
+- **A reused guideline inherits `checks`.** An item that reuses another with `same-as` takes its `checks` along with its `level` and `statement`.
+- **`metadata.group` is the entry's category,** a dotted path where each segment nests in the one before it (`icon.directional`, `component.action`). Example first segments are `component`, `pattern`, `foundation`, `color`, `guide`, `icon`, `illustration` and `skill`; any lowercase dotted path is valid.
+
+### Fixes
+
+- `migrate-to-0.25.js` crashed on any component with `sourceFiles`, and silently left a 0.23 `checkedBy: automated` and bare-string checks in place. It now migrates all three.
+- DSDS-03's catalog text and DSDS-14's lint message used names from a draft (`tool`, `agent`, `human`). They now use the check kinds.
+- Eval tasks 07 and 10 asked for, and scored, `checkedBy`. They now use a check's `kind`.
+
 ## [0.24.0] — 2026-12-01
 
 A small breaking release. `checkedBy: automated` is removed, in favour of values that say who or what decides, and `examples` is a new section kind. It also includes documentation, site and tooling fixes, listed below. Run `scripts/tools/migrate-to-0.24.js` on a 0.22 or 0.23 document. The published v0.23.2 files are unchanged.

@@ -26,11 +26,11 @@
 
 const fs = require("fs");
 const path = require("path");
-const { loadYaml, entriesIn, findRefs, itemAddresses, resolveAddress, ownerOf, inlineLinksIn, TO_PATTERN } = require("../lib");
+const { loadYaml, entriesIn, findRefs, itemAddresses, resolveAddress, ownerOf, inlineLinksIn, TO_PATTERN, partsIn, partToWhole } = require("../lib");
 
 // The fields that make up an item's content, per section kind (§4).
 const CONTENT_FIELDS = {
-  guidelines: ["level", "statement", "checkedBy"],
+  guidelines: ["level", "statement", "checks"],
   definitions: ["term", "definition", "usage"],
   steps: ["title", "description"],
   examples: ["title", "description"],
@@ -192,12 +192,18 @@ function resolveProject(documents) {
     return { replacedBy: successorRefs.get(label), successors, choose: successors.length > 1 };
   };
 
+  // §5: parts. An anatomy item that uses another entry makes it a part of its own entry.
+  const allEntities = [...entities.values()].map((e) => e.entity);
+  const parts = partsIn(allEntities);
+  const isPartToWhole = partToWhole(allEntities);
+
   // §9: uses and extends must not loop between entries. (same-as and replaced-by loops are
-  // reported where they're followed, above.)
+  // reported where they're followed, above.) A part's uses back to its whole isn't a loop (§5).
   for (const rel of ["uses", "extends"]) {
     const edges = new Map();
     for (const ref of refs) {
       if (ref.rel !== rel || ref.to.includes("#")) continue;
+      if (rel === "uses" && isPartToWhole(ref.from, ref.to)) continue;
       if (!edges.has(ref.from)) edges.set(ref.from, []);
       edges.get(ref.from).push(ref.to);
     }
@@ -265,6 +271,11 @@ function resolveProject(documents) {
 
     const resolved = { id, kind: entity.kind ?? null, items };
     if (incoming.length) resolved.incoming = incoming;
+    // Only when there are some, so a project without parts resolves exactly as it did before.
+    const ownParts = parts.filter((p) => p.whole === id).map(({ part, address }) => ({ part, at: address }));
+    if (ownParts.length) resolved.parts = ownParts;
+    const partOf = parts.filter((p) => p.part === id).map(({ whole, address }) => ({ whole, at: address }));
+    if (partOf.length) resolved.partOf = partOf;
     const succession = successionFor(id, entity);
     if (succession) resolved.succession = succession;
     out.push(resolved);

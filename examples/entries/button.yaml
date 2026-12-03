@@ -18,7 +18,8 @@ sections:
         statement: Do not use button when the action navigates to a new URL; use <dsds:link> instead.
         alternatives:
           - to: link
-        checkedBy: manual
+        checks:
+          - kind: manual
 
   # `tags` says what this section is about. It doesn't decide where the
   # section sits: that's `framing` (how-to-use, the default) and then `for`,
@@ -31,26 +32,32 @@ sections:
       - level: must
         statement: Give an icon-only button an accessible name that matches its visible tooltip.
         checks:
-          - href: ./tests/button.a11y.test.ts
+          - kind: programmatic
+            href: ./tests/button.a11y.test.ts
             role: test
             note: vitest + axe-core
-        checkedBy: programmatic
         tags: [accessibility, naming]
       - level: must
         statement: Make the label text contrast enough with the button fill to read easily, in every variant and theme.
         checks:
-          - href: ./checks/button-label-contrast.jev.yaml
+          - kind: discriminative
+            href: ./checks/button-label-contrast.jev.yaml
             role: classifier
             note: A trained model scores rendered screenshots of each story.
-        checkedBy: discriminative
         tags: [accessibility, contrast]
       - level: must
         statement: Keep the focus indicator visible when the button is focused by keyboard.
-        checkedBy: assisted
+        checks:
+          - kind: programmatic
+            href: ./tests/button.a11y.test.ts
+            role: test
+          - kind: manual
+            note: A person reviews the focus states the test flags.
         tags: [accessibility, focus]
       - level: should-not
         statement: Do not remove the button from the tab order to make it decorative.
-        checkedBy: manual
+        checks:
+          - kind: manual
         tags: [accessibility, focus]
 
   - kind: guidelines
@@ -58,7 +65,8 @@ sections:
     items:
       - level: must
         statement: Use buttons only for in-page actions, never navigation.
-        checkedBy: manual
+        checks:
+          - kind: manual
       # No statement here - this requirement is owned and tracked in the
       # team's own requirements system, not restated in this document. See
       # guidelines.schema.yaml's own $comment for why a relates-to link
@@ -67,23 +75,23 @@ sections:
       # judge, but a test can still check it.
       - level: must
         checks:
-          - href: ./tests/button.a11y.test.ts
+          - kind: programmatic
+            href: ./tests/button.a11y.test.ts
             role: test
-        checkedBy: programmatic
         refs:
           - href: https://example.atlassian.net/browse/DS-482
             rel: relates-to
       - level: should
         statement: Write the label as the action the button performs, like "Save draft", not "OK".
         checks:
-          - href: ./evals/button-label.eval.yaml
+          - kind: generative
+            href: ./evals/button-label.eval.yaml
             role: agent-test
-        checkedBy: generative
       - level: should
         statement: Keep to one primary button per surface, so the main action is obvious at a glance.
         checks:
-          - to: button#pre-release-checklist-item
-        checkedBy: manual
+          - kind: manual
+            to: button#pre-release-checklist-item
       - level: should
         statement: Limit each surface to one primary button.
         example:
@@ -161,9 +169,9 @@ refs:
 # A tool extracts the full interface (variant/size/disabled/loading/
 # onClick/fullWidth) straight from this file - JSDoc/TSDoc in the code
 # itself, not hand-typed here.
-sourceFiles:
+source:
   - platform: react
-    file: ./src/Button.tsx
+    href: ./src/Button.tsx
 specs:
   - href: ./contracts/button.contract.json
     role: DS Contracts
@@ -176,8 +184,7 @@ traits:
     kind: boolean
     id: loading
     description: >-
-      Shows a spinner in place of the label and blocks interaction while active.
-      Prevents duplicate submissions while an action is in flight.
+      Shows a spinner in place of the label and blocks interaction while active. Prevents duplicate submissions while an action is in flight.
   - traitType: variant
     kind: enum
     id: size

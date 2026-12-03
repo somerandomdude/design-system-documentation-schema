@@ -4,7 +4,7 @@
 # points at the document that owns the entries it builds on via an
 # ordinary `refs` entry (rel: file), the same pointer type used
 # everywhere else.
-schemaVersion: "0.24.0"
+schemaVersion: "0.25.0"
 
 name: Acme Design System
 
@@ -30,8 +30,13 @@ entries:
         items:
           - level: must
             statement: Icon button MUST carry an aria-label, since it has no visible text label.
-            # assisted: axe's button-name rule flags a missing accessible name.
-            checkedBy: assisted
+            checks:
+              - kind: programmatic
+                href: ./tests/icon-button.a11y.test.ts
+                role: test
+                note: axe's button-name rule flags a missing accessible name.
+              - kind: manual
+                note: A person reviews the names the test flags.
     uses:
       - to: color.action.primary
     extends:

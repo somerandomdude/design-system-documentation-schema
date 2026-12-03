@@ -6,7 +6,7 @@ description: "The DSDS compatibility policy: what counts as breaking, version se
 
 # Stability and the road to 1.0
 
-DSDS is a **pre-1.0 draft**, maintained by one person, not a working group. Some parts of the schema can grow to cover new cases without a spec change; other parts are locked in. This page is the compatibility contract behind that status — what can change, how you'll be told, and what never changes regardless. For the rules themselves and how each is enforced, see [Conformance](conformance.html).
+DSDS is a **pre-1.0 draft**, maintained by one person, not a working group. **It isn't ready for stable releases, and more breaking changes are still ahead.** Each one ships in a minor release with a migration script, but don't build on DSDS expecting it to hold still yet. Some parts of the schema can grow to cover new cases without a spec change; other parts are locked in. This page is the compatibility contract behind that status — what can change, how you'll be told, and what never changes regardless. For the rules themselves and how each is enforced, see [Conformance](conformance.html).
 
 ## What counts as a breaking change
 
@@ -71,7 +71,17 @@ Pre-1.0 breaking changes land batched into a named release, not trickled one fie
 - A `programmatic` or `discriminative` rule needs a test, lint rule, or config that runs the model in `checks` (`DSDS-03`). A `generative`, `assisted` or `manual` rule is judged against its `statement`, so it must have one, or reuse one with `same-as`. Its `checks` stays optional.
 - `examples` is a new section kind, for an entry whose examples are the content. Its items are the same example objects used elsewhere, with a required `title`, an optional `id`, and `uses`. A common example now takes an optional `id` too. This part is additive.
 
-`scripts/tools/migrate-to-0.24.js` covers the `checkedBy` change. From here, the plan is additive releases (new optional fields, new fixtures, restored tooling) until the 1.0 criteria below are met.
+`scripts/tools/migrate-to-0.24.js` covers the `checkedBy` change.
+
+**0.25.0 is a breaking window.** It replaces 0.24.0's `checkedBy` two days after it shipped, and it moves where a component's source is written:
+
+- `checkedBy` is removed. Each entry in `checks` has its own `kind`: `programmatic`, `discriminative`, `generative` or `manual`. `assisted` is gone: a person's review of an automated check's flagged cases is a second `manual` check. 0.24.0's single value couldn't describe a rule checked two ways, such as a test plus a person's review.
+- A check is always an object. A bare string in `checks` no longer validates.
+- A component's `sourceFiles` is removed. Every entry kind has `source` instead, one target or a platform-tagged list.
+- `metadata.group` must be a lowercase dotted path.
+- A compound component lists its sub-components in its anatomy, and a part can `use` its whole without making a loop. This part is additive.
+
+**More breaking windows are expected before 1.0.** The plan is no longer additive-only. Each window is announced here before it ships, with its migration script.
 
 ## How schema changes get made
 
@@ -88,6 +98,10 @@ A document already in the 0.20 YAML shape takes a different script: `scripts/too
 ## Migrating a 0.22.x or 0.23.x document
 
 `scripts/tools/migrate-to-0.24.js <files-or-dirs…> [--dry-run]` brings a 0.22 or 0.23 document to 0.24.0. It rewrites `checkedBy: automated` to `programmatic` and moves `schemaVersion` and any versioned `$schema` URL to 0.24.0. It edits the file in place, so comments survive. It doesn't guess further: it reports any rule with an `agent-test` check, which may be `generative`, and any `generative`, `assisted` or `manual` rule with no `statement` and no `same-as`.
+
+## Migrating a 0.24.x document
+
+`scripts/tools/migrate-to-0.25.js <files-or-dirs…> [--dry-run]` brings a 0.24 document to 0.25.0. It moves each `checkedBy` value onto the item's checks as their `kind`, gives a check with no `checkedBy` the kind its `role` implies, turns a bare-string check into `{kind, href}`, and renames a component's `sourceFiles` to `source` (each `file` becomes `href`). A 0.23 document with `checkedBy: automated` is handled too. It reports, and doesn't guess at, `checkedBy: assisted`, a check whose kind it can't tell, and a component with both `sourceFiles` and `source`. It re-serialises each changed file, which keeps comments but can rejoin wrapped prose, so run `dsds-format` afterward.
 
 ## Designed to grow without a version bump
 

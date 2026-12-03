@@ -1,0 +1,101 @@
+schemaVersion: "0.25.0"
+
+name: Pizza Party Design System
+
+entries:
+  # The whole. Its anatomy lists each part, and the entry that documents it.
+  - kind: component
+    id: tabs
+    name: Tabs
+    description: Switches between panels of related content in one place.
+    metadata:
+      group: component.tabs
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: should
+            statement: Use to switch between views of the same subject without leaving the page.
+      - kind: definitions
+        for: all
+        context: anatomy
+        items:
+          - id: list
+            term: Tab list
+            definition: Holds the tabs, above the panels.
+            uses:
+              - to: tab-list
+          - id: tab
+            term: Tab
+            definition: One for each panel.
+            uses:
+              - to: tab
+          - id: panel
+            term: Tab panel
+            definition: The content for one tab. Only the selected tab's panel shows.
+            uses:
+              - to: tab-panel
+    imports:
+      - platform: react
+        code: "import { Tabs, TabList, Tab, TabPanel } from '@pizza/ui';"
+
+  # The parts. Each is a component of its own, so it can have its own rules.
+  # A part can use its whole for context without making a loop.
+  - kind: component
+    id: tab-list
+    name: Tab list
+    description: The row of tabs at the top of Tabs.
+    metadata:
+      group: component.tabs
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: must-not
+            statement: Don't use a tab list outside Tabs. It has nothing to switch between on its own.
+            checks:
+              - kind: programmatic
+                href: ./lint/tabs-parts.js
+                role: lint-rule
+    uses:
+      - to: tabs
+  - kind: component
+    id: tab
+    name: Tab
+    description: One tab. Selecting it shows its panel.
+    metadata:
+      group: component.tabs
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: must-not
+            statement: Don't use a tab outside a tab list. It only works inside Tabs.
+            checks:
+              - kind: programmatic
+                href: ./lint/tabs-parts.js
+                role: lint-rule
+    uses:
+      - to: tabs
+  - kind: component
+    id: tab-panel
+    name: Tab panel
+    description: The content for one tab.
+    metadata:
+      group: component.tabs
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: must-not
+            statement: Don't use a tab panel outside Tabs. Tabs decides when it shows.
+            checks:
+              - kind: programmatic
+                href: ./lint/tabs-parts.js
+                role: lint-rule
+    uses:
+      - to: tabs
