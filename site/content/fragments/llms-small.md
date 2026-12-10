@@ -69,7 +69,7 @@ A guideline item states one rule:
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
 - `checks`: one entry per check. `kind` is `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person). `programmatic` and `discriminative` checks need an `href` (`DSDS-03`). A person's review of an automated check's flagged cases is a second `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
-- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need at least one `href`; for the other values `checks` is optional.
+- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need at least one `href`; for the other values `checks` is optional. Name a lint rule from a published plugin by its id, as `lint:<rule-id>` (never fetched). A check may name the `platform` it's for.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
 - `example`, `tags`, and `refs` for any other pointer.

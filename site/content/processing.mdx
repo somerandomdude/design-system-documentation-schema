@@ -112,11 +112,25 @@ Every `rel`, where it's written, and what a consumer does with it:
 | `extends` | an entry's `extends` | This inherits from the target. | extended by | Never merges the target in (§6). Follows it as a chain (§9). |
 | `alternative-to` | `alternatives`, on an entry or a guideline item | Use the target instead, in the situation the entry or rule describes. | the same both ways | Offers the target when this one doesn't fit. |
 | `cites` | a guideline's `evidence` | The outside standard the rule is based on. | cited by | SHOULD show it, so a reader can tell a requirement from a house preference. |
-| `checked-by` | a guideline's `checks` | What checks the rule, and how each check works (`kind`). A `programmatic` check, or a `discriminative` check, is decided by what it points at. | checks | Runs it or links to it. Those two checks need an `href` (`DSDS-03`). |
+| `checked-by` | a guideline's `checks` | What checks the rule, and how each check works (`kind`). A `programmatic` check, or a `discriminative` check, is decided by what it points at. | checks | Runs it or links to it. Those two checks need an `href` (`DSDS-03`). A `lint:` href is matched, never fetched (below). A check with a `platform` applies only there. |
 | `contract` | a component's `specs` | A machine-readable API contract that was already generated. | — | Reads the component's props, slots and events from it, with whatever parser its format needs. |
 | `refines` | a guideline's `refines` | This rule adds to or narrows the target, a broader rule, for any audience. | refined by | Applies both rules (§4). |
 
 A "—" means the pointer leads outside the project, so nothing in the project reads it backwards. Custom namespaced `rel` values are covered in §8.
+
+### Schemes in `href`
+
+An `href` with a scheme isn't a path ([specification §6.6](specification.html#66-schemes-in-href)). `lint:` is the one scheme this version gives a meaning to, and later versions may add more. Any other, such as `https:` or `npm:`, means what it means outside DSDS. A scheme a consumer doesn't know is an opaque URI, never a reason to fail.
+
+A `lint:` href in a check names a lint rule by its id. A consumer never fetches it. To tie lint output to the guidelines it breaks:
+
+1. Take the id: everything after `lint:`, percent-decoded.
+2. Compare it with the rule id the linter reports, exactly, case included (consumer).
+3. On a match, the reported problem breaks the guideline whose `checks` hold that href. If the check names a `platform`, the match only counts in that platform's code (consumer).
+
+The same id can sit in more than one guideline's `checks`. A match then breaks each of them.
+
+A check that names a `platform` is for that platform only. One with no `platform` applies on every platform. An agent working in one platform's code reads the checks for that platform and the ones with none.
 
 Only pointers are relationships. An inline link in prose (§2.4) isn't one.
 

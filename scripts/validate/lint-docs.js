@@ -398,6 +398,42 @@ const DOCUMENT_IMPLEMENTATIONS = {
     }
   },
 
+  // Specification §6.6: a `lint:` href names a lint rule only in a guideline's `checks`, on a
+  // programmatic check. Walks every pointer-shaped place an href can sit - an `href` field, or a
+  // plain string in a pointer field - skipping $extensions, which DSDS doesn't read.
+  "lint-href-outside-check": (entry, emit) => {
+    const isLint = (v) => typeof v === "string" && /^lint:/i.test(v);
+    const POINTER_FIELDS = new Set(["refs", "uses", "extends", "alternatives", "evidence", "refines", "specs", "source", "replacedBy", "ref"]);
+    const CHECK_AT = /^\/sections\/(\d+)\/items\/\d+\/checks\/\d+\/href$/;
+    const report = (pointer, where) =>
+      emit(pointer, `"${entry.id}" has a lint: href ${where}. A lint: href names a lint rule only in a guideline's checks, on a programmatic check, where a consumer can match it against lint output - move it there, or link the rule's docs page instead.`);
+    function walk(node, pointer, key) {
+      if (Array.isArray(node)) {
+        node.forEach((v, i) => {
+          if (POINTER_FIELDS.has(key) && isLint(v)) report(`${pointer}/${i}`, `in ${key}`);
+          else walk(v, `${pointer}/${i}`, key);
+        });
+        return;
+      }
+      if (!node || typeof node !== "object") return;
+      for (const [k, v] of Object.entries(node)) {
+        if (k === "$extensions") continue;
+        const at = `${pointer}/${k}`;
+        if (k === "href" && isLint(v)) {
+          const m = CHECK_AT.exec(at);
+          const section = m && (entry.sections || [])[Number(m[1])];
+          if (!m || !section || section.kind !== "guidelines") report(at, `outside a guideline's checks (${key || "entry"})`);
+          else if (node.kind !== "programmatic") report(at, `on a ${node.kind} check`);
+        } else if (POINTER_FIELDS.has(k) && isLint(v)) {
+          report(at, `in ${k}`);
+        } else {
+          walk(v, at, k);
+        }
+      }
+    }
+    walk(entry, "", undefined);
+  },
+
   // STYLE_GUIDE.md §1 - entries[] runs system, token, theme, component, entry, then any
   // namespaced custom kind. Order within one kind is not checked: the guide asks for
   // "whatever order reads best" there, which is a judgment, not a computation.

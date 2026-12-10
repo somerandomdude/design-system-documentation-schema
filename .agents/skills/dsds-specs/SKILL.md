@@ -130,7 +130,7 @@ npx dsds-validate <files-or-globs>   # is this document allowed?
 npx dsds-lint <files-or-globs>       # is this documentation good? (advisory)
 ```
 
-See the `dsds-validate` skill for the full rule catalog (`DSDS-01`–`DSDS-25`) and how to interpret failures.
+See the `dsds-validate` skill for the full rule catalog (`DSDS-01`–`DSDS-26`) and how to interpret failures.
 
 ## Deep-Dive References
 

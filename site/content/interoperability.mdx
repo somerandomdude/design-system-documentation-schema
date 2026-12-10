@@ -30,7 +30,7 @@ Every integration below is a field that exists today, not a plan. `rel` values c
 | Component API contract, already generated | [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (CEM), or any standard contract document | A component's `specs` |
 | Component source, per platform | `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | A component's `source` |
 | Stories and live demos | [Component Story Format](https://storybook.js.org/docs/api/csf) (CSF), Storybook, or an equivalent | A `refs`/`examples` entry with `rel: demo` |
-| Whether a guideline actually holds | A test or lint rule — vitest, axe-core, stylelint, ESLint | A guideline's `checks`, with `role: test`, `lint-rule`, `classifier` or `agent-test` |
+| Whether a guideline actually holds | A test or lint rule — vitest, axe-core, stylelint, ESLint | A guideline's `checks`, with `role: test`, `lint-rule`, `classifier` or `agent-test`; a lint rule by its id, as `lint:<rule-id>` |
 | Why a guideline exists | WCAG, ARIA APG, MDN, an internal RFC | A guideline's `evidence` |
 | Design artifacts | Figma or another design tool | A `refs` entry with `rel: design`, or `metadata.preview` |
 | Distribution | npm, or any package registry | A component's `imports[].package`, or `rel: source` |
@@ -132,6 +132,28 @@ This is the integration that makes a guideline falsifiable rather than decorativ
 ```
 
 `checks` holds every way the rule gets checked, and needs no `rel`: the field says it. `role` says which kind of check each one is — `test` for the design system's own test suite, `lint-rule` for a static check (an ESLint or stylelint rule), `classifier` for a config that runs a trained model such as Jev, `agent-test` for an eval that runs an AI agent against the guideline. For a `generative` or `manual` rule, `checks` is optional and applies the statement: an eval config, the tool that flags cases, or a checklist step, as a `to`. Nothing constrains the runner: DSDS names the check and points at the thing that proves it.
+
+### A lint rule, by its id
+
+When the rule runs inside the consumer's own linter, from a plugin the design system publishes, point at it by its rule id rather than at its source file. A relative path means nothing once the document is published, and the id is what shows up in the consumer's lint config and lint output:
+
+```yaml
+- level: must
+  statement: Give an icon-only button an accessible name.
+  checks:
+    - kind: programmatic
+      href: lint:acme/icon-button-needs-label
+      role: lint-rule
+      platform: react
+    - kind: programmatic
+      href: lint:IconButtonLabel
+      role: lint-rule
+      platform: compose
+```
+
+What follows `lint:` is the id exactly as the linter prints it: `plugin/rule` for ESLint and Oxlint, `force_unwrapping` for SwiftLint, `HardcodedText` for Android Lint. DSDS doesn't parse it and doesn't name the linter, so linters that share a plugin API share one check. A consumer never fetches a `lint:` href. It matches it against lint output, so an agent that sees `acme/icon-button-needs-label` reported knows which guideline it broke.
+
+Because several linters use flat ids, `platform` says which codebase a check is for. A check with no `platform` applies everywhere. `platform` works on any check, not just a lint rule, so a platform's own test suite can be marked the same way. Once the system lists `metadata.platforms`, a check's `platform` has to be on it (`DSDS-02`).
 
 ## Standards and evidence
 

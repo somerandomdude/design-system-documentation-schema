@@ -19,7 +19,7 @@ This validates every file given against the DSDS v0.25.0 bundled schema using Aj
 
 ## Documentation-Quality Checks (advisory)
 
-A second, separate tier (`DSDS-13`–`DSDS-21`) that answers "is this documentation good?" rather than "is this document allowed?" — a token description that just restates its id or its scale position, a hard-requirement guideline with no `checks`, a component with no `when-to-use` guidance, and (`DSDS-18`, `DSDS-19`, `DSDS-21`) whether sections, guideline items and entries follow [the style guide](https://designsystemdocspec.org/style-guide)'s reading order. Warnings only; never blocks a build on their own. Ships in the published package as its own command:
+A second, separate tier (`DSDS-13`–`DSDS-21` and `DSDS-26`) that answers "is this documentation good?" rather than "is this document allowed?" — a token description that just restates its id or its scale position, a hard-requirement guideline with no `checks`, a component with no `when-to-use` guidance, and (`DSDS-18`, `DSDS-19`, `DSDS-21`) whether sections, guideline items and entries follow [the style guide](https://designsystemdocspec.org/style-guide)'s reading order, and (`DSDS-26`) a `lint:` href outside a programmatic check. Warnings only; never blocks a build on their own. Ships in the published package as its own command:
 
 ```bash
 npx dsds-lint <files-or-globs>
@@ -51,7 +51,7 @@ Prefer `--json` when you're fixing findings yourself: the pointer tells you wher
 
 1. Schema compliance (every file validates against the bundled schema)
 2. Semantic rules (`DSDS-01`–`DSDS-11`, `DSDS-24` and `DSDS-25`, via `npx dsds-validate`)
-3. Documentation-quality advisories (`DSDS-13`–`DSDS-21`, informational, via `npx dsds-lint`)
+3. Documentation-quality advisories (`DSDS-13`–`DSDS-21` and `DSDS-26`, informational, via `npx dsds-lint`)
 4. Field order, via `npx dsds-format --check` (`npx dsds-format` fixes it)
 
 ## Interpreting Failures

@@ -760,6 +760,25 @@ function validateBase(doc, report, opts = {}) {
         );
       }
     }
+    // A guideline's checks can name a platform too, in an entry or a shared entry.
+    const holders = [
+      ...(doc.entries || []).map((e, i) => [e, `/entries/${i}`]),
+      ...(doc.shared || []).map((e, i) => [e, `/shared/${i}`]),
+    ];
+    for (const [entry, base] of holders) {
+      for (const [si, section] of (entry.sections || []).entries()) {
+        if (!section || section.kind !== "guidelines") continue;
+        for (const [i, item] of (section.items || []).entries()) {
+          for (const [ci, check] of (Array.isArray(item && item.checks) ? item.checks : []).entries()) {
+            if (!check || typeof check !== "object" || !check.platform || known.has(check.platform)) continue;
+            report.error(
+              `entry "${entry.id}" ${section.kind} item[${i}] checks[${ci}] declares platform "${check.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
+              { rule, pointer: `${base}/sections/${si}/items/${i}/checks/${ci}/platform` },
+            );
+          }
+        }
+      }
+    }
   }
 
   validateItemRefs(doc, report, opts);

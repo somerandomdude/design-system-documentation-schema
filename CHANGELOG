@@ -4,6 +4,21 @@ All notable changes to the DSDS specification are documented in this file.
 
 ---
 
+## [Unreleased]
+
+Additive, apart from one tightening: an `href` of exactly `lint:`, with no rule id, no longer validates. It named nothing before either.
+
+### Added
+
+- **A lint rule can be named by its id.** A check's `href` can be `lint:<rule-id>`, the id exactly as the linter uses it in config and output (`lint:acme/icon-button-needs-label`). DSDS doesn't parse the id or name the linter, so one check covers ESLint and Oxlint. Specification §6.6 has the rules: the id is percent-decoded and compared exactly, and a consumer never fetches a `lint:` href or outputs it as an HTML link. `DSDS-03` is unchanged: a `lint:` href satisfies it. ([#64](https://github.com/somerandomdude/design-system-documentation-schema/issues/64))
+- **`platform` on a check.** Optional, the same field a component's `source` and `imports` items have. A check with none applies on every platform. Several checks can share a platform. `DSDS-02` now checks it against `metadata.platforms`, in entries and shared entries.
+- **Specification §6.6, schemes in `href`.** An `href` with a scheme isn't a path, and a consumer never resolves it as one. `lint:` is the one scheme DSDS gives a meaning to; any other, such as `npm:`, means what it means outside DSDS. Room is reserved for more: DSDS won't redefine a scheme already in wide use, authors shouldn't make one up, and a consumer must not fail on a scheme it doesn't know.
+- **`DSDS-26` (advisory).** Reports a `lint:` href anywhere but a `programmatic` check.
+
+### Tightened
+
+- **An `href` can't be `lint:` with no id.** The schema rejects it. A document that has one names no rule, so this is a tightening only in name.
+
 ## [0.25.0] — 2026-12-03
 
 **A breaking release.** Every document that uses `checkedBy` or a component's `sourceFiles` fails validation until it's migrated, and so does a document with a bare-string check or a `metadata.group` that isn't a lowercase dotted path. Run `scripts/tools/migrate-to-0.25.js` on your 0.24 documents. It handles 0.23's `checkedBy: automated` too.
