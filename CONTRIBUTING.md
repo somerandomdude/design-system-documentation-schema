@@ -98,7 +98,7 @@ One more runs in CI without gating it — the **advisory tier**, meant to be
 visible rather than blocking:
 
 ```bash
-npm run lint  # documentation-quality rules (DSDS-13–DSDS-21)
+npm run lint  # documentation-quality rules (DSDS-13–DSDS-21, DSDS-26)
 ```
 
 It can't fail a build; its findings are warnings by design.

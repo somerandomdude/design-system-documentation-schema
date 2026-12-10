@@ -97,6 +97,12 @@ $defs:
       href:
         $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/href
         description: A file or URL for this check. For `programmatic` and `discriminative`, what runs it (a test, a lint rule, a classifier config), and required. For `generative`, an eval config. For `manual`, a page that explains how to review it.
+        $comment: >-
+          A lint rule that runs from a plugin the design system publishes is
+          named by its rule id, with the `lint:` scheme
+          (`lint:acme/icon-button-needs-label`), not by the path to its source.
+          The id is what a consumer's lint config and lint output use. See
+          common/ref.schema.yaml's `href`, and specification section 6.6.
         example: ./tests/button.a11y.test.ts
       to:
         $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/to
@@ -107,6 +113,14 @@ $defs:
         $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/role
         description: What kind of check the `href` points at, such as `test`, `lint-rule`, `classifier` or `agent-test`.
         example: test
+      platform:
+        $ref: https://designsystemdocspec.org/v0.25.0/common/id.schema.yaml
+        description: The platform this check is for. Leave it out when the check applies on every platform. When the document declares a `metadata.platforms` list, this MUST be one of its entries.
+        $comment: >-
+          The same field a component's `source` and `imports` items have. Unlike
+          `source`, a platform can have several checks for one rule, such as a
+          lint rule and a test.
+        example: react
       note:
         $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/note
         description: Anything else worth saying about this check. On a `manual` check, say which cases it covers, such as the ones an automated check flagged.

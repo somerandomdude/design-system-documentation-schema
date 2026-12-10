@@ -17,8 +17,8 @@
   description: >-
     When a `kind: system` entry lists `metadata.platforms`, every
     `platform` used anywhere in the document has to be on that list. That
-    includes a component's `source` and `imports` entries, and a
-    status.
+    includes a component's `source` and `imports` entries, a status,
+    and a guideline's `checks`.
   fix: >-
     Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
@@ -427,3 +427,20 @@
     Added in 0.22.0, with the processing model. The `same-as` and
     `replaced-by` checks only run once the target is found, so they never
     repeat what DSDS-05 or DSDS-08 already report.
+
+- id: DSDS-26
+  name: lint-href-outside-check
+  enforcement: advisory
+  title: "A `lint:` href is somewhere it names nothing a consumer can use."
+  description: >-
+    A `lint:` href names a lint rule by its id (specification §6.6). It
+    means something only in a guideline's `checks`, on a `programmatic`
+    check, where a consumer can match it against lint output. Anywhere
+    else, such as a `source`, `evidence` or `refs`, or on a check of
+    another kind, no consumer can do anything with it, and it's most likely
+    a mistake.
+  fix: >-
+    Move it into the guideline's `checks` as a `programmatic` check, with `role: lint-rule`. If it's meant to link to the rule's docs, use the docs page's URL instead.
+  note: >-
+    Advisory, not an error: the scheme is only given a meaning in
+    `checks`, and a `lint:` href elsewhere is still a valid URI.

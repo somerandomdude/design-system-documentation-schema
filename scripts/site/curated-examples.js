@@ -450,6 +450,10 @@ checks:
     href: ./tests/button.a11y.test.ts
     role: test
     note: vitest + axe-core
+  - kind: programmatic
+    href: lint:acme/icon-button-needs-label
+    role: lint-rule
+    platform: react
 tags: [accessibility, naming]`,
   },
   "sections-definitions-definitionitem": {

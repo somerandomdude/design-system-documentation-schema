@@ -142,7 +142,7 @@ A token's `tokenType` names its DTCG type, and MUST be a camelCase word like `co
 
 A theme's `colorScheme` MUST be `light` or `dark` (schema: entries/theme).
 
-A system's `metadata.platforms` lists the platforms it ships on. Once that list exists, every `platform` in the document MUST be one of them (DSDS-02). That covers a status, a `source` entry and an `imports` entry.
+A system's `metadata.platforms` lists the platforms it ships on. Once that list exists, every `platform` in the document MUST be one of them (DSDS-02). That covers a status, a `source` entry, an `imports` entry and a guideline's check.
 
 ## 5. Sections
 
@@ -168,6 +168,10 @@ It MUST have a `level` unless it has `refs` (schema: sections/guidelines).
 When an item that reuses another states its own `level`, the two MUST match (DSDS-10).
 
 `checks` says how the rule is checked, one entry per check. `kind` says how each one works: `programmatic` (code that returns the same answer every run), `discriminative` (a trained model that returns decisions), `generative` (a model that judges the statement, such as an LLM), or `manual` (a person). A `programmatic` check MUST point at what runs it with an `href` (DSDS-03), and so must a `discriminative` check. A person's review of an automated check's flagged cases is a second `manual` check, whose `note` says which cases it covers. A `manual` check MAY point at what guides the review: a checklist step with `to`, or a page with `href`. A `generative` or `manual` check is judged against the rule's `statement`, so the rule MUST have one, or reuse one with `same-as` (schema: sections/guidelines).
+
+A check MAY name the `platform` it's for, such as a lint rule that only runs on web. A check with no `platform` applies on every platform. A rule can have several checks for the same platform, such as a lint rule and a test, so there's no one-per-platform rule like `DSDS-01`.
+
+A lint rule that runs from a plugin the design system publishes is best named by its rule id, with a `lint:` href (§6.6), not by the path to its source.
 
 ### 5.3 Definitions, steps and examples
 
@@ -234,6 +238,43 @@ An inline link's target MUST be shaped like a `to` and MUST point at something t
 An inline link mentions something. It isn't a relationship: it adds nothing to `uses` or any other kind of pointer, and it doesn't count when a consumer reads relationships backwards. To say how two things are connected, use a pointer field (§6.2).
 
 When a consumer turns a document into HTML, it MUST NOT output a `dsds:` URL as a link's `href` (consumer). It links to wherever it publishes the target instead, or shows the link's text with no link if it can't. The [processing model, §2.4](processing.html#24-inline-links) says how a consumer finds the target and the text.
+
+### 6.6 Schemes in `href`
+
+An `href` that starts with a scheme, a letter followed by letters, digits, `+`, `-` or `.` and then a colon ([RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1)), isn't a path. A consumer MUST NOT resolve it from the document's folder or a `sourceRoot` (consumer), and `DSDS-11` doesn't look for it on disk. Schemes are case-insensitive.
+
+This version gives a meaning to one scheme in an `href`: `lint:`. Any other scheme, such as `https:` or `npm:`, means what it means outside DSDS. `dsds:` is for inline links (§6.5). To point at something in the project, use `to`.
+
+Later versions may define more schemes, for other kinds of pointer that have an id but no location. So that a new one can't change what an existing document says:
+
+- DSDS won't define a scheme that already has a widely used meaning, such as `https:`, `file:` or `npm:`.
+- An author SHOULD NOT make up a scheme for an `href`. A later version could give it a different meaning. Use a URL, or put tool-specific data in `$extensions` (§7).
+- A consumer MUST NOT fail because an `href` uses a scheme it doesn't know (consumer). It treats the `href` as an opaque URI: not a path, and not something it has to fetch.
+
+#### `lint:`
+
+A `lint:` href names a lint rule by its id: the rule's id exactly as the linter uses it in config and output, after `lint:`.
+
+```yaml
+checks:
+  - kind: programmatic
+    href: lint:acme/icon-button-needs-label
+    role: lint-rule
+    platform: react
+  - kind: programmatic
+    href: lint:IconButtonLabel
+    role: lint-rule
+    platform: compose
+```
+
+- The id MUST NOT be empty (schema: common/ref).
+- The id is what follows `lint:`, percent-decoded. A `#`, `?`, `%` or space in an id is written `%23`, `%3F`, `%25` or `%20`. Every other character is written as it is, so `lint:@acme/plugin/rule`, `lint:clippy::needless_borrow` and `lint:detekt:style:MagicNumber` need no escaping.
+- The id is opaque. DSDS doesn't split it into plugin and rule, and doesn't say which linter runs it. ESLint and Oxlint report the same `plugin/rule` id, so one check covers both. Where two linters on different platforms could share an id, the check's `platform` (§5.2) tells them apart.
+- A consumer MUST compare ids exactly, case included, after decoding (consumer). `lint:HardcodedText` doesn't match `hardcodedtext`.
+- A `lint:` href names something only in a guideline's `checks`, on a `programmatic` check. Anywhere else, such as a `source` or `evidence`, it names nothing a consumer can use. That isn't invalid, but `DSDS-26` reports it.
+- A `lint:` href satisfies `DSDS-03` like any other `href`. The rule it names runs outside the document.
+- A consumer MUST NOT fetch a `lint:` href (consumer). It MAY match it against lint config or lint output, or link it to the rule's docs page ([processing model §5](processing.html#5-relationships-and-their-reverse)).
+- When a consumer turns a document into HTML, it MUST NOT output a `lint:` URL as a link's `href` (consumer). It links to the rule's docs page instead, or shows the id as text.
 
 ## 7. Extensions
 

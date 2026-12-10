@@ -83,7 +83,7 @@ Every rule is checked in one of three ways:
 |---|---|---|
 | Structural | By the schema itself: required fields, patterns, and other built-in checks | Blocks: validation fails |
 | Semantic | By the code in `scripts/validate/validate.js` (`DSDS-01`–`DSDS-11`, `DSDS-24` and `DSDS-25`): do references point at something, are ids unique, and so on | Blocks: validation fails |
-| Advisory | By `scripts/validate/lint-docs.js` (`npm run lint`, `DSDS-13`–`DSDS-21`) where a check exists, such as a token description that only repeats its id, or a hard requirement with no `checks`. Otherwise it's a judgment call. Field order isn't a rule: `dsds-format` applies it | Never blocks: always exits 0, warnings only |
+| Advisory | By `scripts/validate/lint-docs.js` (`npm run lint`, `DSDS-13`–`DSDS-21` and `DSDS-26`) where a check exists, such as a token description that only repeats its id, or a hard requirement with no `checks`. Otherwise it's a judgment call. Field order isn't a rule: `dsds-format` applies it | Never blocks: always exits 0, warnings only |
 
 The advisory tier doesn't yet cover every SHOULD and MAY in the spec. It grows over time, so a gap means a check nobody has written, not a document that passed.
 
@@ -135,6 +135,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 | [`DSDS-23`](#dsds-23) | Retired: `dsds-format` applies this order. |
 | [`DSDS-24`](#dsds-24) | A generic `entry` or `section` has a field no DSDS schema declares. |
 | [`DSDS-25`](#dsds-25) | A pointer must sit where its kind belongs. |
+| [`DSDS-26`](#dsds-26) | A `lint:` href is somewhere it names nothing a consumer can use. |
 
 {/* /dsds:rule-catalog */}
 
@@ -178,11 +179,11 @@ A component can't have two `source` entries for the same `platform`. A tool read
 
 *Checked by `dsds-validate`.*
 
-When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes a component's `source` and `imports` entries, and a status.
+When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes a component's `source` and `imports` entries, a status, and a guideline's `checks`.
 
 **How to fix:** Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
-**Example that breaks it:** [`DSDS-02-platform-vocabulary-status-list.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-status-list.yaml), [`DSDS-02-platform-vocabulary.yaml`](/examples/invalid/DSDS-02-platform-vocabulary.yaml)
+**Example that breaks it:** [`DSDS-02-platform-vocabulary-check.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-check.yaml), [`DSDS-02-platform-vocabulary-status-list.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-status-list.yaml), [`DSDS-02-platform-vocabulary.yaml`](/examples/invalid/DSDS-02-platform-vocabulary.yaml)
 
 ### DSDS-03
 
@@ -456,6 +457,18 @@ Reported that an entry's `combos` didn't keep each `subject` together, in `level
 
 **Example that breaks it:** [`DSDS-25-file-ref-not-a-document.yaml`](/examples/invalid/DSDS-25-file-ref-not-a-document.yaml), [`DSDS-25-ref-placement.yaml`](/examples/invalid/DSDS-25-ref-placement.yaml)
 
+### DSDS-26
+
+**A `lint:` href is somewhere it names nothing a consumer can use.**
+
+*A suggestion from `dsds-lint`. It never fails a build.*
+
+A `lint:` href names a lint rule by its id (specification §6.6). It means something only in a guideline's `checks`, on a `programmatic` check, where a consumer can match it against lint output. Anywhere else, such as a `source`, `evidence` or `refs`, or on a check of another kind, no consumer can do anything with it, and it's most likely a mistake.
+
+**How to fix:** Move it into the guideline's `checks` as a `programmatic` check, with `role: lint-rule`. If it's meant to link to the rule's docs, use the docs page's URL instead.
+
+**Note:** Advisory, not an error: the scheme is only given a meaning in `checks`, and a `lint:` href elsewhere is still a valid URI.
+
 {/* /dsds:rule-details */}
 
 ## Conformance suite
@@ -522,7 +535,7 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 
 {/* dsds:normative-index */}
 
-*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 20 statements: 14 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
+*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 24 statements: 15 MUST, 5 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
 
 ### common
 
@@ -541,6 +554,9 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 
 #### common/ref
 
+- **MUST NOT** — An `href` with a scheme isn't a path, and a conforming consumer MUST NOT resolve it from the document's folder or a `sourceRoot`. <small>`common/ref§href.1`</small>
+- **MUST NOT** — A `lint:` href names a lint rule by its id, and the id MUST NOT be empty. <small>`common/ref§href.2`</small>
+- **MUST NOT** — A conforming consumer MUST NOT fetch a `lint:` href, MUST compare its percent-decoded id exactly, case included, and MUST NOT output it as a link's `href` in HTML. <small>`common/ref§href.3`</small>
 - **MUST NOT** — A conforming consumer works out the reverse direction itself, and MUST NOT require it to be written on the target as well. <small>`common/ref§rel.1`</small>
 - **MUST** — Where an object has a field named for a kind of pointer, that kind MUST go in the field, not in `refs` (DSDS-25). <small>`common/ref§rel.2`</small>
 
@@ -576,6 +592,7 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 
 - **SHOULD** — When an item carries a `level` and a ref but no `statement`, a conforming consumer SHOULD show the level and the link rather than rendering it as empty content. <small>`sections/guidelines§(root).1`</small>
 - **SHOULD** — An author who expects a person to read the guideline without following the link SHOULD add a `statement` instead. <small>`sections/guidelines§(root).2`</small>
+- **MUST** — When the document declares a `metadata.platforms` list, this MUST be one of its entries. <small>`sections/guidelines§check.platform.1`</small>
 - **MUST** — `id` is optional, but a conforming consumer MUST derive one from this item's own text. <small>`sections/guidelines§guidelineItem.id.1`</small>
 - **MUST** — It MUST reflect `level`. <small>`sections/guidelines§guidelineItem.example.1`</small>
 - **MUST** — A `must-not` item's example MUST show what not to do. <small>`sections/guidelines§guidelineItem.example.2`</small>

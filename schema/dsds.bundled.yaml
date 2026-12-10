@@ -270,8 +270,11 @@ $defs:
       href:
         type: string
         format: uri-reference
-        description: What this points at, outside the project. A file, a URL or a package.
-        $comment: A URI. It can be a relative path (`./tests/button.a11y.test.ts`) or a package name with a scheme (`npm:@org/ds-react`).
+        pattern: ^(?![Ll][Ii][Nn][Tt]:$)
+        description: What this points at, outside the project. A file, a URL or a package. An `href` with a scheme isn't a path, and a conforming consumer MUST NOT resolve it from the document's folder or a `sourceRoot`. A `lint:` href names a lint rule by its id, and the id MUST NOT be empty. A conforming consumer MUST NOT fetch a `lint:` href, MUST compare its percent-decoded id exactly, case included, and MUST NOT output it as a link's `href` in HTML.
+        $comment: |-
+          A URI. It can be a relative path (`./tests/button.a11y.test.ts`), a URL, or a package name with a scheme (`npm:@org/ds-react`). Schemes other than `lint:` mean what they mean outside DSDS. Later versions may define more, so don't make up a scheme of your own.
+          `lint:<rule-id>` names a lint rule by its id, exactly as the linter uses it in config and output (`lint:acme/icon-button-needs-label`, `lint:HardcodedText`). The id is opaque: DSDS doesn't split it into plugin and rule, and doesn't say which linter runs it, so one `lint:` href covers every linter that reports the same id. It names something only in a guideline's `checks`, on a `programmatic` check; DSDS-26 reports it anywhere else. The pattern rejects only `lint:` with nothing after it. Specification section 6.6 has the full rules.
         example: ./tests/button.a11y.test.ts
       role:
         type: string
@@ -1285,6 +1288,7 @@ $defs:
           href:
             $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/href
             description: A file or URL for this check. For `programmatic` and `discriminative`, what runs it (a test, a lint rule, a classifier config), and required. For `generative`, an eval config. For `manual`, a page that explains how to review it.
+            $comment: A lint rule that runs from a plugin the design system publishes is named by its rule id, with the `lint:` scheme (`lint:acme/icon-button-needs-label`), not by the path to its source. The id is what a consumer's lint config and lint output use. See common/ref.schema.yaml's `href`, and specification section 6.6.
             example: ./tests/button.a11y.test.ts
           to:
             $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/to
@@ -1295,6 +1299,11 @@ $defs:
             $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/role
             description: What kind of check the `href` points at, such as `test`, `lint-rule`, `classifier` or `agent-test`.
             example: test
+          platform:
+            $ref: https://designsystemdocspec.org/v0.25.0/common/id.schema.yaml
+            description: The platform this check is for. Leave it out when the check applies on every platform. When the document declares a `metadata.platforms` list, this MUST be one of its entries.
+            $comment: The same field a component's `source` and `imports` items have. Unlike `source`, a platform can have several checks for one rule, such as a lint rule and a test.
+            example: react
           note:
             $ref: https://designsystemdocspec.org/v0.25.0/common/ref.schema.yaml#/$defs/note
             description: Anything else worth saying about this check. On a `manual` check, say which cases it covers, such as the ones an automated check flagged.

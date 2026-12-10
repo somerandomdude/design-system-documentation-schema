@@ -1,0 +1,35 @@
+# expect: DSDS-02
+# rejectedBy: semantic
+#
+# A guideline's check can name the platform it's for. Once the system lists
+# `metadata.platforms`, that platform has to be on the list too, like a
+# `source` or `imports` entry's. This one is in a shared entry, which the
+# rule reads as well as `entries`.
+schemaVersion: "0.25.0"
+name: Bad Platform Vocabulary (check)
+entries:
+  - kind: system
+    id: acme-design-system
+    name: Acme Design System
+    description: The design system as a whole.
+    metadata:
+      platforms: [react]
+shared:
+  - id: shared-a11y
+    name: Shared Accessibility Rules
+    description: Accessibility rules stated once.
+    sections:
+      - kind: guidelines
+        for: all
+        items:
+          - level: must
+            statement: Give an icon-only button an accessible name.
+            checks:
+              - kind: programmatic
+                href: lint:acme/icon-button-needs-label
+                role: lint-rule
+                platform: react
+              - kind: programmatic
+                href: lint:IconButtonLabel
+                role: lint-rule
+                platform: compose
