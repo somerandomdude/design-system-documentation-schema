@@ -21,6 +21,7 @@ const {
   loadYaml,
   defaultTargets,
   isBaseDoc,
+  listOf,
   declaredEnum,
   enumRanker,
 } = require("../lib");
@@ -139,8 +140,10 @@ function describeAudience(section) {
 // single entity; entriesIn() flattens both cases but drops the position, which the messages need.
 function entitiesWithPointers(doc) {
   const out = [];
-  (doc.entries || []).forEach((e, i) => out.push([e, `/entries/${i}`]));
-  (doc.shared || []).forEach((e, i) => out.push([e, `/shared/${i}`]));
+  // An item that isn't a mapping is the validator's to report; there's nothing here to lint.
+  const isEntity = (e) => e && typeof e === "object" && !Array.isArray(e);
+  listOf(doc.entries).forEach((e, i) => isEntity(e) && out.push([e, `/entries/${i}`]));
+  listOf(doc.shared).forEach((e, i) => isEntity(e) && out.push([e, `/shared/${i}`]));
   if (doc.id && !Array.isArray(doc.entries)) out.push([doc, ""]);
   return out;
 }
@@ -451,9 +454,9 @@ Rules: ${SITE_URL}/conformance#rule-details
 function entitiesForLint(doc) {
   if (!isBaseDoc(doc)) return [[doc, ""]];
   return [
-    ...(doc.entries || []).map((entity, i) => [entity, `/entries/${i}`]),
-    ...(doc.shared || []).map((entity, i) => [entity, `/shared/${i}`]),
-  ];
+    ...listOf(doc.entries).map((entity, i) => [entity, `/entries/${i}`]),
+    ...listOf(doc.shared).map((entity, i) => [entity, `/shared/${i}`]),
+  ].filter(([entity]) => entity && typeof entity === "object" && !Array.isArray(entity));
 }
 
 function main() {

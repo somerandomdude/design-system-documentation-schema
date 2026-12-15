@@ -4,6 +4,23 @@ All notable changes to the DSDS specification are documented in this file.
 
 ---
 
+## [0.25.1] — 2026-12-15
+
+A patch release. No schema changed, and every document that validated on 0.25.0 still does. Documents with a badly shaped `entries` or `shared` field now get an error instead of a crash.
+
+### Fixes
+
+- **The validator no longer crashes on a badly shaped `entries` or `shared`.** A document that wrote `entries:` as a single mapping, with no `-` before the entry, stopped the validator with a `TypeError` instead of reporting the mistake. It now reports `/entries must be array`, and the same for `shared`. This also happened when another document reached the file through a `rel: file` ref. ([#67](https://github.com/somerandomdude/design-system-documentation-schema/issues/67))
+- **An item in `entries` or `shared` that isn't a mapping is reported too.** A bare string or an empty item, like `entries: [null, "text"]`, crashed the validator and then the linter. Each is now reported at its own position, such as `/entries/1 must be an entry written as a mapping`, and the validator skips its other checks for that document.
+- **The linter skips what isn't an entry.** `dsds-lint` leaves the validator to report a badly shaped document and no longer crashes on one.
+
+### Tooling
+
+- **`listOf` in `scripts/lib.js`** returns a field as a list, or an empty list when it isn't one. The validator, linter and resolver use it where they walk `entries` and `shared`. `dsds-mcp` vendors `lib.js`, so it needs re-vendoring to get the fix.
+- **Two new fixtures:** `schema-entries-not-a-list.yaml` and `schema-entry-not-a-mapping.yaml` in `examples/invalid/`, which the conformance suite now lists (51 fixtures).
+
+---
+
 ## [0.25.0] — 2026-12-03
 
 **A breaking release.** Every document that uses `checkedBy` or a component's `sourceFiles` fails validation until it's migrated, and so does a document with a bare-string check or a `metadata.group` that isn't a lowercase dotted path. Run `scripts/tools/migrate-to-0.25.js` on your 0.24 documents. It handles 0.23's `checkedBy: automated` too.

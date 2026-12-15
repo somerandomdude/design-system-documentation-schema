@@ -87,7 +87,7 @@ tags: [accessibility, naming]
 
 ## check {#sections-guidelines-check}
 
-How a guideline is checked, and by what: a test, a model or a person. It tells readers how much to trust the rule, and tells tools what to run.
+How a guideline is checked, and by what: a test, a model or a person. It tells readers how to check if an implementation adheres to a guideline.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
