@@ -1,6 +1,6 @@
-# Specification — DSDS 0.25.1
+# Specification — DSDS 0.25.2
 
-This page defines DSDS 0.25.1. The [schema](schema.html) gives the exact shape of every field. This page says what those shapes mean together, and what a document, a validator and a consumer have to do. If the two ever seem to disagree, the schema is right and this page has a bug.
+This page defines DSDS 0.25.2. The [schema](schema.html) gives the exact shape of every field. This page says what those shapes mean together, and what a document, a validator and a consumer have to do. If the two ever seem to disagree, the schema is right and this page has a bug.
 
 ## 1. Conventions
 
@@ -202,7 +202,7 @@ For what each kind means, which end it's written on, and what a consumer does wi
 
 ### 6.3 Placement
 
-A `same-as` pointer MUST sit on a section item, and MUST point at an item of the same section kind (DSDS-25). A successor named in `replacedBy` MUST sit in the status of a deprecated entry, trait or trait value (schema: metadata/entry-metadata, entries/component).
+A `same-as` pointer MUST sit on a section item or on a value of an enum trait, and MUST point at an item of the same section kind or, from a trait value, at another trait value (DSDS-25). A successor named in `replacedBy` MUST sit in the status of a deprecated entry, trait or trait value (schema: metadata/entry-metadata, entries/component).
 
 ### 6.4 Direction and chains
 

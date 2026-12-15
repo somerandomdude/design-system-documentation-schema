@@ -88,8 +88,8 @@ The shared properties of a boolean trait or one enum value - what it is, and wha
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `id` | [apiId](schema.md#common-id-apiid) | ✓ | The machine-readable id. Mirrors the real prop, attribute or value name, so it accepts camelCase, PascalCase, snake_case and kebab-case. |
-| `description` | [Markdown](schema.md#common-markdown) | ✓ | What this is, why it exists, how it looks or behaves, and any constraints. |
 | `name` | string |  | The human-readable name. Uses `id` when left out. |
+| `description` | [Markdown](schema.md#common-markdown) |  | What this is, why it exists, how it looks or behaves, and any constraints. |
 | `examples` | [list](schema.md#common-example-list) |  | Examples showing this in context. |
 | `since` | [Since](schema.md#common-since) |  | The version this was introduced. |
 | `status` | [status](schema.md#metadata-entry-metadata-status) |  | This trait's or value's own lifecycle status, when it differs from the component's. |

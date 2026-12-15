@@ -34,7 +34,16 @@ const CONTENT_FIELDS = {
   definitions: ["term", "definition", "usage"],
   steps: ["title", "description"],
   examples: ["title", "description"],
+  // One value of an enum trait. Its `id`, `status` and `since` stay its own: a value that reuses
+  // another's wording isn't deprecated, or introduced, when the other one is.
+  value: ["name", "description", "examples"],
 };
+
+// The content fields for an item (by its section kind) or a trait value.
+const contentFieldsOf = (candidate) => CONTENT_FIELDS[candidate.type === "value" ? "value" : candidate.sectionKind] || [];
+
+// How a candidate reads in a message about reuse: "a guidelines item", "a trait value".
+const kindOf = (candidate) => (candidate.type === "value" ? "a trait value" : candidate.sectionKind ? `a ${candidate.sectionKind} item` : `a ${candidate.type}`);
 
 // Relations a consumer follows from one thing to the next, and so must not loop (§9).
 const CHAINED_RELS = ["uses", "extends", "same-as", "replaced-by"];
@@ -131,7 +140,7 @@ function resolveProject(documents) {
   function effective(entityId, address, candidate, seen = []) {
     const location = `${entityId}${candidate.pointer}`;
     const key = `${entityId}#${address}`;
-    const fields = CONTENT_FIELDS[candidate.sectionKind] || [];
+    const fields = contentFieldsOf(candidate);
     const own = Object.fromEntries(fields.filter((f) => candidate.target[f] !== undefined).map((f) => [f, candidate.target[f]]));
     const link = sameAsOf(candidate.target);
     if (!link) return { content: own };
@@ -141,8 +150,8 @@ function resolveProject(documents) {
     }
     const r = lookup(link.to);
     if (r.error || !r.candidate) return { content: own, reuses: link.to, broken: r.error ? describe(r, link.to) : `"${link.to}" doesn't name an item` };
-    if (r.candidate.type !== "item" || r.candidate.sectionKind !== candidate.sectionKind) {
-      return { content: own, reuses: link.to, kindMismatch: `a ${candidate.sectionKind} item reuses ${r.candidate.sectionKind ? `a ${r.candidate.sectionKind} item` : `a ${r.candidate.type}`}` };
+    if (r.candidate.type !== candidate.type || r.candidate.sectionKind !== candidate.sectionKind) {
+      return { content: own, reuses: link.to, kindMismatch: `${kindOf(candidate)} reuses ${kindOf(r.candidate)}` };
     }
     const next = effective(r.entityId, r.address, r.candidate, [...seen, { location, key }]);
     if (next.cycle || next.broken || next.kindMismatch) return { ...next, content: { ...next.content, ...own }, reuses: link.to };
@@ -238,7 +247,7 @@ function resolveProject(documents) {
     for (const [address, candidates] of book) {
       for (const c of candidates) {
         const item = { address, type: c.type, source: c.source, pointer: c.pointer };
-        if (c.type === "item") {
+        if (c.type === "item" || c.type === "value") {
           const e = effective(id, address, c);
           if (e.cycle) loop("same-as", e.cycle);
           if (e.kindMismatch) problem("same-as-kind", `${id}#${address}`, `same-as target is a different kind of item: ${e.kindMismatch}`);
@@ -246,7 +255,8 @@ function resolveProject(documents) {
             item.reuses = e.reuses;
             if (e.origin) item.origin = e.origin;
           }
-          item.content = e.content;
+          // A plain value has nothing to resolve, so only a value that reuses another gets `content`.
+          if (c.type === "item" || e.reuses) item.content = e.content;
         }
         if (c.type === "trait" || c.type === "value") {
           const succession = successionFor(`${id}#${address}`, c.target);

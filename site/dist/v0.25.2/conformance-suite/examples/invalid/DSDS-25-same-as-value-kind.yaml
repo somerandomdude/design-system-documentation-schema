@@ -1,0 +1,33 @@
+# expect: DSDS-25
+# rejectedBy: semantic
+# A trait value can reuse another trait value through `same-as`, and only
+# that. Here a value reuses a guideline, and a guideline reuses a value.
+# Processing model §4.
+kind: component
+id: button
+name: Button
+description: Triggers an action.
+sections:
+  - kind: guidelines
+    for: all
+    items:
+      - id: label-it
+        level: must
+        statement: Label every button.
+      - id: reuse-a-value
+        refs:
+          - to: button#variant.primary
+            rel: same-as
+traits:
+  - traitType: variant
+    kind: enum
+    id: variant
+    description: Fill and colour.
+    values:
+      - id: primary
+        description: Filled.
+      - id: ghost
+        description: Borderless.
+        refs:
+          - to: button#label-it
+            rel: same-as

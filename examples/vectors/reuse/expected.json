@@ -54,6 +54,12 @@
           "from": "dialog#wrong-level",
           "pointer": "dialog/sections/0/items/3/refs/0",
           "at": "source"
+        },
+        {
+          "rel": "same-as",
+          "from": "tag#variant.bad-value",
+          "pointer": "tag/traits/0/values/2/refs/0",
+          "at": "source"
         }
       ]
     },
@@ -152,6 +158,67 @@
           "at": "stated"
         }
       ]
+    },
+    {
+      "id": "tag",
+      "kind": "component",
+      "items": [
+        {
+          "address": "variant",
+          "type": "trait",
+          "source": "trait",
+          "pointer": "/traits/0"
+        },
+        {
+          "address": "variant.primary",
+          "type": "value",
+          "source": "trait",
+          "pointer": "/traits/0/values/0"
+        },
+        {
+          "address": "variant.main",
+          "type": "value",
+          "source": "trait",
+          "pointer": "/traits/0/values/1",
+          "reuses": "tag#variant.primary",
+          "origin": "tag#variant.primary",
+          "content": {
+            "name": "Primary",
+            "description": "The main style."
+          },
+          "succession": {
+            "replacedBy": [
+              "tag#variant.primary"
+            ],
+            "successors": [
+              "tag#variant.primary"
+            ],
+            "choose": false
+          }
+        },
+        {
+          "address": "variant.bad-value",
+          "type": "value",
+          "source": "trait",
+          "pointer": "/traits/0/values/2",
+          "reuses": "pattern#source",
+          "content": {}
+        }
+      ],
+      "incoming": [
+        {
+          "rel": "same-as",
+          "from": "tag#variant.main",
+          "pointer": "tag/traits/0/values/1/refs/0",
+          "at": "variant.primary"
+        },
+        {
+          "rel": "replaced-by",
+          "from": "tag#variant.main",
+          "pointer": "tag/traits/0/values/1/status/replacedBy/0",
+          "at": "variant.primary"
+        }
+      ]
     }
   ],
   "problems": [
@@ -164,6 +231,11 @@
       "code": "level-mismatch",
       "at": "dialog#wrong-level",
       "message": "declares level \"should\" but reuses \"pattern#source\", which declares \"must\""
+    },
+    {
+      "code": "same-as-kind",
+      "at": "tag#variant.bad-value",
+      "message": "same-as target is a different kind of item: a trait value reuses a guidelines item"
     }
   ]
 }

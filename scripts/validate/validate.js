@@ -1113,18 +1113,19 @@ function validateRefPlacement(doc, report, opts = {}) {
       const owner = book ? ownerOf(book, refPointer) : null;
 
       if (rel === "same-as") {
-        if (!owner || owner.candidate.type !== "item") {
-          report.error(`"${entity.id}" has a same-as ref outside a section item - same-as reuses one item's content in another`, { rule, pointer });
+        if (!owner || (owner.candidate.type !== "item" && owner.candidate.type !== "value")) {
+          report.error(`"${entity.id}" has a same-as ref outside a section item or a trait value - same-as reuses one item's or value's content in another`, { rule, pointer });
           continue;
         }
+        const ownerKind = owner.candidate.type === "value" ? "trait value" : `${owner.candidate.sectionKind} item`;
         const hash = to.indexOf("#");
         const targetBook = hash === -1 ? null : bookOf(to.slice(0, hash));
         const { candidate } = targetBook ? resolveAddress(targetBook, to.slice(hash + 1)) : {};
         if (hash === -1 && bookOf(to)) {
           report.error(`"${entity.id}" same-as "${to}" names a whole entry - same-as reuses one item, so add #itemId`, { rule, pointer: `${pointer}/to` });
-        } else if (candidate && (candidate.type !== "item" || candidate.sectionKind !== owner.candidate.sectionKind)) {
-          const what = candidate.type === "item" ? `a ${candidate.sectionKind} item` : `a ${candidate.type}`;
-          report.error(`"${entity.id}" ${owner.candidate.sectionKind} item reuses "${to}", which is ${what} - same-as reuses an item of the same kind`, { rule, pointer: `${pointer}/to` });
+        } else if (candidate && (candidate.type !== owner.candidate.type || candidate.sectionKind !== owner.candidate.sectionKind)) {
+          const what = candidate.type === "item" ? `a ${candidate.sectionKind} item` : candidate.type === "value" ? "a trait value" : `a ${candidate.type}`;
+          report.error(`"${entity.id}" ${ownerKind} reuses "${to}", which is ${what} - same-as reuses an item or value of the same kind`, { rule, pointer: `${pointer}/to` });
         }
         continue;
       }

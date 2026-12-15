@@ -1,4 +1,4 @@
-# Processing model — DSDS 0.25.1
+# Processing model — DSDS 0.25.2
 
 The schema says what a document can contain. This page says what a tool works out when it reads one. For example: which item a `#` address points to, where a reused rule gets its text, and what replaces something deprecated. 
 
@@ -72,7 +72,7 @@ A consumer looks up refs across a whole project.
 
 ## 4. Reused content
 
-An item with a `same-as` ref reuses the content of the item it points at.
+An item with a `same-as` ref reuses the content of the item it points at. So does a trait value, which reuses another trait value: it takes the target's `name`, `description` and `examples`, and keeps its own `id`, `status` and `since`. A value reuses a value, never an item.
 
 - A consumer MUST show a reusing item with its **effective content**: each content field the item states itself, plus every other content field from the item it reuses (vector: reuse). The content fields are:
   - for a guideline: `level`, `statement` and `checks`;
@@ -96,7 +96,7 @@ Every `rel`, where it's written, and what a consumer does with it:
 | `rel` | Where it's written | What it means | Read backwards | What a consumer does |
 |---|---|---|---|---|
 | `uses` | `uses`, on an entry or a section item | This is built from the target, needs it, or follows it. A dialog uses its button. A button uses a color token, and the pattern it follows. On an anatomy item, the target is a part of this entry (see Parts, below). | used by | Follows `uses` backwards to answer "what is affected if this changes?" Follows it as a chain (§9). |
-| `same-as` | `refs`, on an item | This item reuses another item's content instead of repeating it. | reused by | Shows the reusing item with its effective content (§4). |
+| `same-as` | `refs`, on an item or a trait value | This item or value reuses another one's content instead of repeating it. | reused by | Shows the reusing item with its effective content (§4). |
 | `replaced-by` | `replacedBy`, in the deprecated `status` of an entry, trait or trait value | The target replaces this. | replaces | Follows it to the successor (§7). |
 | `file` | `refs` | Another DSDS document in the same project. A code or token file is `source` instead. | — | Reads the target as part of the project (§3). |
 | `source` | `refs`; a token's or theme's `source`; a component's `source` (each item's `href`) | Where this is built: a repository, a source file, a DTCG token file or a package. | — | MAY fetch it. Reads a relative component `source` path from the system's `sourceRoot` (§3). |
@@ -172,7 +172,7 @@ What `scripts/resolve/resolve.js` reports, and the rule that catches each one in
 | `unresolved-item` | A ref points at an address the entry doesn't have. | `DSDS-05` |
 | `ambiguous-address` | An address points at two things, and neither one wins (§2.3). | `DSDS-05` |
 | `level-mismatch` | A reusing item states a different `level` from the item it reuses. | `DSDS-10` |
-| `same-as-kind` | A `same-as` ref points at a different kind of item. | `DSDS-25` |
+| `same-as-kind` | A `same-as` ref points at a different kind of item, or at a trait value from an item. | `DSDS-25` |
 | `replaced-by-misplaced` | A `replaced-by` pointer is on something that can't be deprecated. | the schema, `DSDS-25` |
 | `replaced-by-not-deprecated` | A `replaced-by` pointer is on something that isn't deprecated. | the schema |
 | `cycle` | A chain leads back to where it started. | `DSDS-06` |
@@ -185,7 +185,7 @@ What `scripts/resolve/resolve.js` reports, and the rule that catches each one in
 
 Each folder in [`examples/vectors/`](/examples/vectors/) holds one or more documents and an `expected.json`: what a conforming consumer should work out from them. They cover addresses (§2), inline links (§2.4), a project split across files (§3), reused content (§4), reverse relationships (§5), successors (§7) and loops (§9).
 
-They're published with the conformance suite at [`/v0.25.1/conformance-suite/manifest.json`](/v0.25.1/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
+They're published with the conformance suite at [`/v0.25.2/conformance-suite/manifest.json`](/v0.25.2/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
 
 The result has `inlineLinks` only when the project has inline links. Each one says where it is (`from`, `pointer`, `offset`), its `form` and `target`, what it `resolves` to (missing when it doesn't resolve), and its `text`: the author's for `[text](dsds:…)`, the §2.4 text for `<dsds:…>`, and none for a reference definition, whose text is on the link that uses it.
 

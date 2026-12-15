@@ -234,7 +234,7 @@ A consumer follows these four kinds of pointer from one thing to the next, to fi
 
 **Note:** Until 0.22.0 this checked `composes` refs only, and DSDS-07 checked `depends-on`. 0.22.0 merged both into `uses`, and added the other three chains the processing model follows (§9).
 
-**Example that breaks it:** [`DSDS-06-same-as-cycle.yaml`](/examples/invalid/DSDS-06-same-as-cycle.yaml), [`DSDS-06-uses-cycle.yaml`](/examples/invalid/DSDS-06-uses-cycle.yaml)
+**Example that breaks it:** [`DSDS-06-same-as-cycle.yaml`](/examples/invalid/DSDS-06-same-as-cycle.yaml), [`DSDS-06-same-as-value-cycle.yaml`](/examples/invalid/DSDS-06-same-as-value-cycle.yaml), [`DSDS-06-uses-cycle.yaml`](/examples/invalid/DSDS-06-uses-cycle.yaml)
 
 ### DSDS-07
 
@@ -448,13 +448,13 @@ Reported that an entry's `combos` didn't keep each `subject` together, in `level
 
 *Checked by `dsds-validate`.*
 
-`same-as` reuses another item's content, so it goes on a section item and has to point at an item of the same section kind: a guideline reuses a guideline, a definition a definition, a step a step. `replaced-by` names what replaces something deprecated, so it goes on a deprecated entry, trait or trait value. A kind of pointer that has its own field goes in that field, not in `refs`: `extends` and `alternatives` on an entry, `specs` on a component, and `alternatives`, `evidence`, `checks` and `refines` on a guideline item. And a `rel: file` ref points at another DSDS document, which a consumer reads as part of the project. So one that points at a code or token file is reported as a warning, judged by its file extension or, for a `.json` file on disk, by its content. Processing model §3, §4, §5 and §7.
+`same-as` reuses another item's content, so it goes on a section item and has to point at an item of the same section kind: a guideline reuses a guideline, a definition a definition, a step a step. It can also go on a trait value, which reuses another trait value. `replaced-by` names what replaces something deprecated, so it goes on a deprecated entry, trait or trait value. A kind of pointer that has its own field goes in that field, not in `refs`: `extends` and `alternatives` on an entry, `specs` on a component, and `alternatives`, `evidence`, `checks` and `refines` on a guideline item. And a `rel: file` ref points at another DSDS document, which a consumer reads as part of the project. So one that points at a code or token file is reported as a warning, judged by its file extension or, for a `.json` file on disk, by its content. Processing model §3, §4, §5 and §7.
 
-**How to fix:** Point `same-as` at an item of the same section kind. Move `replaced-by` onto the deprecated entry, trait or trait value, or deprecate the thing it sits on. Move a pointer with its own field into that field, without its `rel`. Make a `rel: file` that points at a code or token file `rel: source`.
+**How to fix:** Point `same-as` at an item of the same section kind, or, on a trait value, at another trait value. Move `replaced-by` onto the deprecated entry, trait or trait value, or deprecate the thing it sits on. Move a pointer with its own field into that field, without its `rel`. Make a `rel: file` that points at a code or token file `rel: source`.
 
 **Note:** Added in 0.22.0, with the processing model. The `same-as` and `replaced-by` checks only run once the target is found, so they never repeat what DSDS-05 or DSDS-08 already report.
 
-**Example that breaks it:** [`DSDS-25-file-ref-not-a-document.yaml`](/examples/invalid/DSDS-25-file-ref-not-a-document.yaml), [`DSDS-25-ref-placement.yaml`](/examples/invalid/DSDS-25-ref-placement.yaml)
+**Example that breaks it:** [`DSDS-25-file-ref-not-a-document.yaml`](/examples/invalid/DSDS-25-file-ref-not-a-document.yaml), [`DSDS-25-ref-placement.yaml`](/examples/invalid/DSDS-25-ref-placement.yaml), [`DSDS-25-same-as-value-kind.yaml`](/examples/invalid/DSDS-25-same-as-value-kind.yaml)
 
 {/* /dsds:rule-details */}
 

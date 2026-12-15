@@ -3,8 +3,10 @@
 #   chain, and `origin` names the item that states it;
 # - `with-own-check` keeps its own `checks` and takes the rest;
 # - `wrong-level` declares a level its target doesn't share: a problem;
-# - `wrong-kind` is a guidelines item reusing a definitions item: a problem.
-schemaVersion: "0.25.1"
+# - `wrong-kind` is a guidelines item reusing a definitions item: a problem;
+# - trait values reuse each other the same way: `main` takes `primary`'s name and description
+#   and keeps its own `status`, and `bad-value` reusing a guidelines item is a problem.
+schemaVersion: "0.25.2"
 name: Reuse
 entries:
   - kind: entry
@@ -59,4 +61,30 @@ entries:
           - id: wrong-kind
             refs:
               - to: pattern#confirm
+                rel: same-as
+  - kind: component
+    id: tag
+    name: Tag
+    description: A short label.
+    traits:
+      - traitType: variant
+        kind: enum
+        id: variant
+        description: Fill and colour.
+        values:
+          - id: primary
+            name: Primary
+            description: The main style.
+          - id: main
+            status:
+              status: deprecated
+              deprecationNotice: Use `primary`.
+              replacedBy:
+                - to: tag#variant.primary
+            refs:
+              - to: tag#variant.primary
+                rel: same-as
+          - id: bad-value
+            refs:
+              - to: pattern#source
                 rel: same-as
