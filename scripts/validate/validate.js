@@ -10,7 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const Ajv = require("ajv/dist/2020");
 const addFormats = require("ajv-formats");
-const { rootDir, schemaDir, loadYaml, walkYamlFiles, defaultTargets, findRefs, entriesIn, escapePointer, declaredProps, itemAddresses, resolveAddress, ownerOf, entryFieldOrder, inlineLinksIn, TO_PATTERN, partToWhole } = require("../lib");
+const { rootDir, schemaDir, loadYaml, walkYamlFiles, defaultTargets, findRefs, entriesIn, listOf, escapePointer, declaredProps, itemAddresses, resolveAddress, ownerOf, entryFieldOrder, inlineLinksIn, TO_PATTERN, partToWhole } = require("../lib");
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
@@ -116,8 +116,8 @@ function schemaFix(ajvError) {
 function entitiesWithPointers(doc) {
   if (typeof doc.schemaVersion === "undefined") return [[doc, ""]];
   return [
-    ...(doc.entries || []).map((entity, i) => [entity, `/entries/${i}`]),
-    ...(doc.shared || []).map((entity, i) => [entity, `/shared/${i}`]),
+    ...listOf(doc.entries).map((entity, i) => [entity, `/entries/${i}`]),
+    ...listOf(doc.shared).map((entity, i) => [entity, `/shared/${i}`]),
   ];
 }
 
@@ -700,10 +700,32 @@ function validateBase(doc, report, opts = {}) {
     }
   }
 
-  for (const [i, entry] of (doc.entries || []).entries()) {
+  // Everything below reads entries, so it needs `entries` and `shared` to be lists of mappings.
+  // When they aren't, the schema has already reported a list (`/entries must be array`); an item
+  // that isn't a mapping had its schema error skipped above, so say it here. Then stop: the
+  // checks below would only crash or report noise about a document with no readable entries.
+  let unreadable = false;
+  for (const key of ["entries", "shared"]) {
+    if (doc[key] === undefined) continue;
+    if (!Array.isArray(doc[key])) {
+      unreadable = true;
+      continue;
+    }
+    doc[key].forEach((item, i) => {
+      if (item && typeof item === "object" && !Array.isArray(item)) return;
+      unreadable = true;
+      report.error(`base schema: /${key}/${i} must be an entry written as a mapping`, {
+        pointer: `/${key}/${i}`,
+        fix: "Write the entry as a mapping with a `kind`, `id`, `name` and `description`.",
+      });
+    });
+  }
+  if (unreadable) return;
+
+  for (const [i, entry] of listOf(doc.entries).entries()) {
     validateEntry(entry, report, { ...opts, pointer: `/entries/${i}` });
   }
-  for (const [i, entry] of (doc.shared || []).entries()) {
+  for (const [i, entry] of listOf(doc.shared).entries()) {
     validateShared(entry, report, { ...opts, pointer: `/shared/${i}` });
   }
 
@@ -720,13 +742,13 @@ function validateBase(doc, report, opts = {}) {
   }
 
   // When a `kind: system` entry declares metadata.platforms, every platform used anywhere must be one of them.
-  const declaredPlatforms = (doc.entries || [])
-    .filter((e) => e.kind === "system")
+  const declaredPlatforms = listOf(doc.entries)
+    .filter((e) => e && e.kind === "system")
     .flatMap((e) => (e.metadata && e.metadata.platforms) || []);
   if (declaredPlatforms.length) {
     const known = new Set(declaredPlatforms);
     const rule = RULES.PLATFORM_VOCABULARY;
-    for (const [ei, entry] of (doc.entries || []).entries()) {
+    for (const [ei, entry] of listOf(doc.entries).entries()) {
       for (const src of entry.kind === "component" ? sourceEntries(entry) : []) {
         if (src.platform && !known.has(src.platform)) {
           report.error(
@@ -1293,8 +1315,8 @@ function printText(target, result, strict) {
 
   console.log(`✓ ${rel}`);
   if (typeof doc.schemaVersion !== "undefined") {
-    const sharedCount = (doc.shared || []).length;
-    console.log(`  base document  schemaVersion: ${doc.schemaVersion}  ${(doc.entries || []).length} entry(ies)${sharedCount ? `, ${sharedCount} shared` : ""}, ${(doc.refs || []).length} ref(s)`);
+    const sharedCount = listOf(doc.shared).length;
+    console.log(`  base document  schemaVersion: ${doc.schemaVersion}  ${listOf(doc.entries).length} entry(ies)${sharedCount ? `, ${sharedCount} shared` : ""}, ${(doc.refs || []).length} ref(s)`);
   } else {
     console.log(`  ${doc.kind} "${doc.id}"  status: ${JSON.stringify(doc.metadata && doc.metadata.status)}`);
     console.log(`  ${(doc.sections || []).length} section(s), ${(doc.refs || []).length} ref(s)`);

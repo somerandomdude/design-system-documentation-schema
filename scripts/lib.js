@@ -165,7 +165,14 @@ function isBaseDoc(doc) {
 // so callers don't need to special-case either form. Includes `shared` alongside `entries`,
 // since both share one id/refs/sections addressing space.
 function entriesIn(doc) {
-  return isBaseDoc(doc) ? [...(doc.entries || []), ...(doc.shared || [])] : [doc];
+  return isBaseDoc(doc) ? [...listOf(doc.entries), ...listOf(doc.shared)] : [doc];
+}
+
+// A field that should be a list, as one. A document with `entries` written as a single mapping,
+// or a string, is wrong, but it's the schema's job to say so. Everything that walks a document
+// before or beside that check treats a field that isn't a list as empty, so it doesn't crash first.
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
 }
 
 // Finds every {to, rel} object anywhere inside a value, regardless of what field it's
@@ -511,6 +518,7 @@ module.exports = {
   defaultTargets,
   isBaseDoc,
   entriesIn,
+  listOf,
   findRefs,
   partsIn,
   partToWhole,
