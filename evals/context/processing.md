@@ -1,4 +1,4 @@
-# Processing model — DSDS 0.25.0
+# Processing model — DSDS 0.25.1
 
 The schema says what a document can contain. This page says what a tool works out when it reads one. For example: which item a `#` address points to, where a reused rule gets its text, and what replaces something deprecated. 
 
@@ -185,7 +185,7 @@ What `scripts/resolve/resolve.js` reports, and the rule that catches each one in
 
 Each folder in [`examples/vectors/`](/examples/vectors/) holds one or more documents and an `expected.json`: what a conforming consumer should work out from them. They cover addresses (§2), inline links (§2.4), a project split across files (§3), reused content (§4), reverse relationships (§5), successors (§7) and loops (§9).
 
-They're published with the conformance suite at [`/v0.25.0/conformance-suite/manifest.json`](/v0.25.0/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
+They're published with the conformance suite at [`/v0.25.1/conformance-suite/manifest.json`](/v0.25.1/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
 
 The result has `inlineLinks` only when the project has inline links. Each one says where it is (`from`, `pointer`, `offset`), its `form` and `target`, what it `resolves` to (missing when it doesn't resolve), and its `text`: the author's for `[text](dsds:…)`, the §2.4 text for `<dsds:…>`, and none for a reference definition, whose text is on the link that uses it.
 
