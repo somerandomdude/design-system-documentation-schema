@@ -657,7 +657,7 @@
                             "type": "array",
                             "minItems": 1,
                             "description": "The possible values, in order. The first value is implied as the default.",
-                            "$comment": "Each value is a `traitValue`. A value that reuses another value's wording points at it with `same-as` in its `refs`, and can leave out its own `description`.",
+                            "$comment": "Each value is a `traitValue`. A value can reuse another value's wording instead of repeating it; its `refs` says how.",
                             "example": [
                               {
                                 "id": "small",
@@ -684,7 +684,8 @@
                                           "contains": {
                                             "type": "object",
                                             "required": [
-                                              "rel"
+                                              "rel",
+                                              "to"
                                             ],
                                             "properties": {
                                               "rel": {
@@ -706,7 +707,8 @@
                               "properties": {
                                 "refs": {
                                   "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/list",
-                                  "description": "Pointers to resources for this specific value: a design tool entry, a source file, a verifying test, or another value it reuses (`rel: same-as`)."
+                                  "description": "Pointers from this value to related things: a design file, a source file, a test, or another value whose wording it reuses.",
+                                  "$comment": "To reuse another value's wording, add a ref with `rel: same-as` and a `to` naming that value, like `button#variant.primary`. The value takes the target's `name`, `description` and `examples`, and keeps its own `id`, `status` and `since`. Leave out `description` on a value that reuses another: one you write replaces the target's, and nothing checks that the two still match."
                                 }
                               },
                               "unevaluatedProperties": false
@@ -757,8 +759,8 @@
           "required": [
             "id"
           ],
-          "description": "The shared properties of a boolean trait or one enum value - what it is, and what it's for.",
-          "$comment": "The shared properties of boolean and enum traits. Contains all the details to describe a trait's value, what it is, and what it's for. Only `id` is required here. A trait requires its `description` where it's defined, and an enum value requires it unless it reuses another value with `same-as`.",
+          "description": "The fields a boolean trait, an enum trait and an enum value share: its id and name, what it is and why it exists, examples, and its own lifecycle.",
+          "$comment": "Only `id` is required here. A boolean trait and an enum trait each need a `description` too. An enum value needs one unless it reuses another value with `same-as`.",
           "properties": {
             "id": {
               "$ref": "https://designsystemdocspec.org/v0.25.2/common/id.schema.yaml#/$defs/apiId",
@@ -767,7 +769,8 @@
             },
             "name": {
               "type": "string",
-              "description": "The human-readable name. Uses `id` when left out.",
+              "description": "The human-readable name, as people see it in docs and design tools.",
+              "$comment": "Leave it out to show the `id` instead. A value that reuses another with `same-as` takes that value's `name`, so leave it out there too.",
               "example": "Loading"
             },
             "description": {
