@@ -99,7 +99,7 @@ One source - a plain path or URL, or an object with an `href` and an optional `p
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `href` | [href](schema.md#common-ref-href) | ✓ | What this points at, outside the project. A file, a URL or a package. |
-| `role` | [role](schema.md#common-ref-role) |  | What the target does here. |
+| `role` | [role](schema.md#common-ref-role) |  | Which source this is, when a platform has more than one, such as `split variant`. Required then, and unique per platform (DSDS-26). |
 | `note` | [note](schema.md#common-ref-note) |  | Anything else worth saying about this link. |
 | `platform` | [Platform](schema.md#common-platform) |  | The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs. |
 

@@ -111,7 +111,7 @@ A `guidelines` item's `checks` says how the rule is checked, one entry per check
 
 Not sections — facts about the component as a build artifact:
 
-- **`source`** — one entry per platform, pointing a tool at the real file to extract the API from (`Button.tsx`). Prefer this over hand-typing props in a `definitions` section.
+- **`source`** — one entry per platform (several with a `role` when a platform has several classes), pointing a tool at the real file to extract the API from (`Button.tsx`). Prefer this over hand-typing props in a `definitions` section.
 - **`specs`** — the already-generated contract document, one step later in the same pipeline (a Custom Elements Manifest, a DS Contracts document, your own format), with `rel: contract`. DSDS points at it and never parses it, so any standard format works.
 - **`imports`** — one entry per platform: install package + import statement.
 - **`traits`** — every variant and state the component has. Each one declares `traitType: variant` (a dimension the caller configures, like `size`) or `traitType: state` (a condition the component can be in, like `hover`). Separately, `kind` says whether its value is a `boolean` toggle or an `enum` with named `values` — either `traitType` can be either `kind`. A trait's `id` mirrors the real prop or attribute name, so `isDisabled` stays as written.
@@ -130,7 +130,7 @@ npx dsds-validate <files-or-globs>   # is this document allowed?
 npx dsds-lint <files-or-globs>       # is this documentation good? (advisory)
 ```
 
-See the `dsds-validate` skill for the full rule catalog (`DSDS-01`–`DSDS-25`) and how to interpret failures.
+See the `dsds-validate` skill for the full rule catalog (`DSDS-01`–`DSDS-26`) and how to interpret failures.
 
 ## Deep-Dive References
 

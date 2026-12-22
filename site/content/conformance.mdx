@@ -110,7 +110,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 
 | ID | Rule |
 |---|---|
-| [`DSDS-01`](#dsds-01) | At most one `source` entry per platform. |
+| [`DSDS-01`](#dsds-01) | Retired: a component can list several sources for one platform. |
 | [`DSDS-02`](#dsds-02) | Once a system lists its platforms in `metadata.platforms`, no other platform can be used. |
 | [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` check needs something that actually runs it. |
 | [`DSDS-04`](#dsds-04) | Entry and shared ids are unique within a document, and every id is unique within its entry. |
@@ -135,6 +135,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 | [`DSDS-23`](#dsds-23) | Retired: `dsds-format` applies this order. |
 | [`DSDS-24`](#dsds-24) | A generic `entry` or `section` has a field no DSDS schema declares. |
 | [`DSDS-25`](#dsds-25) | A pointer must sit where its kind belongs. |
+| [`DSDS-26`](#dsds-26) | When one platform has several sources or imports, each needs its own `role`. |
 
 {/* /dsds:rule-catalog */}
 
@@ -162,15 +163,13 @@ One section for each rule: what it checks, how to fix a finding and, for most va
 
 ### DSDS-01
 
-**At most one `source` entry per platform.**
+**Retired: a component can list several sources for one platform.**
 
-*Checked by `dsds-validate`.*
+*Retired in 0.25.2. No tool checks it.*
 
-A component can't have two `source` entries for the same `platform`. A tool reads each platform's API from exactly one source file, so it needs to know which one. Sources with no `platform` aren't a clash: a component can have several files that aren't tied to one.
+Checked that a component had at most one `source` entry per `platform`. That rule is removed, because one platform can be built from several classes, such as one per variant. Give each one a `role` so a reader can tell them apart. The id is kept so it's never reused for a different rule.
 
-**How to fix:** Merge the duplicate `source` entries, or give each one its own `platform`.
-
-**Example that breaks it:** [`DSDS-01-one-api-per-platform.yaml`](/examples/invalid/DSDS-01-one-api-per-platform.yaml)
+**How to fix:** Nothing to fix. A finding citing DSDS-01 came from a validator older than 0.25.2. Give each source its own `role`.
 
 ### DSDS-02
 
@@ -455,6 +454,18 @@ Reported that an entry's `combos` didn't keep each `subject` together, in `level
 **Note:** Added in 0.22.0, with the processing model. The `same-as` and `replaced-by` checks only run once the target is found, so they never repeat what DSDS-05 or DSDS-08 already report.
 
 **Example that breaks it:** [`DSDS-25-file-ref-not-a-document.yaml`](/examples/invalid/DSDS-25-file-ref-not-a-document.yaml), [`DSDS-25-ref-placement.yaml`](/examples/invalid/DSDS-25-ref-placement.yaml), [`DSDS-25-same-as-value-kind.yaml`](/examples/invalid/DSDS-25-same-as-value-kind.yaml)
+
+### DSDS-26
+
+**When one platform has several sources or imports, each needs its own `role`.**
+
+*Checked by `dsds-validate`.*
+
+A platform can be built from several classes, so a `source` or an `imports` entry can name the same `platform` more than once. A tool that reads them has to tell which file or import is which. So when a platform has more than one source or import, each of them needs a `role` (such as `split variant`), and no two of them for that platform can share a `role`. Sources and imports are counted separately, since a source is the code and an import is how to use it, so one platform can have one of each. An entry with no `platform` isn't counted.
+
+**How to fix:** Give each source or import for the platform a `role` that says what it is, and make sure no two share one.
+
+**Example that breaks it:** [`DSDS-26-import-role-missing.yaml`](/examples/invalid/DSDS-26-import-role-missing.yaml), [`DSDS-26-import-role-repeated.yaml`](/examples/invalid/DSDS-26-import-role-repeated.yaml), [`DSDS-26-source-role-missing.yaml`](/examples/invalid/DSDS-26-source-role-missing.yaml), [`DSDS-26-source-role-repeated.yaml`](/examples/invalid/DSDS-26-source-role-repeated.yaml)
 
 {/* /dsds:rule-details */}
 

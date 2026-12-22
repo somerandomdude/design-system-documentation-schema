@@ -187,7 +187,7 @@ Full detail and a worked example for each: [/interoperability](/interoperability
 Requirement language in DSDS schemas and docs follows RFC 2119: **MUST**,
 **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY**, normative only in
 upper case. See [/conformance](/conformance) for the full conformance rule
-catalog (`DSDS-01`–`DSDS-25`: the semantic rules the validator enforces,
+catalog (`DSDS-01`–`DSDS-26`: the semantic rules the validator enforces,
 and the advisory ones `dsds-lint` reports), the four conformance classes, and how
 a component's status works across platforms. [/specification](/specification) is the
 normative definition, in numbered sections, each requirement naming what

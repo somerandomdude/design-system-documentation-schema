@@ -308,8 +308,8 @@ sections:
 
 A component is an opinionated kind of entry. And with that, it comes with specific properties to document a component. Here are the special properties it contains:
 
-- **`source`**: Points to the component's source file. This pointer can be used for tools to extract the component's API. One entry per platform. 
-- **`imports`**: A code sample showing how to import the component. One entry per platform.
+- **`source`**: Points to the component's source file. This pointer can be used for tools to extract the component's API. One entry per platform, or more when a platform is built from several classes. 
+- **`imports`**: A code sample showing how to import the component. One entry per platform, or more when a platform is built from several classes.
 - **`traits`**: Describes every way the component can vary. A trait can be a `traitType`: `variant` (like `size: sm | md | lg`), or `state` (like `hover` or `loading`). 
 - **`combos`**: Helps describe acceptable and unacceptable pairing between traits, tokens, or entries (ex: "loading and disabled must not both be set").
 

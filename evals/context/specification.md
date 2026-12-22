@@ -114,7 +114,7 @@ Every date in `metadata` MUST be written as `YYYY-MM-DD` (schema: metadata/metad
 
 ### 4.3 Components
 
-A component's `source` points at its real source code: a single source, or a list. Each entry is a plain path, or an object with an `href`, and may name a `platform`. Two entries MUST NOT name the same platform (DSDS-01). Entries with no platform aren't a clash, so a component can have several files that aren't tied to one (schema: entries/component).
+A component's `source` points at its real source code: a single source, or a list. Each entry is a plain path, or an object with an `href`, and may name a `platform`. One platform can appear in more than one entry, such as when it's built from several classes. When a platform has more than one source or import, each one MUST have its own `role`, so a reader can tell them apart (DSDS-26). Entries with no platform are fine too, so a component can have several files that aren't tied to one (schema: entries/component).
 
 Each of a component's `traits` MUST say whether it's a `variant` or a `state` with `traitType`, and whether it's a `boolean` or an `enum` with `kind` (schema: entries/component). Each trait MUST also have an `id` and a `description` (schema: entries/component). An `enum` trait MUST list its `values`, each with an `id` and a `description` (schema: entries/component). A trait or a value MAY have its own `status`, with the same shape as an entry's.
 

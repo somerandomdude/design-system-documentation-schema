@@ -1,14 +1,16 @@
 - id: DSDS-01
   name: ONE_API_PER_PLATFORM
-  enforcement: semantic
-  title: At most one `source` entry per platform.
+  enforcement: none
+  retired: 0.25.2
+  title: "Retired: a component can list several sources for one platform."
   description: >-
-    A component can't have two `source` entries for the same
-    `platform`. A tool reads each platform's API from exactly one source
-    file, so it needs to know which one. Sources with no `platform` aren't
-    a clash: a component can have several files that aren't tied to one.
+    Checked that a component had at most one `source` entry per
+    `platform`. That rule is removed, because one platform can be built from
+    several classes, such as one per variant. Give each one a `role` so a
+    reader can tell them apart. The id is kept so it's never reused for a
+    different rule.
   fix: >-
-    Merge the duplicate `source` entries, or give each one its own `platform`.
+    Nothing to fix. A finding citing DSDS-01 came from a validator older than 0.25.2. Give each source its own `role`.
 
 - id: DSDS-02
   name: PLATFORM_VOCABULARY
@@ -432,3 +434,19 @@
     Added in 0.22.0, with the processing model. The `same-as` and
     `replaced-by` checks only run once the target is found, so they never
     repeat what DSDS-05 or DSDS-08 already report.
+
+- id: DSDS-26
+  name: SOURCE_ROLE
+  enforcement: semantic
+  title: When one platform has several sources or imports, each needs its own `role`.
+  description: >-
+    A platform can be built from several classes, so a `source` or an
+    `imports` entry can name the same `platform` more than once. A tool that
+    reads them has to tell which file or import is which. So when a platform
+    has more than one source or import, each of them needs a `role` (such as
+    `split variant`), and no two of them for that platform can share a `role`.
+    Sources and imports are counted separately, since a source is the code and
+    an import is how to use it, so one platform can have one of each. An entry
+    with no `platform` isn't counted.
+  fix: >-
+    Give each source or import for the platform a `role` that says what it is, and make sure no two share one.

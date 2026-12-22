@@ -612,6 +612,51 @@ function validateUndeclaredFields(entry, report, base) {
 
 // Checks that can't be expressed as a single item's own fields - they need to see across an
 // entry's sections (or its own top-level fields) at once.
+// DSDS-26: when one platform has more than one source, each needs its own `role`, so a reader can
+// tell which file is which. A source with no platform isn't counted.
+function validateSourceRoles(entry, report, base) {
+  const importItems = listOf(entry.imports).map((target, i) => ({
+    platform: target && typeof target === "object" ? target.platform : undefined,
+    target,
+    label: `imports[${i}]`,
+    pointer: `/imports/${i}`,
+  }));
+  // A source is the code and an import is how to use it, so one platform can have one of each.
+  // Each list is counted on its own.
+  checkRolesPerPlatform(sourceEntries(entry), "sources", entry, base, report);
+  checkRolesPerPlatform(importItems, "imports", entry, base, report);
+}
+
+function checkRolesPerPlatform(items, noun, entry, base, report) {
+  const byPlatform = new Map();
+  for (const src of items) {
+    if (!src.platform) continue;
+    byPlatform.set(src.platform, [...(byPlatform.get(src.platform) || []), src]);
+  }
+  for (const [platform, sources] of byPlatform) {
+    if (sources.length < 2) continue;
+    const seenRoles = new Map();
+    for (const src of sources) {
+      const role = src.target && typeof src.target === "object" ? src.target.role : undefined;
+      if (typeof role !== "string" || !role.trim()) {
+        report.error(`"${entry.id}" has ${sources.length} ${noun} for platform "${platform}", so ${src.label} needs a \`role\` that says which one it is`, {
+          rule: RULES.SOURCE_ROLE,
+          pointer: `${base}${src.pointer}`,
+          fix: "Give each source for this platform a `role`.",
+        });
+      } else if (seenRoles.has(role)) {
+        report.error(`"${entry.id}" gives two ${noun} for platform "${platform}" the role "${role}" - each needs its own`, {
+          rule: RULES.SOURCE_ROLE,
+          pointer: `${base}${src.pointer}/role`,
+          fix: "Give each source for this platform a different `role`.",
+        });
+      } else {
+        seenRoles.set(role, src);
+      }
+    }
+  }
+}
+
 // DSDS-04, within one entry: every id written by hand (an item's, an example's, a trait's, a value's)
 // must be unique in that entry, since they share one address space (processing model §2). Ids derived
 // from text and ids inherited through same-as are left out: two different rules can read the same.
@@ -631,6 +676,7 @@ function validateEntryIds(entry, report, base) {
 
 function validateSemanticRules(entry, report, base) {
   validateEntryIds(entry, report, base);
+  validateSourceRoles(entry, report, base);
   const sections = entry.sections || [];
 
   // An enum trait's `default` names one of its own values. The schema can't see the other values
@@ -678,24 +724,7 @@ function validateSemanticRules(entry, report, base) {
   }
 
 
-  // One API per platform (DSDS-01) applies to components. Any other kind's list is just labelled sources,
-  // so two unplatformed items there are not a clash.
-  const sourcesByPlatform = new Map(); // platform -> indexes into sourceEntries(entry)
-  const sources = entry.kind === "component" ? sourceEntries(entry) : [];
-  sources.forEach((src, i) => {
-    // A source with no platform is any file that isn't tied to one, so several of them are fine.
-    if (!src.platform) return;
-    sourcesByPlatform.set(src.platform, [...(sourcesByPlatform.get(src.platform) || []), i]);
-  });
-  for (const [platform, indexes] of sourcesByPlatform) {
-    if (indexes.length > 1) {
-      const second = sources[indexes[1]];
-      report.error(`entry "${entry.id}" declares ${indexes.length} source entries for platform "${platform}" - only one is allowed per platform`, {
-        rule: RULES.ONE_API_PER_PLATFORM,
-        pointer: `${base}${second.pointer}`,
-      });
-    }
-  }
+
 }
 
 // base.schema.yaml's entries/shared items dispatch per kind too, so a bad one shows up in Ajv's

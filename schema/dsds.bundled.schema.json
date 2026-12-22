@@ -569,7 +569,7 @@
             "imports": {
               "type": "array",
               "minItems": 1,
-              "description": "One entry per platform.",
+              "description": "One entry per platform, or more when a platform is built from several classes.",
               "$comment": "List the primary platform first.",
               "items": {
                 "type": "object",
@@ -592,6 +592,10 @@
                     "type": "string",
                     "description": "The package to install, exactly as named in the package manager.",
                     "example": "@acme/ui"
+                  },
+                  "role": {
+                    "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/role",
+                    "description": "Which import this is, when a platform has more than one, such as `split variant`. Required then, and unique per platform (DSDS-26)."
                   }
                 }
               }
@@ -988,7 +992,7 @@
       "$defs": {
         "source": {
           "description": "Where this entry exists: represented as a file, a repository, or a package (`npm:@acme/ui`), or a list of them. It lets a tool read the real code or token values directly from the source of truth.",
-          "$comment": "List one source, or one for each platform. If a component is built for more than one platform, add a `platform` to each source, using a name from the system's platform list. List each platform only once (DSDS-01, DSDS-02). A token or theme should reference its DTCG file. Paths start from this document's folder, or for a component, from the system's `sourceRoot` if it has one. If this entry is built from another entry, point to the entry with `uses` or `extends` instead.",
+          "$comment": "List one source, or one for each platform. If a component is built for more than one platform, add a `platform` to each source, using a name from the system's platform list. A platform can appear more than once, such as when it's built from several classes. Give each entry a `role` that says which it is. Each platform name must still be in the system's list (DSDS-02). A token or theme should reference its DTCG file. Paths start from this document's folder, or for a component, from the system's `sourceRoot` if it has one. If this entry is built from another entry, point to the entry with `uses` or `extends` instead.",
           "oneOf": [
             {
               "$ref": "#/$defs/sourceItem"
@@ -1034,7 +1038,8 @@
                   "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/href"
                 },
                 "role": {
-                  "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/role"
+                  "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/role",
+                  "description": "Which source this is, when a platform has more than one, such as `split variant`. Required then, and unique per platform (DSDS-26)."
                 },
                 "note": {
                   "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/note"

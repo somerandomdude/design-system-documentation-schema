@@ -15,7 +15,7 @@ Run schema and semantic validation on your `.dsds.yaml` documents.
 npx dsds-validate <files-or-globs>
 ```
 
-This validates every file given against the DSDS v0.25.2 bundled schema using Ajv2020, plus a set of semantic rules JSON Schema alone can't express — `DSDS-01`–`DSDS-11`, `DSDS-24` and `DSDS-25` (resolution, uniqueness, platform vocabulary, loops in `uses`/`extends`/`same-as`/`replaced-by` chains, where `same-as` and `replaced-by` may sit, file-existence checks, and unknown fields on a generic `entry` or `section`), each tagged `structural` or `semantic`. Pass `--strict` to promote the warning-only rules (`DSDS-05`, `DSDS-08`, `DSDS-09`, `DSDS-11`, `DSDS-24`) to hard failures.
+This validates every file given against the DSDS v0.25.2 bundled schema using Ajv2020, plus a set of semantic rules JSON Schema alone can't express — `DSDS-02`–`DSDS-06`, `DSDS-08`–`DSDS-11`, `DSDS-24`, `DSDS-25` and `DSDS-26` (resolution, uniqueness, platform vocabulary, loops in `uses`/`extends`/`same-as`/`replaced-by` chains, where `same-as` and `replaced-by` may sit, file-existence checks, and unknown fields on a generic `entry` or `section`), each tagged `structural` or `semantic`. Pass `--strict` to promote the warning-only rules (`DSDS-05`, `DSDS-08`, `DSDS-09`, `DSDS-11`, `DSDS-24`) to hard failures.
 
 ## Documentation-Quality Checks (advisory)
 
@@ -50,7 +50,7 @@ Prefer `--json` when you're fixing findings yourself: the pointer tells you wher
 ## Full Validation
 
 1. Schema compliance (every file validates against the bundled schema)
-2. Semantic rules (`DSDS-01`–`DSDS-11`, `DSDS-24` and `DSDS-25`, via `npx dsds-validate`)
+2. Semantic rules (`DSDS-02`–`DSDS-06`, `DSDS-08`–`DSDS-11`, `DSDS-24`, `DSDS-25` and `DSDS-26`, via `npx dsds-validate`)
 3. Documentation-quality advisories (`DSDS-13`–`DSDS-21`, informational, via `npx dsds-lint`)
 4. Field order, via `npx dsds-format --check` (`npx dsds-format` fixes it)
 
@@ -72,6 +72,7 @@ Prefer `--json` when you're fixing findings yourself: the pointer tells you wher
 | `[DSDS-24] ... which no DSDS schema declares` | A generic `entry` or `section` has a field the schema doesn't know — usually a typo; the message suggests the closest real field. Warning-only unless run with `--strict` |
 | `[DSDS-06]` cycle | A `uses`, `extends`, `same-as` or `replaced-by` chain loops back on itself — break the cycle |
 | `[DSDS-25]` | A `same-as` points at a different kind of item, or a `replaced-by` sits on something that isn't deprecated — see [the processing model](https://designsystemdocspec.org/processing) |
+| `[DSDS-26]` | A platform has more than one `source` or `imports` entry, and one of them has no `role` or shares a `role` with another — add a distinct `role` to each |
 | `[DSDS-11] ... doesn't exist on disk` | A relative path in a component's `source`, a token's or theme's `source`, or a `rel: file`/`rel: source` `href` doesn't resolve — warning-only unless run with `--strict`. For a component's code in another repo, set the system's `metadata.sourceRoot` |
 | Id doesn't match filename | Not validator-enforced, but a convention worth following anyway (e.g. `checkbox` → `checkbox.dsds.yaml`) — makes a spec discoverable by id alone |
 
