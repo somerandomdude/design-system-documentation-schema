@@ -1,4 +1,4 @@
-# Processing model — DSDS 0.25.2
+# Processing model — DSDS 0.26.0
 
 The schema says what a document can contain. This page says what a tool works out when it reads one. For example: which item a `#` address points to, where a reused rule gets its text, and what replaces something deprecated. 
 
@@ -66,7 +66,7 @@ A consumer looks up refs across a whole project.
 - A project MUST include every document a consumer can reach by following `rel: file` refs from the documents it was given, then from those, and so on (DSDS-08; vector: cross-file).
 - A consumer MUST NOT follow a `rel: file` ref out of the folder that holds the document, or its subfolders (consumer). A document is data from whoever wrote it, and could point anywhere. See [Security](security.html).
 - `rel: file` is only for DSDS documents. A code file or a DTCG token file is `rel: source`, and a consumer doesn't read it as part of the project (`DSDS-25`).
-- When the project's system entry sets `metadata.sourceRoot`, a consumer MUST read each relative component `source` path starting from there (`DSDS-11`). Without it, the path starts from the component's own document. A relative `sourceRoot` starts from the document that holds the system entry. If `sourceRoot` points outside that document's folder, the consumer still decides whether to open it.
+- When the project's system entry sets `metadata.sourceRoot`, a consumer MUST read each relative source path starting from there: any entry's `source`, and any ref with `rel: source` (`DSDS-11`). Without it, the path starts from its own document. A relative `sourceRoot` starts from the document that holds the system entry. If `sourceRoot` points outside that document's folder, the consumer still decides whether to open it.
 - A consumer given several documents at once SHOULD treat them as one project. That's how a standalone entry file can point at the files next to it, since it has no field to list them.
 - A ref to something not in the project is an error when the project is known to be complete: a base document with no `rel: file` refs, read on its own. Otherwise the target may be in a file the consumer didn't read, so it's a warning (`DSDS-05`, `DSDS-08`).
 
@@ -99,14 +99,14 @@ Every `rel`, where it's written, and what a consumer does with it:
 | `same-as` | `refs`, on an item or a trait value | This item or value reuses another one's content instead of repeating it. | reused by | Shows the reusing item with its effective content (§4). |
 | `replaced-by` | `replacedBy`, in the deprecated `status` of an entry, trait or trait value | The target replaces this. | replaces | Follows it to the successor (§7). |
 | `file` | `refs` | Another DSDS document in the same project. A code or token file is `source` instead. | — | Reads the target as part of the project (§3). |
-| `source` | `refs`; a token's or theme's `source`; a component's `source` (each item's `href`) | Where this is built: a repository, a source file, a DTCG token file or a package. | — | MAY fetch it. Reads a relative component `source` path from the system's `sourceRoot` (§3). |
+| `source` | `refs`; any entry's `source` (each item's `href`) | Where this is built: a repository, a source file, a DTCG token file or a package. | — | MAY fetch it. Reads a relative path from the system's `sourceRoot` (§3), whether it's a `source` field or a `rel: source` ref. |
 | `design` | `refs` | The design file this comes from. | — | MAY link to it. |
 | `demo` | `refs`, or an example's `ref` | A live demo, such as a Storybook story. | — | MAY link to it or embed it. |
 | `relates-to` | `refs` | Worth reading alongside this, when no other kind fits. On a guideline item with no `statement` and an `href`, it's where the rule is tracked. | the same both ways | MAY show it as "see also". For an item with no statement, SHOULD show the level and the link (§4). |
 | `extends` | an entry's `extends` | This inherits from the target. | extended by | Never merges the target in (§6). Follows it as a chain (§9). |
 | `alternative-to` | `alternatives`, on an entry or a guideline item | Use the target instead, in the situation the entry or rule describes. | the same both ways | Offers the target when this one doesn't fit. |
 | `cites` | a guideline's `evidence` | The outside standard the rule is based on. | cited by | SHOULD show it, so a reader can tell a requirement from a house preference. |
-| `checked-by` | a guideline's `checks` | What checks the rule, and how each check works (`kind`). A `programmatic` check, or a `discriminative` check, is decided by what it points at. | checks | Runs it or links to it. Those two checks need an `href` (`DSDS-03`). |
+| `checked-by` | a guideline's `checks` | What checks the rule, and how each check works (`kind`). A `programmatic` check, or a `discriminative` check, is decided by what it points at. | checks | Runs it or links to it. Those two checks need an `href`, or a `to` naming the tool's entry or one of its rules (`DSDS-03`). For a rule, it reads the name the tool reports from the item's `term`. A check with a `platform` applies only on that platform. |
 | `contract` | a component's `specs` | A machine-readable API contract that was already generated. | — | Reads the component's props, slots and events from it, with whatever parser its format needs. |
 | `refines` | a guideline's `refines` | This rule adds to or narrows the target, a broader rule, for any audience. | refined by | Applies both rules (§4). |
 
@@ -185,7 +185,7 @@ What `scripts/resolve/resolve.js` reports, and the rule that catches each one in
 
 Each folder in [`examples/vectors/`](/examples/vectors/) holds one or more documents and an `expected.json`: what a conforming consumer should work out from them. They cover addresses (§2), inline links (§2.4), a project split across files (§3), reused content (§4), reverse relationships (§5), successors (§7) and loops (§9).
 
-They're published with the conformance suite at [`/v0.25.2/conformance-suite/manifest.json`](/v0.25.2/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
+They're published with the conformance suite at [`/v0.26.0/conformance-suite/manifest.json`](/v0.26.0/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
 
 The result has `inlineLinks` only when the project has inline links. Each one says where it is (`from`, `pointer`, `offset`), its `form` and `target`, what it `resolves` to (missing when it doesn't resolve), and its `text`: the author's for `[text](dsds:…)`, the §2.4 text for `<dsds:…>`, and none for a reference definition, whose text is on the link that uses it.
 

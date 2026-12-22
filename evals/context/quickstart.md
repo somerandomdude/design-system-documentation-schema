@@ -55,7 +55,7 @@ A DSDS document starts with a **base**: `schemaVersion`, a `name`, and a list of
 This is valid YAML, but it's not a valid DSDS document yet. `entries` still need to be added:
 
 ```yaml
-schemaVersion: "0.25.2"
+schemaVersion: "0.26.0"
 
 name: Acme Design System
 ```
@@ -69,7 +69,7 @@ name: Acme Design System
 DSDS uses entries to describe pieces of the system—even the system itself. So the best entry to add first is a system. This entry allows you to document all system-level information (version, organization, url, license, platforms). It also gives you the freedom to document multiple systems in one document (if that's your kind of thing):
 
 ```yaml
-schemaVersion: "0.25.2"
+schemaVersion: "0.26.0"
 
 name: Pizza Party Design System
 
@@ -97,7 +97,7 @@ This is what your document would look like once a system and component are added
 
 
 ```yaml
-schemaVersion: "0.25.2"
+schemaVersion: "0.26.0"
 
 name: Pizza Party Design System
 
@@ -144,7 +144,7 @@ It's cool to add all your content into one DSDS YAML file. But that's going to g
 DSDS has a `refs` property which allows you to point to other files. This lets the base DSDS document be a list of links to all of your DSDS YAML files. It also gives you the freedom to organize your documents however you want.
 
 ```yaml
-schemaVersion: "0.25.2"
+schemaVersion: "0.26.0"
 
 name: Pizza Party Design System
 
@@ -482,7 +482,7 @@ A lot of design system documentation covers the same topics—and you shouldn't 
 The target can be an item in the base document's `shared` array, or an item in any entry. Use `shared` when the content doesn't fit in any single entry:
 
 ```yaml
-schemaVersion: "0.25.2"
+schemaVersion: "0.26.0"
 
 name: Pizza Party Design System
 
@@ -569,7 +569,7 @@ When a description or a rule mentions another part of the system, link to it wit
 - `[names what's being ordered](dsds:order-confirmation#name-the-order)` shows your own words. Use this form for a guideline, which has no short name.
 
 ```yaml
-schemaVersion: "0.25.2"
+schemaVersion: "0.26.0"
 
 name: Pizza Party Design System
 
@@ -623,7 +623,7 @@ Some components come in parts: Tabs has a tab list, tabs and tab panels, and Dia
 - **List the parts in the whole's anatomy.** In a `definitions` section with `context: anatomy`, an item whose `uses` points at a part's entry makes it a part of the whole. A consumer reads it back the other way too, so the tab knows it's part of Tabs without saying so.
 
 ```yaml
-schemaVersion: "0.25.2"
+schemaVersion: "0.26.0"
 
 name: Pizza Party Design System
 
@@ -730,6 +730,123 @@ entries:
 
 <ds-guide-section>
 
+### Pointing a check at the tool that runs it
+
+A guideline's `checks` says how the rule is checked. The simplest check is an `href` to a test file. When many guidelines share one lint plugin, test suite, eval set or classifier, write the tool down once and point each check at it.
+
+- **Give the tool its own entry.** Its `source` says where the tool lives, such as an npm package or a config file. `metadata.group` can say what kind of tool it is, like `tool.lint`.
+- **List each rule the tool reports as a `definitions` item.** Put the exact name the tool prints in `term`, so a failure in a CI log leads straight to it. A tool with no named rules, like a classifier with one config, needs no items.
+- **Point the check at it with `to`.** Name the rule (`eslint-plugin-pizza#icon-button-needs-label`) or the whole tool (`icon-classifier`). Add `platform` when the check only runs on one platform.
+
+If you set up a lint plugin under a different prefix than its docs use, match on the rule's name after the prefix.
+
+```yaml
+schemaVersion: "0.26.0"
+
+name: Pizza Party Design System
+
+entries:
+  - kind: system
+    id: pizza-party
+    name: Pizza Party Design System
+    description: The design system as a whole.
+    metadata:
+      platforms: [react, ios]
+
+  - kind: component
+    id: icon-button
+    name: Icon Button
+    description: A button that shows only an icon.
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: should
+            statement: Use when the icon is widely understood and space is tight, like a toolbar.
+      - kind: guidelines
+        for: all
+        items:
+          - level: must
+            statement: Give every icon-only button an accessible name.
+            # Each check points at the tool that runs it, and names the platform it runs on.
+            checks:
+              - kind: programmatic
+                to: eslint-plugin-pizza#icon-button-needs-label
+                platform: react
+              - kind: programmatic
+                to: ios-a11y-tests#icon-button-has-label
+                platform: ios
+              - kind: discriminative
+                to: icon-classifier
+          - level: should
+            statement: Write the accessible name as a verb, like "Delete topping".
+            checks:
+              - kind: generative
+                to: label-evals#label-is-a-verb
+
+  # A lint plugin. Each rule is a definitions item, and its `term` is exactly what the linter prints.
+  - kind: entry
+    id: eslint-plugin-pizza
+    name: Pizza Party ESLint plugin
+    description: Lint rules for the Pizza Party design system.
+    metadata:
+      group: tool.lint
+    sections:
+      - kind: definitions
+        for: all
+        items:
+          - id: icon-button-needs-label
+            term: pizza-party/icon-button-needs-label
+            definition: Fails when an icon-only button has no accessible name.
+    source: npm:@pizza-party/eslint-plugin
+
+  # A test suite. Each test the runner reports is an item.
+  - kind: entry
+    id: ios-a11y-tests
+    name: iOS accessibility tests
+    description: XCTest cases that check components against their accessibility rules.
+    metadata:
+      group: tool.test
+    sections:
+      - kind: definitions
+        for: all
+        items:
+          - id: icon-button-has-label
+            term: IconButtonTests.testHasAccessibilityLabel
+            definition: Renders the button and fails if VoiceOver has nothing to read.
+    source: https://github.com/pizza-party/ui-ios/blob/main/Tests/IconButtonTests.swift
+
+  # An eval set, for a check a model judges.
+  - kind: entry
+    id: label-evals
+    name: Label evals
+    description: Prompts that ask a model to judge button labels.
+    metadata:
+      group: tool.eval
+    sections:
+      - kind: definitions
+        for: all
+        items:
+          - id: label-is-a-verb
+            term: label-is-a-verb
+            definition: Asks a model whether the label starts with a verb.
+    source: https://github.com/pizza-party/ui/blob/main/evals/promptfooconfig.yaml
+
+  # A trained classifier with one config. The entry is the whole tool, so it needs no items.
+  - kind: entry
+    id: icon-classifier
+    name: Icon classifier
+    description: A trained model that spots icon-only buttons with no label in screenshots.
+    metadata:
+      group: tool.classifier
+    source: https://github.com/pizza-party/ui/blob/main/checks/icon-only.jev.yaml
+```
+
+</ds-guide-section>
+
+<ds-guide-section>
+
 ## Validate your document
 
 Every complete document on this page validates as written. The first one is deliberately partial (see above), and the snippets that show one part of an entry, like `traits` or `combos`, are fragments, so they don't validate on their own.
@@ -739,8 +856,8 @@ Every complete document on this page validates as written. The first one is deli
 Add `$schema` to a base document, the file that has `schemaVersion`, to get editor autocompletion and inline validation. Entry files don't take `$schema`. To get the same help in them, map those files to the schema in your editor's YAML settings instead:
 
 ```yaml
-$schema: https://designsystemdocspec.org/v0.25.2/dsds.bundled.yaml
-schemaVersion: "0.25.2"
+$schema: https://designsystemdocspec.org/v0.26.0/dsds.bundled.yaml
+schemaVersion: "0.26.0"
 name: My Design System
 entries:
   - kind: component

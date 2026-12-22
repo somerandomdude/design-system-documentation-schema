@@ -1,0 +1,25 @@
+# expect: DSDS-06
+# rejectedBy: semantic
+# Two trait values that each reuse the other through `same-as`. Neither states
+# its own description, so there's no wording to show. Processing model §9.
+schemaVersion: "0.26.0"
+name: Bad Same-As Value Cycle
+entries:
+  - kind: component
+    id: button
+    name: Button
+    description: Triggers an action.
+    traits:
+      - traitType: variant
+        kind: enum
+        id: variant
+        description: Fill and colour.
+        values:
+          - id: primary
+            refs:
+              - to: button#variant.secondary
+                rel: same-as
+          - id: secondary
+            refs:
+              - to: button#variant.primary
+                rel: same-as

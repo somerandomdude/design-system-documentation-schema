@@ -2,7 +2,7 @@
 name: dsds-add
 description: Author a new Design System Doc Spec (DSDS) spec from component implementation, Figma design, or written requirements. Triggers on "add spec", "create spec", "new spec", "author spec", "spec from component", "spec from Figma".
 metadata:
-  version: 0.25.2
+  version: 0.26.0
 ---
 
 # Add a DSDS Spec
@@ -89,13 +89,13 @@ When a section has a recognizable job, say so in `context` (`anatomy`, `terms`, 
 - **From Figma**: Map component properties → `traits`, layer structure → a `definitions` section with `context: anatomy` (a sub-component gets its own entry, listed in the parent's anatomy with `uses`), variable bindings → token `refs`. A Figma variable's own name is a valid token `id` as written, slashes and capitals included.
 - **From requirements**: Map acceptance criteria → `guidelines` items (`level` from RFC 2119: `must`/`should`/`should-not`/`must-not`/`may`), interaction requirements → a `definitions` section with `context: keyboard` (term = key, definition = action).
 
-Each guideline's `checks` entry has a `kind` (`programmatic`, `discriminative`, `generative` or `manual`). A `programmatic` check needs an `href` to what runs it, with `role: test`, `role: lint-rule`, `role: classifier` or `role: agent-test`. A `generative` or `manual` check is judged against the guideline's `statement`, so it needs one. No `rel` in `uses`, `checks`, `evidence`, `alternatives`, `extends`, `specs` or `replacedBy`: each field says what its pointers are.
+Each guideline's `checks` entry has a `kind` (`programmatic`, `discriminative`, `generative` or `manual`). A `programmatic` check needs an `href` to what runs it, with `role: test`, `role: lint-rule`, `role: classifier` or `role: agent-test`, or a `to` naming the tool's entry or one of its rules. Add `platform` when the check runs on one platform only. A `generative` or `manual` check is judged against the guideline's `statement`, so it needs one. No `rel` in `uses`, `checks`, `evidence`, `alternatives`, `extends`, `specs` or `replacedBy`: each field says what its pointers are.
 
 ## Schema References
 
 When unsure about fields or required properties, consult:
 
-- **Bundled schema**: `https://designsystemdocspec.org/v0.25.2/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if DSDS is installed as a dependency)
+- **Bundled schema**: `https://designsystemdocspec.org/v0.26.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if DSDS is installed as a dependency)
 - **One entry kind's fields**: `/schema/entries-<kind>.md` on this site — a few KB of field
   names, types, requiredness and descriptions for that kind alone, in the order the schema
   declares them. Prefer it over the whole bundle when you need one shape:

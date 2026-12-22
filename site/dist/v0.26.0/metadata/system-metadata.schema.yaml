@@ -1,0 +1,49 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://designsystemdocspec.org/v0.26.0/metadata/system-metadata.schema.yaml
+title: SystemMetadata
+description: Information about the design system as a whole, on top of the fields every metadata object shares.
+$comment: Adds fields specifically for the system. See metadata/entry-metadata.schema.yaml for the per-entry equivalent.
+
+allOf:
+  - $ref: https://designsystemdocspec.org/v0.26.0/metadata/metadata.schema.yaml
+  - type: object
+    properties:
+      organization:
+        type: string
+        description: The team or company that owns the design system.
+        example: Acme Inc.
+      url:
+        type: string
+        format: uri
+        description: The main home page or repository for the design system.
+        example: https://github.com/acme/design-system
+      version:
+        $ref: https://designsystemdocspec.org/v0.26.0/common/since.schema.yaml
+        description: The current version of the design system.
+      platforms:
+        $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml#/$defs/list
+        description: "The platforms this system ships on, for example \"react\" or \"web-component\". When this list is present, every other `platform` value used anywhere in the document MUST match one of these."
+        example: [react, web-component, ios]
+      license:
+        type: string
+        description: The license this design system is published under.
+        example: MIT
+      sourceRoot:
+        type: string
+        format: uri-reference
+        description: >-
+          Where relative `source` paths start from, when what the documents
+          describe lives somewhere other than the documents themselves. A path
+          is relative to the document that holds this system entry; a URL is
+          used as is. Every relative source path in the project MUST be read
+          from here when it's set (DSDS-11): any entry's `source`, and any ref
+          with `rel: source`.
+        $comment: >-
+          For docs kept apart from the code, tokens and tools they describe,
+          such as a docs repo next to a code repo. It applies to the `source`
+          field of every entry: a component's code, a token's or theme's DTCG
+          file, a tool's package or config, and every `rel: source` ref, wherever
+          it sits. Other paths, like a `rel: file` document or a screenshot,
+          still start from their own document. Without `sourceRoot`, every path
+          starts from its own document's folder.
+        example: ../ui

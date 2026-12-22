@@ -2,7 +2,7 @@
 name: dsds-specs
 description: Everything about Design System Doc Spec (DSDS) — entry kinds, sections, schema structure, and how it fits into the ecosystem. Use when authoring, reviewing, or reasoning about DSDS specs and `*.dsds.yaml` files.
 metadata:
-  version: 0.25.2
+  version: 0.26.0
 ---
 
 # Design System Doc Spec (DSDS)
@@ -15,7 +15,7 @@ DSDS documents a graph of **entries** (a system, a component, a token, a theme, 
 
 When you need precise field-level details beyond this skill, consult these in order:
 
-1. **Bundled schema**: `https://designsystemdocspec.org/v0.25.2/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if installed as a dependency)
+1. **Bundled schema**: `https://designsystemdocspec.org/v0.26.0/dsds.bundled.schema.json` (or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if installed as a dependency)
 2. **Schema architecture reference**: https://designsystemdocspec.org/schema#how-the-schema-is-organized (and [Conformance](https://designsystemdocspec.org/conformance) for conformance classes and the full rule catalog)
 3. **Quick start with examples**: https://designsystemdocspec.org/quickstart
    — and the [style guide](https://designsystemdocspec.org/style-guide)
@@ -68,7 +68,7 @@ description: A styled checkbox input for boolean or indeterminate selection.
 A **base document** (the root `index.dsds.yaml`, or any file meant to hold more than one entry) requires `schemaVersion`, `name`, and a non-empty `entries` array. System-wide facts live on that list's own `kind: system` entry:
 
 ```yaml
-schemaVersion: "0.25.2"
+schemaVersion: "0.26.0"
 name: Acme Design System
 
 entries:
@@ -105,7 +105,7 @@ Two optional fields on any section kind make it findable without matching on a h
 - **`context`** — the job the section is doing: `anatomy`, `terms`, `keyboard`, `events`, or a namespaced custom value. Set it whenever the section has one of those jobs, so a tool can find "the anatomy table" by field rather than by heading text.
 - **`tags`** — what the whole section is about (`[accessibility]`). Tags only classify a section; they don't change where it sits.
 
-A `guidelines` item's `checks` says how the rule is checked, one entry per check. Each entry has a `kind`: `programmatic` (code that returns the same answer every run), `discriminative` (a trained model that returns decisions), `generative` (a model that judges the statement, such as an LLM) or `manual` (a person). A `programmatic` or `discriminative` check must point at what runs it, as an `href` with `role` saying which: `test`, `lint-rule`, `classifier` or `agent-test`. A person's review of an automated check's flagged cases is a second `manual` check, whose `note` says which cases it covers. A `generative` or `manual` check is judged against the item's `statement`, so the item needs one.
+A `guidelines` item's `checks` says how the rule is checked, one entry per check. Each entry has a `kind`: `programmatic` (code that returns the same answer every run), `discriminative` (a trained model that returns decisions), `generative` (a model that judges the statement, such as an LLM) or `manual` (a person). A `programmatic` or `discriminative` check must say what runs it: an `href` with `role` saying which (`test`, `lint-rule`, `classifier` or `agent-test`), or a `to` naming the tool's entry or one of its rules. A tool shared by many guidelines is written once as an entry, with a `definitions` item per rule whose `term` is the name the tool prints. A check can name the `platform` it runs on. A person's review of an automated check's flagged cases is a second `manual` check, whose `note` says which cases it covers. A `generative` or `manual` check is judged against the item's `statement`, so the item needs one.
 
 ## A Component's Own Fields
 
@@ -123,7 +123,7 @@ Mark a section `for: agent` for firm, ready-to-act notes a person wouldn't need 
 
 ## Schema Validation
 
-The bundled schema is published at `https://designsystemdocspec.org/v0.25.2/dsds.bundled.schema.json`, using JSON Schema draft 2020-12. Validate with:
+The bundled schema is published at `https://designsystemdocspec.org/v0.26.0/dsds.bundled.schema.json`, using JSON Schema draft 2020-12. Validate with:
 
 ```bash
 npx dsds-validate <files-or-globs>   # is this document allowed?

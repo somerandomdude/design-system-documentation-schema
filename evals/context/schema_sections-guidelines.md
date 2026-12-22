@@ -23,7 +23,7 @@ Rules for an entry. When and how to use it. Each item pairs a rule with why it e
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data scoped to just this one section, keyed by namespace. |
 | `framing` | `"when-to-use"` \| `"how-to-use"` |  | Which kind of guidance this section holds. (Default: `"how-to-use"`) |
 
-**References:** [Section](schema.md#sections-section), [guidelineItem](schema.md#sections-guidelines-guidelineitem), [href](schema.md#common-ref-href), [to](schema.md#common-ref-to), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Id](schema.md#common-id), [RequirementLevel](schema.md#common-requirement-level), [Markdown](schema.md#common-markdown), [Example](schema.md#common-example), [targets](schema.md#common-ref-targets), [check](schema.md#sections-guidelines-check), [list](schema.md#common-ref-list), [Extensions](schema.md#common-extensions), [namespaced](schema.md#common-id-namespaced), [freeformEntry](schema.md#sections-section-freeformentry)
+**References:** [Section](schema.md#sections-section), [guidelineItem](schema.md#sections-guidelines-guidelineitem), [href](schema.md#common-ref-href), [to](schema.md#common-ref-to), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform), [Id](schema.md#common-id), [RequirementLevel](schema.md#common-requirement-level), [Markdown](schema.md#common-markdown), [Example](schema.md#common-example), [targets](schema.md#common-ref-targets), [check](schema.md#sections-guidelines-check), [list](schema.md#common-ref-list), [Extensions](schema.md#common-extensions), [namespaced](schema.md#common-id-namespaced), [freeformEntry](schema.md#sections-section-freeformentry)
 
 **Example:**
 
@@ -93,11 +93,12 @@ How a guideline is checked, and by what: a test, a model or a person. It tells r
 | --- | --- | --- | --- |
 | `kind` | `"programmatic"` \| `"discriminative"` \| `"generative"` \| `"manual"` | ✓ | How the check works. `programmatic` is code, `discriminative` a trained model returning decisions, `generative` a model judging the statement, and `manual` a person. |
 | `href` | [href](schema.md#common-ref-href) |  | A file or URL for this check. For `programmatic` and `discriminative`, what runs it (a test, a lint rule, a classifier config), and required. For `generative`, an eval config. For `manual`, a page that explains how to review it. |
-| `to` | [to](schema.md#common-ref-to) |  | A checklist step or another entry in the project that guides the review, usually for a `manual` check. |
+| `to` | [to](schema.md#common-ref-to) |  | Something in the project behind this check: the tool that runs it, one of the tool's rules, or a checklist step that guides a person's review. |
 | `role` | [role](schema.md#common-ref-role) |  | What kind of check the `href` points at, such as `test`, `lint-rule`, `classifier` or `agent-test`. |
 | `note` | [note](schema.md#common-ref-note) |  | Anything else worth saying about this check. On a `manual` check, say which cases it covers, such as the ones an automated check flagged. |
+| `platform` | [Platform](schema.md#common-platform) |  | The platform this check runs on. |
 
-**References:** [href](schema.md#common-ref-href), [to](schema.md#common-ref-to), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note)
+**References:** [href](schema.md#common-ref-href), [to](schema.md#common-ref-to), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform)
 
 **Example:**
 

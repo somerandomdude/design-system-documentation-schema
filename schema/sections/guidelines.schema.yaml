@@ -1,5 +1,5 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: https://designsystemdocspec.org/v0.25.2/sections/guidelines.schema.yaml
+$id: https://designsystemdocspec.org/v0.26.0/sections/guidelines.schema.yaml
 title: GuidelinesSection
 description: >-
   Rules for an entry. When and how to use it. Each item pairs a rule with why it
@@ -41,7 +41,7 @@ $comment: >-
   follow the link to access the rule.
 
 allOf:
-  - $ref: https://designsystemdocspec.org/v0.25.2/sections/section.schema.yaml
+  - $ref: https://designsystemdocspec.org/v0.26.0/sections/section.schema.yaml
   - type: object
     properties:
       kind:
@@ -74,9 +74,12 @@ $defs:
     $comment: >-
       Add a check for each way the rule is checked. In cases a person reviews what a
       test flags, that's two checks: the test, then a `manual` check with a `note`
-      instructing what to review. A `programmatic` or `discriminative` check
-      needs an `href` to the test, lint rule or classifier that runs it (DSDS-03). A `generative` or `manual` check judges the rule primarily by its `statement`, but
-      a `step` entry can be linked to provide an instructional checklist.
+      instructing what to review. A `programmatic` or `discriminative` check needs to
+      say what runs it (DSDS-03): an `href` to the test, lint rule or config, or a `to`
+      naming the tool's entry or one of its rules. Write a tool once as an entry, with a
+      `definitions` item for each rule it reports, and point every check that uses it
+      there. A `generative` or `manual` check judges the rule primarily by its
+      `statement`, but a `steps` item can be linked to provide an instructional checklist.
     example:
       kind: programmatic
       href: ./tests/button.a11y.test.ts
@@ -95,22 +98,33 @@ $defs:
           statement of who checked the rule.
         example: programmatic
       href:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/href
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/href
         description: A file or URL for this check. For `programmatic` and `discriminative`, what runs it (a test, a lint rule, a classifier config), and required. For `generative`, an eval config. For `manual`, a page that explains how to review it.
         example: ./tests/button.a11y.test.ts
       to:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/to
-        description: A checklist step or another entry in the project that guides the review, usually for a `manual` check.
-        $comment: A checklist step is how a person's review is written down. A `to` never runs anything, so it doesn't satisfy DSDS-03. A `manual` check can have a `to`, an `href`, both, or neither.
-        example: button-icon-label-checklist
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/to
+        description: "Something in the project behind this check: the tool that runs it, one of the tool's rules, or a checklist step that guides a person's review."
+        $comment: >-
+          On a `programmatic` or `discriminative` check, point at the tool's entry
+          (`icon-classifier`) or at the `definitions` item for one of its rules
+          (`eslint-plugin-acme#icon-button-needs-label`). That satisfies DSDS-03. A
+          checklist step doesn't, because a person works through it, so use it on a
+          `manual` check. A `manual` check can have a `to`, an `href`, both, or neither.
+        example: eslint-plugin-acme#icon-button-needs-label
       role:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/role
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/role
         description: What kind of check the `href` points at, such as `test`, `lint-rule`, `classifier` or `agent-test`.
         example: test
       note:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/note
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/note
         description: Anything else worth saying about this check. On a `manual` check, say which cases it covers, such as the ones an automated check flagged.
         example: vitest + axe-core
+      platform:
+        $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml
+        description: The platform this check runs on.
+        $comment: >-
+          Leave it out when the check applies on every platform. A rule can have several
+          checks for one platform, such as a lint rule and a test.
   guidelineItem:
     type: object
     description: One guideline - a rule paired with why it exists, or a pointer to where it's really stated.
@@ -170,13 +184,13 @@ $defs:
                         const: same-as
     properties:
       id:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/id.schema.yaml
+        $ref: https://designsystemdocspec.org/v0.26.0/common/id.schema.yaml
         description: "A stable id for this guideline, so another item, like a refinement or a checklist entry, can point at it. `id` is optional, but a conforming consumer MUST derive one from this item's own text."
         $comment: The derivation algorithm is in common/id.schema.yaml's own description.
       level:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/requirement-level.schema.yaml
+        $ref: https://designsystemdocspec.org/v0.26.0/common/requirement-level.schema.yaml
       statement:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/markdown.schema.yaml
+        $ref: https://designsystemdocspec.org/v0.26.0/common/markdown.schema.yaml
         description: An individual, concrete usage rule.
         $comment: >-
           When the section's framing is when-to-use, this states
@@ -185,16 +199,16 @@ $defs:
           file comment above).
         example: Limit each surface to one primary button.
       example:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/example.schema.yaml
+        $ref: https://designsystemdocspec.org/v0.26.0/common/example.schema.yaml
         description: "An example illustrating this rule. It MUST reflect `level`. A `must-not` item's example MUST show what not to do."
         $comment: Matching `level` is why there's no separate pass/fail flag on an example.
       alternatives:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/targets
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/targets
         description: "What to use instead, when this is a fit judgment (alternative-to). No `rel` is needed."
         example:
           - to: link
       evidence:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/targets
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/targets
         description: "The outside standard this rule follows, like a WCAG criterion or MDN (cites). No `rel` is needed."
         example:
           - href: https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html
@@ -227,25 +241,25 @@ $defs:
         uniqueItems: true
         example: [accessibility, focus]
       refines:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/targets
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/targets
         description: "A broader rule this one adds to, adjusts, or narrows (refines). No `rel` is needed."
         $comment: "Written on the narrower rule, pointing at the broader one, so the broader rule never has to know it's been refined. Any audience: a component rule can refine a shared one, and a `for: agent` rule can refine a rule written for people. A consumer applies both, and the refinement doesn't replace the rule it refines."
         example:
           - to: "button#loading-announcement"
       uses:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/targets
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/targets
         description: "Entries this item is about or needs, like the components a step involves (uses). No `rel` is needed."
         example:
           - to: button
       refs:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/list
+        $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/list
         description: Every other pointer from this guideline, each with its own `rel`.
         $comment: "Includes rel: same-as, and rel: relates-to with an href, which point at where the rule is really stated instead of here (see `statement`'s own $comment)."
         example:
           - to: "shared-a11y#focus-visible"
             rel: same-as
       $extensions:
-        $ref: https://designsystemdocspec.org/v0.25.2/common/extensions.schema.yaml
+        $ref: https://designsystemdocspec.org/v0.26.0/common/extensions.schema.yaml
         description: Escape hatch for tool data scoped to just this one guideline, keyed by namespace.
         $comment: >-
           A custom `kind` (ex: "acme.rule") can add its own typed

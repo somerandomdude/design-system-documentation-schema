@@ -1,0 +1,100 @@
+schemaVersion: "0.26.0"
+
+name: Pizza Party Design System
+
+entries:
+  - kind: system
+    id: pizza-party
+    name: Pizza Party Design System
+    description: The design system as a whole.
+    metadata:
+      platforms: [react, ios]
+
+  - kind: component
+    id: icon-button
+    name: Icon Button
+    description: A button that shows only an icon.
+    sections:
+      - kind: guidelines
+        for: all
+        framing: when-to-use
+        items:
+          - level: should
+            statement: Use when the icon is widely understood and space is tight, like a toolbar.
+      - kind: guidelines
+        for: all
+        items:
+          - level: must
+            statement: Give every icon-only button an accessible name.
+            # Each check points at the tool that runs it, and names the platform it runs on.
+            checks:
+              - kind: programmatic
+                to: eslint-plugin-pizza#icon-button-needs-label
+                platform: react
+              - kind: programmatic
+                to: ios-a11y-tests#icon-button-has-label
+                platform: ios
+              - kind: discriminative
+                to: icon-classifier
+          - level: should
+            statement: Write the accessible name as a verb, like "Delete topping".
+            checks:
+              - kind: generative
+                to: label-evals#label-is-a-verb
+
+  # A lint plugin. Each rule is a definitions item, and its `term` is exactly what the linter prints.
+  - kind: entry
+    id: eslint-plugin-pizza
+    name: Pizza Party ESLint plugin
+    description: Lint rules for the Pizza Party design system.
+    metadata:
+      group: tool.lint
+    sections:
+      - kind: definitions
+        for: all
+        items:
+          - id: icon-button-needs-label
+            term: pizza-party/icon-button-needs-label
+            definition: Fails when an icon-only button has no accessible name.
+    source: npm:@pizza-party/eslint-plugin
+
+  # A test suite. Each test the runner reports is an item.
+  - kind: entry
+    id: ios-a11y-tests
+    name: iOS accessibility tests
+    description: XCTest cases that check components against their accessibility rules.
+    metadata:
+      group: tool.test
+    sections:
+      - kind: definitions
+        for: all
+        items:
+          - id: icon-button-has-label
+            term: IconButtonTests.testHasAccessibilityLabel
+            definition: Renders the button and fails if VoiceOver has nothing to read.
+    source: https://github.com/pizza-party/ui-ios/blob/main/Tests/IconButtonTests.swift
+
+  # An eval set, for a check a model judges.
+  - kind: entry
+    id: label-evals
+    name: Label evals
+    description: Prompts that ask a model to judge button labels.
+    metadata:
+      group: tool.eval
+    sections:
+      - kind: definitions
+        for: all
+        items:
+          - id: label-is-a-verb
+            term: label-is-a-verb
+            definition: Asks a model whether the label starts with a verb.
+    source: https://github.com/pizza-party/ui/blob/main/evals/promptfooconfig.yaml
+
+  # A trained classifier with one config. The entry is the whole tool, so it needs no items.
+  - kind: entry
+    id: icon-classifier
+    name: Icon classifier
+    description: A trained model that spots icon-only buttons with no label in screenshots.
+    metadata:
+      group: tool.classifier
+    source: https://github.com/pizza-party/ui/blob/main/checks/icon-only.jev.yaml

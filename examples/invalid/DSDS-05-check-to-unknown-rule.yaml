@@ -1,0 +1,31 @@
+# expect: DSDS-05
+# rejectedBy: semantic
+# A check points at a rule the lint plugin doesn't define.
+schemaVersion: "0.26.0"
+name: Bad Check Rule
+entries:
+  - kind: entry
+    id: eslint-plugin-acme
+    name: Acme ESLint plugin
+    description: Lint rules for the Acme design system.
+    source: npm:@acme/eslint-plugin
+    sections:
+      - kind: definitions
+        for: all
+        items:
+          - id: icon-button-needs-label
+            term: acme/icon-button-needs-label
+            definition: Fails when an icon-only button has no accessible name.
+  - kind: component
+    id: icon-button
+    name: Icon Button
+    description: A button with only an icon.
+    sections:
+      - kind: guidelines
+        for: all
+        items:
+          - level: must
+            statement: Give every icon-only button an accessible name.
+            checks:
+              - kind: programmatic
+                to: eslint-plugin-acme#no-such-rule

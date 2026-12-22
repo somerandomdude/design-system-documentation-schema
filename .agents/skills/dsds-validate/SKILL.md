@@ -2,7 +2,7 @@
 name: dsds-validate
 description: Validate DSDS specs against the bundled schema and check for consistency issues. Triggers on "validate specs", "check specs", "spec errors", "run validation".
 metadata:
-  version: 0.25.2
+  version: 0.26.0
 ---
 
 # Validate DSDS Specs
@@ -15,7 +15,7 @@ Run schema and semantic validation on your `.dsds.yaml` documents.
 npx dsds-validate <files-or-globs>
 ```
 
-This validates every file given against the DSDS v0.25.2 bundled schema using Ajv2020, plus a set of semantic rules JSON Schema alone can't express — `DSDS-02`–`DSDS-06`, `DSDS-08`–`DSDS-11`, `DSDS-24`, `DSDS-25` and `DSDS-26` (resolution, uniqueness, platform vocabulary, loops in `uses`/`extends`/`same-as`/`replaced-by` chains, where `same-as` and `replaced-by` may sit, file-existence checks, and unknown fields on a generic `entry` or `section`), each tagged `structural` or `semantic`. Pass `--strict` to promote the warning-only rules (`DSDS-05`, `DSDS-08`, `DSDS-09`, `DSDS-11`, `DSDS-24`) to hard failures.
+This validates every file given against the DSDS v0.26.0 bundled schema using Ajv2020, plus a set of semantic rules JSON Schema alone can't express — `DSDS-02`–`DSDS-06`, `DSDS-08`–`DSDS-11`, `DSDS-24`, `DSDS-25` and `DSDS-26` (resolution, uniqueness, platform vocabulary, loops in `uses`/`extends`/`same-as`/`replaced-by` chains, where `same-as` and `replaced-by` may sit, file-existence checks, and unknown fields on a generic `entry` or `section`), each tagged `structural` or `semantic`. Pass `--strict` to promote the warning-only rules (`DSDS-05`, `DSDS-08`, `DSDS-09`, `DSDS-11`, `DSDS-24`) to hard failures.
 
 ## Documentation-Quality Checks (advisory)
 
@@ -73,7 +73,7 @@ Prefer `--json` when you're fixing findings yourself: the pointer tells you wher
 | `[DSDS-06]` cycle | A `uses`, `extends`, `same-as` or `replaced-by` chain loops back on itself — break the cycle |
 | `[DSDS-25]` | A `same-as` points at a different kind of item, or a `replaced-by` sits on something that isn't deprecated — see [the processing model](https://designsystemdocspec.org/processing) |
 | `[DSDS-26]` | A platform has more than one `source` or `imports` entry, and one of them has no `role` or shares a `role` with another — add a distinct `role` to each |
-| `[DSDS-11] ... doesn't exist on disk` | A relative path in a component's `source`, a token's or theme's `source`, or a `rel: file`/`rel: source` `href` doesn't resolve — warning-only unless run with `--strict`. For a component's code in another repo, set the system's `metadata.sourceRoot` |
+| `[DSDS-11] ... doesn't exist on disk` | A relative path in any entry's `source`, or a `rel: file`/`rel: source` `href`, doesn't resolve — warning-only unless run with `--strict`. A `source` field and a `rel: source` ref start from the system's `metadata.sourceRoot` when it's set; set it when the files live in another repo |
 | Id doesn't match filename | Not validator-enforced, but a convention worth following anyway (e.g. `checkbox` → `checkbox.dsds.yaml`) — makes a spec discoverable by id alone |
 
 ## Validation Loop
@@ -87,7 +87,7 @@ Prefer `--json` when you're fixing findings yourself: the pointer tells you wher
 
 The validation schema comes from the [DSDS project](https://github.com/somerandomdude/design-system-documentation-schema):
 
-- **Bundled schema** (used by `dsds-validate`): `https://designsystemdocspec.org/v0.25.2/dsds.bundled.schema.json`, or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if installed as a dependency
+- **Bundled schema** (used by `dsds-validate`): `https://designsystemdocspec.org/v0.26.0/dsds.bundled.schema.json`, or `node_modules/design-system-documentation-schema/schema/dsds.bundled.schema.json` if installed as a dependency
 - This is a single-file version with every schema file's own `$id` still present, so `$ref`s resolve without needing to be inlined
 
 If validation fails on a field you're unsure about, consult the relevant docs page:

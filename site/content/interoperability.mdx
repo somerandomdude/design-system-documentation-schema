@@ -30,7 +30,7 @@ Every integration below is a field that exists today, not a plan. `rel` values c
 | Component API contract, already generated | [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (CEM), or any standard contract document | A component's `specs` |
 | Component source, per platform | `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | A component's `source` |
 | Stories and live demos | [Component Story Format](https://storybook.js.org/docs/api/csf) (CSF), Storybook, or an equivalent | A `refs`/`examples` entry with `rel: demo` |
-| Whether a guideline actually holds | A test or lint rule — vitest, axe-core, stylelint, ESLint | A guideline's `checks`, with `role: test`, `lint-rule`, `classifier` or `agent-test` |
+| Whether a guideline actually holds | A test or lint rule — vitest, axe-core, stylelint, ESLint | A guideline's `checks`: an `href` with `role: test`, `lint-rule`, `classifier` or `agent-test`, or a `to` naming the tool's entry |
 | Why a guideline exists | WCAG, ARIA APG, MDN, an internal RFC | A guideline's `evidence` |
 | Design artifacts | Figma or another design tool | A `refs` entry with `rel: design`, or `metadata.preview` |
 | Distribution | npm, or any package registry | A component's `imports[].package`, or `rel: source` |
@@ -75,7 +75,7 @@ specs:
     role: DS Contracts
 ```
 
-A component's `source` path starts from the document it's in. When the docs live apart from the code, such as in a separate repository, set `metadata.sourceRoot` on the system entry, and every relative component `source` path in the project starts there instead:
+A component's `source` path starts from the document it's in. When the docs live apart from the code, such as in a separate repository, set `metadata.sourceRoot` on the system entry, and every relative `source` path in the project starts there instead. That's every entry kind's `source` (a component's code, a token's DTCG file, a tool's config) and every `rel: source` ref:
 
 ```yaml
 kind: system
@@ -132,6 +132,34 @@ This is the integration that makes a guideline falsifiable rather than decorativ
 ```
 
 `checks` holds every way the rule gets checked, and needs no `rel`: the field says it. `role` says which kind of check each one is — `test` for the design system's own test suite, `lint-rule` for a static check (an ESLint or stylelint rule), `classifier` for a config that runs a trained model such as Jev, `agent-test` for an eval that runs an AI agent against the guideline. For a `generative` or `manual` rule, `checks` is optional and applies the statement: an eval config, the tool that flags cases, or a checklist step, as a `to`. Nothing constrains the runner: DSDS names the check and points at the thing that proves it.
+
+### A tool, written once
+
+When many guidelines share one lint plugin, test suite or eval set, document the tool as its own entry and point each check at it with `to`. Each rule the tool reports is a `definitions` item whose `term` is the exact name the tool prints, so a failure in a CI log leads straight to the guideline it breaks. `platform` says which code base a check runs on.
+
+```yaml
+- kind: entry
+  id: eslint-plugin-acme
+  name: Acme ESLint plugin
+  description: Lint rules for the Acme design system.
+  metadata:
+    group: tool.lint
+  sections:
+    - kind: definitions
+      for: all
+      items:
+        - id: icon-button-needs-label
+          term: acme/icon-button-needs-label
+          definition: Fails when an icon-only button has no accessible name.
+  source: npm:@acme/eslint-plugin
+```
+
+```yaml
+checks:
+  - kind: programmatic
+    to: eslint-plugin-acme#icon-button-needs-label
+    platform: react
+```
 
 ## Standards and evidence
 

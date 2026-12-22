@@ -233,7 +233,21 @@ function checkFileExists(href, filePath, report, label, pointer, { baseDir, hint
 
 const filePart = (href) => href.split("#")[0].split("?")[0];
 
-// Where a component's relative `source` paths start from: the folder a system's metadata.sourceRoot names,
+// DSDS-11 for one ref found by findFileHrefRefs. A `rel: source` path is a source path, so it starts
+// from sourceRoot like any `source` field; a `rel: file` path is another DSDS document, so it starts
+// from this one.
+function checkRefPath({ href, rel, pointer }, label, report, opts) {
+  if (rel === "source") {
+    const sourceDir = sourceBaseDir(opts);
+    if (sourceDir === null) return; // a URL sourceRoot can't be looked inside
+    checkFileExists(href, opts.filePath, report, label, pointer, { baseDir: sourceDir });
+    return;
+  }
+  checkFileExists(href, opts.filePath, report, label, pointer);
+  if (rel === "file") checkFileRefTarget(href, opts.filePath, report, label.replace(/ \(rel: file\)$/, ""), pointer);
+}
+
+// Where relative `source` paths start from: the folder a system's metadata.sourceRoot names,
 // read from the document that holds that system entry. undefined when no system in view sets
 // one; null when it's a URL, which this check can't look inside.
 function sourceBaseDir(opts) {
@@ -326,17 +340,14 @@ function sourceEntries(entity) {
 function validateFileRefs(entity, report, opts) {
   if (!opts.filePath) return;
   const base = opts.pointer || "";
-  // Components keep their sourceRoot-aware check: a relative path starts from the system's
-  // metadata.sourceRoot, and is skipped when the root is unknown in a single-file validation.
-  const componentBaseDir = entity.kind === "component" ? sourceBaseDir(opts) : undefined;
-  const hint = componentBaseDir === undefined ? "if the code lives somewhere else, set the system's metadata.sourceRoot and validate this file together with the document that holds it" : undefined;
+  // Every kind's `source` starts from the system's metadata.sourceRoot when one is in view, and from
+  // this document's folder otherwise. A sourceRoot that's a URL can't be looked inside, so its
+  // paths are skipped.
+  const sourceDir = sourceBaseDir(opts);
+  const hint = sourceDir === undefined ? "if the file lives somewhere else, set the system's metadata.sourceRoot and validate this file together with the document that holds it" : undefined;
   for (const src of sourceEntries(entity)) {
-    if (entity.kind === "component") {
-      if (componentBaseDir === null) continue;
-      checkFileExists(refHref(src.target), opts.filePath, report, `"${entity.id}" ${src.label}`, `${base}${src.pointer}`, { baseDir: componentBaseDir, hint });
-    } else {
-      checkFileExists(refHref(src.target), opts.filePath, report, `"${entity.id}" ${src.label}`, `${base}${src.pointer}`);
-    }
+    if (sourceDir === null) continue;
+    checkFileExists(refHref(src.target), opts.filePath, report, `"${entity.id}" ${src.label}`, `${base}${src.pointer}`, { baseDir: sourceDir, hint });
   }
   // Exclude source from this generic walk - already checked
   // explicitly above, regardless of whether they use the bare-string or
@@ -345,10 +356,7 @@ function validateFileRefs(entity, report, opts) {
   const { source, ...rest } = entity;
   const fileHrefs = [];
   findFileHrefRefs(rest, fileHrefs, base);
-  for (const { href, rel, pointer } of fileHrefs) {
-    checkFileExists(href, opts.filePath, report, `"${entity.id}" ref (rel: ${rel})`, pointer);
-    if (rel === "file") checkFileRefTarget(href, opts.filePath, report, `"${entity.id}" ref`, pointer);
-  }
+  for (const found of fileHrefs) checkRefPath(found, `"${entity.id}" ref (rel: ${found.rel})`, report, opts);
 }
 
 // The current spec version, read back out of any loaded schema's own $id rather than
@@ -517,6 +525,7 @@ function validateEntry(entry, report, opts = {}) {
   if (opts.standalone) {
     validateItemRefs(entry, report, opts);
     validateRefPlacement(entry, report, opts);
+    validateCheckTargets(entry, report, opts);
     validateComboTargets(entry, report, opts);
     validateSameAsLevels(entry, report, opts);
   }
@@ -692,11 +701,11 @@ function validateSemanticRules(entry, report, base) {
     });
   });
 
-  // A programmatic or discriminative check needs an `href` at something that runs outside the
-  // document - a test, a lint rule, or a config that runs a model. A checklist step (a `to`) is a
-  // person checking by hand, so it doesn't count. Doesn't require the target to resolve. Generative
-  // and manual checks are judged against the statement, so they need no pointer.
-  const runsOutside = (r) => typeof r === "string" || (r && typeof r === "object" && typeof r.href === "string");
+  // A programmatic or discriminative check needs to say what runs it: an `href` at a test, lint rule
+  // or config, or a `to` at the tool's entry or one of its rules. Doesn't require the target to
+  // resolve here; validateCheckTargets() checks what a `to` lands on, once every entry is known.
+  // Generative and manual checks are judged against the statement, so they need no pointer.
+  const runsOutside = (r) => typeof r === "string" || (r && typeof r === "object" && (typeof r.href === "string" || typeof r.to === "string"));
   for (const [si, section] of sections.entries()) {
     if (section.kind !== "guidelines") continue;
     for (const [i, item] of (section.items || []).entries()) {
@@ -715,7 +724,7 @@ function validateSemanticRules(entry, report, base) {
       checks.forEach((check, ci) => {
         if (check && typeof check === "object" && (check.kind === "programmatic" || check.kind === "discriminative") && !runsOutside(check)) {
           report.error(
-            `entry "${entry.id}" ${section.kind} item[${i}] checks[${ci}] is ${check.kind} but has no test, lint rule, or config that runs it (an \`href\`)`,
+            `entry "${entry.id}" ${section.kind} item[${i}] checks[${ci}] is ${check.kind} but doesn't say what runs it (an \`href\` to a test, lint rule or config, or a \`to\` naming the tool)`,
             { rule: RULES.CHECKED_BY_NEEDS_REF, pointer: `${base}/sections/${si}/items/${i}/checks/${ci}` },
           );
         }
@@ -754,10 +763,7 @@ function validateBase(doc, report, opts = {}) {
   if (opts.filePath) {
     const docFileHrefs = [];
     findFileHrefRefs(doc.refs, docFileHrefs, "/refs");
-    for (const { href, rel, pointer } of docFileHrefs) {
-      checkFileExists(href, opts.filePath, report, `base document ref (rel: ${rel})`, pointer);
-      if (rel === "file") checkFileRefTarget(href, opts.filePath, report, "base document ref", pointer);
-    }
+    for (const found of docFileHrefs) checkRefPath(found, `base document ref (rel: ${found.rel})`, report, opts);
   }
 
   // Everything below reads entries, so it needs `entries` and `shared` to be lists of mappings.
@@ -852,10 +858,26 @@ function validateBase(doc, report, opts = {}) {
         );
       }
     }
+    // A guideline's checks can name a platform too, in an entry or a shared entry.
+    for (const [entity, entityPointer] of entitiesWithPointers(doc)) {
+      listOf(entity.sections).forEach((section, si) => {
+        if (!section || section.kind !== "guidelines") return;
+        listOf(section.items).forEach((item, ii) => {
+          listOf(item && item.checks).forEach((check, ci) => {
+            if (!check || typeof check !== "object" || typeof check.platform !== "string" || known.has(check.platform)) return;
+            report.error(
+              `entry "${entity.id}" guidelines item[${ii}] checks[${ci}] declares platform "${check.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
+              { rule, pointer: `${entityPointer}/sections/${si}/items/${ii}/checks/${ci}/platform` },
+            );
+          });
+        });
+      });
+    }
   }
 
   validateItemRefs(doc, report, opts);
   validateRefPlacement(doc, report, opts);
+  validateCheckTargets(doc, report, opts);
   validateComboTargets(doc, report, opts);
   validateSameAsLevels(doc, report, opts);
   validateGraphCycles(doc, report);
@@ -1142,6 +1164,41 @@ function reportMisfiled(refs, fields, label, pointer, report) {
       fix: `Move it to \`${field}\`, without its \`rel\`: the field says what kind of pointer it is.`,
     });
   });
+}
+
+// DSDS-03, second half: a `to` on a programmatic or discriminative check has to land on a tool - an
+// entry, or a `definitions` item for one of its rules. A checklist step, a guideline or a trait
+// can't run anything. Only checked once the target resolves; DSDS-05 and DSDS-08 report the rest.
+function validateCheckTargets(doc, report, opts = {}) {
+  const localEntities = entriesIn(doc);
+  const books = addressBook(localEntities);
+  const { hasWiderScope, widerEntities } = resolveWiderScope(doc, new Set(localEntities.map((e) => e.id)), opts);
+  const widerBooks = hasWiderScope ? addressBook(widerEntities) : new Map();
+  const bookOf = (id) => books.get(id) || widerBooks.get(id);
+
+  for (const [entity, entityPointer] of entitiesWithPointers(doc)) {
+    listOf(entity.sections).forEach((section, si) => {
+      if (!section || section.kind !== "guidelines") return;
+      listOf(section.items).forEach((item, ii) => {
+        listOf(item && item.checks).forEach((check, ci) => {
+          if (!check || typeof check !== "object" || typeof check.to !== "string") return;
+          if (check.kind !== "programmatic" && check.kind !== "discriminative") return;
+          if (typeof check.href === "string") return; // the href already says what runs it
+          const hash = check.to.indexOf("#");
+          if (hash === -1) return; // a whole entry is the tool itself
+          const book = bookOf(check.to.slice(0, hash));
+          const { candidate } = book ? resolveAddress(book, check.to.slice(hash + 1)) : {};
+          if (!candidate || (candidate.type === "item" && candidate.sectionKind === "definitions")) return;
+          const what = candidate.type === "item" ? `a ${candidate.sectionKind} item` : `a ${candidate.type}`;
+          report.error(`"${entity.id}" guidelines item[${ii}] checks[${ci}] is ${check.kind}, but its \`to\` "${check.to}" names ${what}, which can't run a check`, {
+            rule: RULES.CHECKED_BY_NEEDS_REF,
+            pointer: `${entityPointer}/sections/${si}/items/${ii}/checks/${ci}/to`,
+            fix: "Point `to` at the tool's entry, or at the `definitions` item for one of its rules. A checklist step belongs on a `manual` check.",
+          });
+        });
+      });
+    });
+  }
 }
 
 function validateRefPlacement(doc, report, opts = {}) {

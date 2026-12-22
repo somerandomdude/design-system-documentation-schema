@@ -107,6 +107,17 @@ A document already in the 0.20 YAML shape takes a different script: `scripts/too
 
 `scripts/tools/migrate-to-0.25.js <files-or-dirs…> [--dry-run]` brings a 0.24 document to 0.25.0. It moves each `checkedBy` value onto the item's checks as their `kind`, gives a check with no `checkedBy` the kind its `role` implies, turns a bare-string check into `{kind, href}`, and renames a component's `sourceFiles` to `source` (each `file` becomes `href`). A 0.23 document with `checkedBy: automated` is handled too. It reports, and doesn't guess at, `checkedBy: assisted`, a check whose kind it can't tell, and a component with both `sourceFiles` and `source`. It re-serialises each changed file, which keeps comments but can rejoin wrapped prose, so run `dsds-format` afterward.
 
+## Migrating a 0.25.x document
+
+There's no script, since nothing moves or gets renamed. A 0.25 document fails on 0.26.0 in two cases, and both are quick to fix by hand:
+
+- **An id is used twice inside one entry** (`DSDS-04`). This covers item, example, trait and trait value ids. Rename one of them.
+- **A platform has more than one `source` or `imports` entry, and they don't each have a `role`** (`DSDS-26`). Give each one a `role` that says which it is, such as `split variant`.
+
+One more change moves paths without failing validation: if your system sets `metadata.sourceRoot`, a token's, theme's or other non-component entry's `source` now starts from there too, and so does every `rel: source` ref. If those files sit next to your docs instead, `DSDS-11` warns; move the files, or write the path from `sourceRoot`.
+
+Also worth doing before 1.0: set `default` on any enum trait that relies on its first value being the default. That fallback is removed at 1.0.
+
 ## Designed to grow without a version bump
 
 A handful of fields accept any string matching a pattern, instead of a fixed list of allowed values — so adding a new value never needs a schema change. Safe to build tooling around, but don't treat today's set as complete:
