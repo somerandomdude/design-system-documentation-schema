@@ -525,7 +525,6 @@ function validateEntry(entry, report, opts = {}) {
   if (opts.standalone) {
     validateItemRefs(entry, report, opts);
     validateRefPlacement(entry, report, opts);
-    validateCheckTargets(entry, report, opts);
     validateComboTargets(entry, report, opts);
     validateSameAsLevels(entry, report, opts);
   }
@@ -701,11 +700,17 @@ function validateSemanticRules(entry, report, base) {
     });
   });
 
-  // A programmatic or discriminative check needs to say what runs it: an `href` at a test, lint rule
-  // or config, or a `to` at the tool's entry or one of its rules. Doesn't require the target to
-  // resolve here; validateCheckTargets() checks what a `to` lands on, once every entry is known.
+  // A programmatic or discriminative check needs to say what runs it: an `href`, or a `to` at any
+  // entry or item. Doesn't require the target to resolve here (DSDS-05 and DSDS-08 do that).
   // Generative and manual checks are judged against the statement, so they need no pointer.
-  const runsOutside = (r) => typeof r === "string" || (r && typeof r === "object" && (typeof r.href === "string" || typeof r.to === "string"));
+  forEachCheck(entry, base, (check, { pointer, ii, ci }) => {
+    if ((check.kind === "programmatic" || check.kind === "discriminative") && typeof check.href !== "string" && typeof check.to !== "string") {
+      report.error(
+        `entry "${entry.id}" guidelines item[${ii}] checks[${ci}] is ${check.kind} but doesn't say what runs it (an \`href\`, or a \`to\` naming an entry or item that does)`,
+        { rule: RULES.CHECKED_BY_NEEDS_REF, pointer },
+      );
+    }
+  });
   for (const [si, section] of sections.entries()) {
     if (section.kind !== "guidelines") continue;
     for (const [i, item] of (section.items || []).entries()) {
@@ -718,22 +723,8 @@ function validateSemanticRules(entry, report, base) {
           { pointer: `${base}/sections/${si}/items/${i}/checkedBy`, fix: "Remove checkedBy and give each checks entry a kind, or run scripts/tools/migrate-to-0.25.js." },
         );
       }
-      const checks = Array.isArray(item.checks) ? item.checks : [];
-      // DSDS-03: a programmatic check, or a discriminative one (a trained model run from a config), needs a
-      // pointer at what runs it. A generative or manual check is judged against the statement instead.
-      checks.forEach((check, ci) => {
-        if (check && typeof check === "object" && (check.kind === "programmatic" || check.kind === "discriminative") && !runsOutside(check)) {
-          report.error(
-            `entry "${entry.id}" ${section.kind} item[${i}] checks[${ci}] is ${check.kind} but doesn't say what runs it (an \`href\` to a test, lint rule or config, or a \`to\` naming the tool)`,
-            { rule: RULES.CHECKED_BY_NEEDS_REF, pointer: `${base}/sections/${si}/items/${i}/checks/${ci}` },
-          );
-        }
-      });
     }
   }
-
-
-
 }
 
 // base.schema.yaml's entries/shared items dispatch per kind too, so a bad one shows up in Ajv's
@@ -859,25 +850,17 @@ function validateBase(doc, report, opts = {}) {
       }
     }
     // A guideline's checks can name a platform too, in an entry or a shared entry.
-    for (const [entity, entityPointer] of entitiesWithPointers(doc)) {
-      listOf(entity.sections).forEach((section, si) => {
-        if (!section || section.kind !== "guidelines") return;
-        listOf(section.items).forEach((item, ii) => {
-          listOf(item && item.checks).forEach((check, ci) => {
-            if (!check || typeof check !== "object" || typeof check.platform !== "string" || known.has(check.platform)) return;
-            report.error(
-              `entry "${entity.id}" guidelines item[${ii}] checks[${ci}] declares platform "${check.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
-              { rule, pointer: `${entityPointer}/sections/${si}/items/${ii}/checks/${ci}/platform` },
-            );
-          });
-        });
-      });
-    }
+    forEachCheck(doc, "", (check, { entity, ii, ci, pointer }) => {
+      if (typeof check.platform !== "string" || known.has(check.platform)) return;
+      report.error(
+        `entry "${entity.id}" guidelines item[${ii}] checks[${ci}] declares platform "${check.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
+        { rule, pointer: `${pointer}/platform` },
+      );
+    });
   }
 
   validateItemRefs(doc, report, opts);
   validateRefPlacement(doc, report, opts);
-  validateCheckTargets(doc, report, opts);
   validateComboTargets(doc, report, opts);
   validateSameAsLevels(doc, report, opts);
   validateGraphCycles(doc, report);
@@ -1166,35 +1149,16 @@ function reportMisfiled(refs, fields, label, pointer, report) {
   });
 }
 
-// DSDS-03, second half: a `to` on a programmatic or discriminative check has to land on a tool - an
-// entry, or a `definitions` item for one of its rules. A checklist step, a guideline or a trait
-// can't run anything. Only checked once the target resolves; DSDS-05 and DSDS-08 report the rest.
-function validateCheckTargets(doc, report, opts = {}) {
-  const localEntities = entriesIn(doc);
-  const books = addressBook(localEntities);
-  const { hasWiderScope, widerEntities } = resolveWiderScope(doc, new Set(localEntities.map((e) => e.id)), opts);
-  const widerBooks = hasWiderScope ? addressBook(widerEntities) : new Map();
-  const bookOf = (id) => books.get(id) || widerBooks.get(id);
-
-  for (const [entity, entityPointer] of entitiesWithPointers(doc)) {
+// Calls fn for every check object on a guidelines item. Give it a base document (every
+// entry and shared entry) or a single entry plus its pointer. fn gets the check and where it sits.
+function forEachCheck(doc, base, fn) {
+  const found = typeof doc.schemaVersion === "undefined" ? [[doc, base]] : entitiesWithPointers(doc);
+  for (const [entity, entityPointer] of found) {
     listOf(entity.sections).forEach((section, si) => {
       if (!section || section.kind !== "guidelines") return;
       listOf(section.items).forEach((item, ii) => {
         listOf(item && item.checks).forEach((check, ci) => {
-          if (!check || typeof check !== "object" || typeof check.to !== "string") return;
-          if (check.kind !== "programmatic" && check.kind !== "discriminative") return;
-          if (typeof check.href === "string") return; // the href already says what runs it
-          const hash = check.to.indexOf("#");
-          if (hash === -1) return; // a whole entry is the tool itself
-          const book = bookOf(check.to.slice(0, hash));
-          const { candidate } = book ? resolveAddress(book, check.to.slice(hash + 1)) : {};
-          if (!candidate || (candidate.type === "item" && candidate.sectionKind === "definitions")) return;
-          const what = candidate.type === "item" ? `a ${candidate.sectionKind} item` : `a ${candidate.type}`;
-          report.error(`"${entity.id}" guidelines item[${ii}] checks[${ci}] is ${check.kind}, but its \`to\` "${check.to}" names ${what}, which can't run a check`, {
-            rule: RULES.CHECKED_BY_NEEDS_REF,
-            pointer: `${entityPointer}/sections/${si}/items/${ii}/checks/${ci}/to`,
-            fix: "Point `to` at the tool's entry, or at the `definitions` item for one of its rules. A checklist step belongs on a `manual` check.",
-          });
+          if (check && typeof check === "object") fn(check, { entity, ii, ci, pointer: `${entityPointer}/sections/${si}/items/${ii}/checks/${ci}` });
         });
       });
     });

@@ -189,13 +189,13 @@ When a `kind: system` entry lists `metadata.platforms`, every `platform` used an
 
 *Checked by `dsds-validate`.*
 
-A `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to say what runs it. That's an `href` to the test, lint rule or config, or a `to` naming the tool: the tool's entry, or the `definitions` item for one of its rules. A `to` that lands on anything else, such as a checklist step, doesn't count, because a person works through a step. Without one of these, the check is a label nobody can verify. `generative` and `manual` checks are judged against the statement, so they don't need one.
+A `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to say what runs it: an `href` to the test, lint rule or config, or a `to` naming the entry or item that describes it. Without one, the check is a label nobody can verify. `generative` and `manual` checks are judged against the statement, so they don't need one.
 
-**How to fix:** Add an `href` to the test, lint rule or config that runs the check, or a `to` naming the tool's entry or one of its rules. If nothing runs it, change the check's `kind` to `generative` (a model judges the statement) or `manual` (a person).
+**How to fix:** Add an `href` to the test, lint rule or config that runs the check, or a `to` naming the entry or item that describes it. If nothing runs it, change the check's `kind` to `generative` (a model judges the statement) or `manual` (a person).
 
 **Note:** This only checks that such a pointer exists, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
 
-**Example that breaks it:** [`DSDS-03-check-discriminative-needs-ref.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-ref.yaml), [`DSDS-03-check-programmatic-needs-href.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-href.yaml), [`DSDS-03-check-to-step.yaml`](/examples/invalid/DSDS-03-check-to-step.yaml)
+**Example that breaks it:** [`DSDS-03-check-discriminative-needs-ref.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-ref.yaml), [`DSDS-03-check-programmatic-needs-href.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-href.yaml)
 
 ### DSDS-04
 
@@ -287,9 +287,9 @@ An item that reuses another with `same-as` takes the target's `level`, so it doe
 
 *Checked by `dsds-validate`.*
 
-A relative path should point at a real file. That covers the `source` of any entry (each item's `href`), and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A source path (any entry's `source`, or a `rel: source` ref) starts from the system's `metadata.sourceRoot` when the validator can see it (in the same document, or in a file validated in the same run), and from the document's own folder otherwise. A `sourceRoot` that's a URL isn't checked. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped.
+A relative path should point at a real file. That covers the `source` of any entry (each item's `href`), and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A source path starts from the system's `metadata.sourceRoot` when the validator can see it (in the same document, or in a file validated in the same run), and from the document's own folder otherwise. A `sourceRoot` that's a URL isn't checked. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped.
 
-**How to fix:** Fix the path so it's correct relative to this document's folder (or, for a `source` or a `rel: source` ref, the system's `sourceRoot` when it's set), or remove the reference if the file is gone. If the files live in another repository, set `metadata.sourceRoot` on the system entry.
+**How to fix:** Fix the path so it's correct relative to this document's folder (or to `sourceRoot` for a source path), or remove the reference if the file is gone. If the files live in another repository, set `metadata.sourceRoot` on the system entry.
 
 **Note:** A warning, which becomes a failure with `--strict`, like `DSDS-05`, `DSDS-08` and `DSDS-09`. It's opt-in for a similar reason: it's the one rule that opens files the validator otherwise wouldn't read.
 

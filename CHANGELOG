@@ -6,30 +6,23 @@ All notable changes to the DSDS specification are documented in this file.
 
 ## [0.26.0] — unreleased
 
-**A breaking release.** Two rules now reject documents that used to validate: an id used twice inside one entry (DSDS-04), and a platform with several sources or imports that don't each have a `role` (DSDS-26). Neither needs a script to fix; the Stability page's "Migrating a 0.25.x document" says what to change. 0.25.2 was prepared but never released, so its changes ship here.
+**Breaking.** Two rules now reject documents that used to validate: a repeated id inside one entry (DSDS-04), and a platform with several sources or imports that don't each have a `role` (DSDS-26). Migration steps are on the Stability page. 0.25.2 was never released, so its changes ship here.
 
 ### Breaking
 
-- **Every id in an entry must be unique (DSDS-04).** Items, examples, traits and trait values share one address space inside an entry, so a repeated id is an error, reported at the second one. Ids made from an item's text, or inherited through `same-as`, aren't counted. Rename the repeated id.
-- **`sourceRoot` applies to every source path.** It used to apply only to a component's `source`. Now every entry kind's `source` (a token's or theme's DTCG file, a tool entry's config) and every `rel: source` ref, on an entry, an item, an example or the base document, start from the system's `metadata.sourceRoot` when it's set. Other paths, like `rel: file`, still start from their own document. In a project that sets `sourceRoot` and keeps its DTCG files next to the docs, those paths now resolve differently: move the files, or write the path from `sourceRoot`. The same goes for `rel: source` refs. DSDS-11 is a warning, so this doesn't fail validation without `--strict`.
-- **A repeated platform needs a `role` on each source or import (DSDS-26).** A component can now list several sources or imports for one platform (see below), and each needs a `role`, such as `split variant`, with no two the same. Sources and imports are counted separately, so one of each for a platform needs no role.
+- **Every id in an entry must be unique (DSDS-04).** Items, examples, traits and trait values share one address space. Ids made from an item's text, or inherited through `same-as`, aren't counted.
+- **`sourceRoot` applies to every source path.** It used to apply only to a component's `source`. Now every entry's `source` and every `rel: source` ref start from `metadata.sourceRoot` when it's set. Other paths, like `rel: file`, still start from their own document. DSDS-11 is a warning, so this only fails with `--strict`.
+- **A repeated platform needs a `role` on each source or import (DSDS-26).** Sources and imports are counted separately.
 
 ### Added
 
-- **A check can point at the tool that runs it.** A `programmatic` or `discriminative` check can name what runs it with a `to`, instead of an `href`. Write the tool once as an entry, such as a lint plugin, test suite, eval set or classifier, with a `definitions` item for each rule it reports. The item's `term` is the exact name the tool prints. The check then points at the rule (`eslint-plugin-acme#icon-button-needs-label`) or the whole tool (`icon-classifier`). DSDS-03 accepts this, and rejects a `to` that lands on anything else, such as a checklist step. `metadata.group` lists `tool` as a common first part. The Quick Start has a new section on it, with a worked example.
-- **A check can name the `platform` it runs on.** DSDS-02 checks it against `metadata.platforms`, in entries and shared entries. From [#65](https://github.com/somerandomdude/design-system-documentation-schema/pull/65) by Tom Sherman.
-- **A component can list several sources or imports for one platform** ([#70](https://github.com/somerandomdude/design-system-documentation-schema/issues/70)). One platform can be built from several classes, such as one per variant. DSDS-01, which allowed one source per platform, is retired; its id is kept so it's never reused. `imports` gets the same `role` field `source` has.
-- **A trait can name its default with `default`** ([#69](https://github.com/somerandomdude/design-system-documentation-schema/issues/69)). An enum trait sets it to the id of one of its values, such as `default: primary`, and the validator checks the value exists (DSDS-05). A boolean trait sets `default: true` or `default: false`; leaving it out means no default is stated. If an enum trait has no `default`, its first value is still the default, as before. That fallback is removed at 1.0. The resolver reports each default, and marks the first-value fallback with `defaultImplied: true`.
-- **A trait can name the `platforms` it applies to.** Leave it out for a trait that applies everywhere. Each platform must be in `metadata.platforms` (DSDS-02).
-- **A trait value can reuse another trait value with `same-as`.** Put `rel: same-as` in the value's `refs`, pointing at another value (`button#variant.primary`). The value takes the target's `name`, `description` and `examples`, and keeps its own `id`, `status` and `since`. It can then leave out its own `description`. A value can only reuse a value (DSDS-25), and a loop through values is DSDS-06. The resolver gives a reusing value its `content`.
-- **`common/platform` is a new shared definition.** It holds one platform name and, in `$defs/list`, a list of them. A `source`, an `imports` entry, a status, a check, the system's `metadata.platforms` and a trait's `platforms` all use it. What each accepts is unchanged.
-
-`refines` already worked with a trait value as its target, so it didn't change.
-
-### Held for later
-
-- **`lint:` hrefs** from #65, and their advisory rule, wait until the discussion on that PR settles. If they come back, the advisory rule takes DSDS-27, since DSDS-26 is now `SOURCE_ROLE`.
-- **How relative paths are resolved** (`/` and `//`, percent-decoding, a colon in the first segment), raised in #65, and the rest of the `sourceRoot` work (checking more kinds of path, and an opt-in for a `sourceRoot` outside the documents' folder) are planned for a later release.
+- **A check can point at what runs it with `to`.** A `programmatic` or `discriminative` check can name any entry, or an item in one, instead of an `href`. DSDS-05 checks that it resolves. See the Quick Start.
+- **A check can name its `platform`.** Checked against `metadata.platforms` (DSDS-02). From [#65](https://github.com/somerandomdude/design-system-documentation-schema/pull/65) by Tom Sherman.
+- **A component can list several sources or imports for one platform** ([#70](https://github.com/somerandomdude/design-system-documentation-schema/issues/70)). DSDS-01 is retired, and its id is never reused. `imports` gets the `role` field `source` has.
+- **A trait can name its `default`** ([#69](https://github.com/somerandomdude/design-system-documentation-schema/issues/69)). An enum's `default` is one of its value ids (DSDS-05); a boolean's is `true` or `false`. An enum without one still defaults to its first value, until 1.0. The resolver reports it, with `defaultImplied: true` for the fallback.
+- **A trait can name the `platforms` it applies to** (DSDS-02).
+- **A trait value can reuse another with `same-as`,** pointing at another value (`button#variant.primary`). It takes that value's `name`, `description` and `examples`, and can leave out its own `description`. Only a value can reuse a value (DSDS-25); a loop is DSDS-06.
+- **`common/platform` is a new shared definition** for one platform name, and a list of them. What each field accepts is unchanged.
 
 ---
 

@@ -28,11 +28,11 @@ $comment: >-
   catch-all for every other kind, each with its own `rel`.
 
   `checks` says how the rule is checked: one entry per check, each with a
-  `kind` (`programmatic`, `discriminative`, `generative` or `manual`) and a
-  pointer at what runs it (`href`, or `to` for a checklist step). A rule judged
-  by a model or a person (`generative` or `manual`) is judged against its
-  `statement`, so it needs one. `example` always matches `level`, so there's no
-  need for a separate pass/fail flag.
+  `kind` (`programmatic`, `discriminative`, `generative` or `manual`). A
+  `programmatic` or `discriminative` check must say what runs it (DSDS-03). A
+  `generative` or `manual` check is judged against the `statement`.
+  `example` always matches `level`, so there's no need for a separate
+  pass/fail flag.
 
   An item with no `statement` and a `relates-to` link (just `level` plus
   the `refs` entry) is intentional: it says "this rule exists,
@@ -74,12 +74,9 @@ $defs:
     $comment: >-
       Add a check for each way the rule is checked. In cases a person reviews what a
       test flags, that's two checks: the test, then a `manual` check with a `note`
-      instructing what to review. A `programmatic` or `discriminative` check needs to
-      say what runs it (DSDS-03): an `href` to the test, lint rule or config, or a `to`
-      naming the tool's entry or one of its rules. Write a tool once as an entry, with a
-      `definitions` item for each rule it reports, and point every check that uses it
-      there. A `generative` or `manual` check judges the rule primarily by its
-      `statement`, but a `steps` item can be linked to provide an instructional checklist.
+      instructing what to review. A `programmatic` or `discriminative` check must say
+      what runs it (DSDS-03). A `generative` or `manual` check judges the rule primarily
+      by its `statement`, but a `steps` item can be linked to provide an instructional checklist.
     example:
       kind: programmatic
       href: ./tests/button.a11y.test.ts
@@ -103,13 +100,12 @@ $defs:
         example: ./tests/button.a11y.test.ts
       to:
         $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/to
-        description: "Something in the project behind this check: the tool that runs it, one of the tool's rules, or a checklist step that guides a person's review."
+        description: "Something in the project behind this check: what runs it, or a checklist step that guides a person's review."
         $comment: >-
-          On a `programmatic` or `discriminative` check, point at the tool's entry
-          (`icon-classifier`) or at the `definitions` item for one of its rules
-          (`eslint-plugin-acme#icon-button-needs-label`). That satisfies DSDS-03. A
-          checklist step doesn't, because a person works through it, so use it on a
-          `manual` check. A `manual` check can have a `to`, an `href`, both, or neither.
+          Any entry, or an item in one, such as `icon-classifier` or
+          `eslint-plugin-acme#icon-button-needs-label`. On a `programmatic` or
+          `discriminative` check, it satisfies DSDS-03. A `manual` check can have a `to`,
+          an `href`, both, or neither.
         example: eslint-plugin-acme#icon-button-needs-label
       role:
         $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/role
