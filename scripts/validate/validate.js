@@ -612,8 +612,39 @@ function validateUndeclaredFields(entry, report, base) {
 
 // Checks that can't be expressed as a single item's own fields - they need to see across an
 // entry's sections (or its own top-level fields) at once.
+// DSDS-04, within one entry: every id written by hand (an item's, an example's, a trait's, a value's)
+// must be unique in that entry, since they share one address space (processing model §2). Ids derived
+// from text and ids inherited through same-as are left out: two different rules can read the same.
+function validateEntryIds(entry, report, base) {
+  for (const [address, candidates] of itemAddresses(entry)) {
+    const written = candidates.filter((c) => c.source === "explicit" || c.source === "trait");
+    const [first, ...rest] = written;
+    for (const dup of rest) {
+      report.error(`"${entry.id}" declares the id "${address}" more than once (${first.pointer} and ${dup.pointer}) - ids in one entry share one address space`, {
+        rule: RULES.UNIQUE_ENTRY_ID,
+        pointer: `${base}${dup.pointer}/id`,
+        fix: "Give each one its own `id`, so every id in the entry is different.",
+      });
+    }
+  }
+}
+
 function validateSemanticRules(entry, report, base) {
+  validateEntryIds(entry, report, base);
   const sections = entry.sections || [];
+
+  // An enum trait's `default` names one of its own values. The schema can't see the other values
+  // from there, so this checks it, under DSDS-05 like any address that names nothing.
+  listOf(entry.traits).forEach((trait, ti) => {
+    if (!trait || trait.kind !== "enum" || typeof trait.default !== "string") return;
+    const values = listOf(trait.values);
+    if (values.some((v) => v && v.id === trait.default)) return;
+    report.error(`"${entry.id}" trait "${trait.id}" has default "${trait.default}", which is not one of its values [${values.map((v) => v && v.id).join(", ")}]`, {
+      rule: RULES.ITEM_REF_RESOLVES,
+      pointer: `${base}/traits/${ti}/default`,
+      fix: "Set `default` to the id of one of the trait's values, or leave it out.",
+    });
+  });
 
   // A programmatic or discriminative check needs an `href` at something that runs outside the
   // document - a test, a lint rule, or a config that runs a model. A checklist step (a `to`) is a
@@ -763,6 +794,16 @@ function validateBase(doc, report, opts = {}) {
             `entry "${entry.id}" imports[${i}] declares platform "${item.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
             { rule, pointer: `/entries/${ei}/imports/${i}/platform` },
           );
+        }
+      }
+      for (const [ti, trait] of listOf(entry.traits).entries()) {
+        const platforms = trait && typeof trait === "object" && Array.isArray(trait.platforms) ? trait.platforms : [];
+        for (const [pi, platform] of platforms.entries()) {
+          if (known.has(platform)) continue;
+          report.error(`entry "${entry.id}" traits[${ti}] declares platform "${platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`, {
+            rule,
+            pointer: `/entries/${ei}/traits/${ti}/platforms/${pi}`,
+          });
         }
       }
       // status is either a single object or a list, one entry per platform - normalize to an array and check each.

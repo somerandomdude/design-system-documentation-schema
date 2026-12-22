@@ -17,7 +17,7 @@
   description: >-
     When a `kind: system` entry lists `metadata.platforms`, every
     `platform` used anywhere in the document has to be on that list. That
-    includes a component's `source` and `imports` entries, and a
+    includes a component's `source`, `imports` and `traits` entries, and a
     status.
   fix: >-
     Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
@@ -43,11 +43,15 @@
 - id: DSDS-04
   name: UNIQUE_ENTRY_ID
   enforcement: semantic
-  title: Entry and shared ids are unique within a document.
+  title: Entry and shared ids are unique within a document, and every id is unique within its entry.
   description: >-
     `entries` and `shared` draw their ids from the same pool. A ref like
     `entryId#itemId` can't say which of the two lists it means. So no two
-    entries can share an `id`, whichever list each one is in.
+    entries can share an `id`, whichever list each one is in. Inside one
+    entry, every id a person wrote must also be unique: an item's, an
+    example's, a trait's and a value's. A trait's value is addressed as
+    `trait.value`, so two values of one trait can't share an id either. An
+    id made from an item's text, or inherited through `same-as`, is left out.
   fix: >-
     Rename one of the entries so every id across `entries` and `shared` is different.
 
@@ -65,7 +69,7 @@
     is in `shared` or `entries`. Since 0.23.0 it also checks the target of
     an inline link in a Markdown field, like
     `[focus visible](dsds:shared-a11y#focus-visible)` (processing model
-    §2.4).
+    §2.4). An enum trait's `default`, if it has one, must name one of that trait's values.
   fix: >-
     Change the part after `#` to an address that exists on the target entry, or give the item you mean that `id`. If it names two things, give one of them its own `id`. In an inline link, fix the part after `#` in the `dsds:` URL the same way.
 

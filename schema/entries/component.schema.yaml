@@ -27,8 +27,8 @@ allOf:
           required: [platform, code]
           properties:
             platform:
-              $ref: https://designsystemdocspec.org/v0.25.2/common/id.schema.yaml
-              description: The platform this applies to. When the document declares a `metadata.platforms` list, this MUST be one of its entries.
+              $ref: https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml
+              description: The platform this import is for.
               example: react
             code:
               type: string
@@ -89,6 +89,15 @@ allOf:
                     refs:
                       $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/list
                       description: "Pointers to resources for this trait: a design tool entry, a source file, or a verifying test."
+                    platforms:
+                      $ref: https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml#/$defs/list
+                      description: The platforms this trait applies to. Leave it out when the trait applies on every platform.
+                    default:
+                      type: boolean
+                      description: Whether this toggle starts on. Leave it out when the trait has no default.
+                      $comment: >-
+                        Unlike an enum trait, a boolean has no fallback. A missing `default` means no default is
+                        stated, not `false`.
               unevaluatedProperties: false
             - allOf:
                 - $ref: "https://designsystemdocspec.org/v0.25.2/entries/component.schema.yaml#/$defs/traitValue"
@@ -109,10 +118,24 @@ allOf:
                     refs:
                       $ref: https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/list
                       description: "Pointers to resources for this dimension as a whole: a design tool entry, a source file, or a verifying test."
+                    platforms:
+                      $ref: https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml#/$defs/list
+                      description: The platforms this trait applies to. Leave it out when the trait applies on every platform.
+                      $comment: >-
+                        Keep a trait's `id` unique within its component (DSDS-04). A trait that differs by
+                        platform needs an id of its own.
+                    default:
+                      type: string
+                      description: The id of the value that's this trait's default. It must be one of the values below.
+                      $comment: >-
+                        Leave it out and the first value is implied as the default. That fallback is removed at 1.0
+                        (see the Stability page), so set `default` on any trait that relies on it before then. The
+                        validator checks that the id names one of this trait's values (DSDS-05).
+                      example: primary
                     values:
                       type: array
                       minItems: 1
-                      description: The possible values, in order. The first value is implied as the default.
+                      description: The possible values, in order.
                       $comment: >-
                         Each value is a `traitValue`. A value can reuse another value's wording instead of
                         repeating it; its `refs` says how.
@@ -179,6 +202,7 @@ $defs:
       component's API, so DSDS doesn't restate it: follow `source`
       or `specs` to the code or contract. `setBy` carried it until
       0.21.0, and isn't coming back.
+
   traitValue:
     type: object
     required: [id]

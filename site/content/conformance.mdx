@@ -113,7 +113,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 | [`DSDS-01`](#dsds-01) | At most one `source` entry per platform. |
 | [`DSDS-02`](#dsds-02) | Once a system lists its platforms in `metadata.platforms`, no other platform can be used. |
 | [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` check needs something that actually runs it. |
-| [`DSDS-04`](#dsds-04) | Entry and shared ids are unique within a document. |
+| [`DSDS-04`](#dsds-04) | Entry and shared ids are unique within a document, and every id is unique within its entry. |
 | [`DSDS-05`](#dsds-05) | An `entryId#itemId` ref must point at something that exists. |
 | [`DSDS-06`](#dsds-06) | A `uses`, `extends`, `same-as` or `replaced-by` chain must not loop. |
 | [`DSDS-07`](#dsds-07) | Retired: merged into DSDS-06. |
@@ -178,11 +178,11 @@ A component can't have two `source` entries for the same `platform`. A tool read
 
 *Checked by `dsds-validate`.*
 
-When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes a component's `source` and `imports` entries, and a status.
+When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes a component's `source`, `imports` and `traits` entries, and a status.
 
 **How to fix:** Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
-**Example that breaks it:** [`DSDS-02-platform-vocabulary-status-list.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-status-list.yaml), [`DSDS-02-platform-vocabulary.yaml`](/examples/invalid/DSDS-02-platform-vocabulary.yaml)
+**Example that breaks it:** [`DSDS-02-platform-vocabulary-status-list.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-status-list.yaml), [`DSDS-02-platform-vocabulary-trait.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-trait.yaml), [`DSDS-02-platform-vocabulary.yaml`](/examples/invalid/DSDS-02-platform-vocabulary.yaml)
 
 ### DSDS-03
 
@@ -200,15 +200,15 @@ A guideline with a `programmatic` check (code), or a `discriminative` check (a m
 
 ### DSDS-04
 
-**Entry and shared ids are unique within a document.**
+**Entry and shared ids are unique within a document, and every id is unique within its entry.**
 
 *Checked by `dsds-validate`.*
 
-`entries` and `shared` draw their ids from the same pool. A ref like `entryId#itemId` can't say which of the two lists it means. So no two entries can share an `id`, whichever list each one is in.
+`entries` and `shared` draw their ids from the same pool. A ref like `entryId#itemId` can't say which of the two lists it means. So no two entries can share an `id`, whichever list each one is in. Inside one entry, every id a person wrote must also be unique: an item's, an example's, a trait's and a value's. A trait's value is addressed as `trait.value`, so two values of one trait can't share an id either. An id made from an item's text, or inherited through `same-as`, is left out.
 
 **How to fix:** Rename one of the entries so every id across `entries` and `shared` is different.
 
-**Example that breaks it:** [`DSDS-04-unique-entry-id.yaml`](/examples/invalid/DSDS-04-unique-entry-id.yaml)
+**Example that breaks it:** [`DSDS-04-item-id-duplicate.yaml`](/examples/invalid/DSDS-04-item-id-duplicate.yaml), [`DSDS-04-trait-value-id-duplicate.yaml`](/examples/invalid/DSDS-04-trait-value-id-duplicate.yaml), [`DSDS-04-unique-entry-id.yaml`](/examples/invalid/DSDS-04-unique-entry-id.yaml)
 
 ### DSDS-05
 
@@ -216,11 +216,11 @@ A guideline with a `programmatic` check (code), or a `discriminative` check (a m
 
 *Checked by `dsds-validate`.*
 
-When a ref's `to` has a `#` (see [common/ref](schema.html#common-ref)), the entry before the `#` has to exist. The part after it has to name something on that entry: an item, a trait (`#traitId`) or a trait value (`#traitId.valueId`). It also can't name two things equally (processing model §2). This is what makes a `same-as` reuse a real, checked link, rather than text that only looks right. It applies whether the target is in `shared` or `entries`. Since 0.23.0 it also checks the target of an inline link in a Markdown field, like `[focus visible](dsds:shared-a11y#focus-visible)` (processing model §2.4).
+When a ref's `to` has a `#` (see [common/ref](schema.html#common-ref)), the entry before the `#` has to exist. The part after it has to name something on that entry: an item, a trait (`#traitId`) or a trait value (`#traitId.valueId`). It also can't name two things equally (processing model §2). This is what makes a `same-as` reuse a real, checked link, rather than text that only looks right. It applies whether the target is in `shared` or `entries`. Since 0.23.0 it also checks the target of an inline link in a Markdown field, like `[focus visible](dsds:shared-a11y#focus-visible)` (processing model §2.4). An enum trait's `default`, if it has one, must name one of that trait's values.
 
 **How to fix:** Change the part after `#` to an address that exists on the target entry, or give the item you mean that `id`. If it names two things, give one of them its own `id`. In an inline link, fix the part after `#` in the `dsds:` URL the same way.
 
-**Example that breaks it:** [`DSDS-05-inline-ambiguous-address.yaml`](/examples/invalid/DSDS-05-inline-ambiguous-address.yaml), [`DSDS-05-inline-unknown-address.yaml`](/examples/invalid/DSDS-05-inline-unknown-address.yaml), [`DSDS-05-item-ref-resolves.yaml`](/examples/invalid/DSDS-05-item-ref-resolves.yaml)
+**Example that breaks it:** [`DSDS-05-inline-ambiguous-address.yaml`](/examples/invalid/DSDS-05-inline-ambiguous-address.yaml), [`DSDS-05-inline-unknown-address.yaml`](/examples/invalid/DSDS-05-inline-unknown-address.yaml), [`DSDS-05-item-ref-resolves.yaml`](/examples/invalid/DSDS-05-item-ref-resolves.yaml), [`DSDS-05-trait-default-unknown-value.yaml`](/examples/invalid/DSDS-05-trait-default-unknown-value.yaml)
 
 ### DSDS-06
 
@@ -539,16 +539,16 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 - **MUST** — A section item's own `id` is optional, but a conforming consumer MUST be able to address every item. <small>`common/id§(root).1`</small>
 - **MUST** — When an item has no `id`, consumers MUST derive one from the item's own text so content has a consistent id. <small>`common/id§(root).2`</small>
 
+#### common/platform
+
+- **MUST** — When the system lists its platforms in `metadata.platforms`, every other platform name in the document MUST be one of them (DSDS-02). <small>`common/platform§(root).1`</small>
+
 #### common/ref
 
 - **MUST NOT** — A conforming consumer works out the reverse direction itself, and MUST NOT require it to be written on the target as well. <small>`common/ref§rel.1`</small>
 - **MUST** — Where an object has a field named for a kind of pointer, that kind MUST go in the field, not in `refs` (DSDS-25). <small>`common/ref§rel.2`</small>
 
 ### entries
-
-#### entries/component
-
-- **MUST** — When the document declares a `metadata.platforms` list, this MUST be one of its entries. <small>`entries/component§[allOf][1].imports.items.platform.1`</small>
 
 #### entries/entry
 

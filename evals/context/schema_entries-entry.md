@@ -26,7 +26,7 @@ The structure every entry kind shares: `id`, `kind`, `name`, `description` (requ
 | `source` | [source](schema.md#entries-entry-source) |  | Where this entry exists: represented as a file, a repository, or a package (`npm:@acme/ui`), or a list of them. It lets a tool read the real code or token values directly from the source of truth. |
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data, or for an outside id that doesn't fit this schema's own id pattern. Each top-level key MUST be a dotted namespace, like `com.acme`, matching the Design Tokens Community Group's own `$extensions` convention. |
 
-**References:** [Id](schema.md#common-id), [namespaced](schema.md#common-id-namespaced), [Markdown](schema.md#common-markdown), [EntryMetadata](schema.md#metadata-entry-metadata), [dispatch](schema.md#sections-section-dispatch), [targets](schema.md#common-ref-targets), [list](schema.md#common-ref-list), [source](schema.md#entries-entry-source), [Extensions](schema.md#common-extensions), [sourceItem](schema.md#entries-entry-sourceitem), [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [ComponentEntry](schema.md#entries-component), [TokenEntry](schema.md#entries-token), [ThemeEntry](schema.md#entries-theme), [SystemEntry](schema.md#entries-system), [Entry](schema.md#entries-entry)
+**References:** [Id](schema.md#common-id), [namespaced](schema.md#common-id-namespaced), [Markdown](schema.md#common-markdown), [EntryMetadata](schema.md#metadata-entry-metadata), [dispatch](schema.md#sections-section-dispatch), [targets](schema.md#common-ref-targets), [list](schema.md#common-ref-list), [source](schema.md#entries-entry-source), [Extensions](schema.md#common-extensions), [sourceItem](schema.md#entries-entry-sourceitem), [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform), [ComponentEntry](schema.md#entries-component), [TokenEntry](schema.md#entries-token), [ThemeEntry](schema.md#entries-theme), [SystemEntry](schema.md#entries-system), [Entry](schema.md#entries-entry)
 
 **Example:**
 
@@ -101,6 +101,6 @@ One source - a plain path or URL, or an object with an `href` and an optional `p
 | `href` | [href](schema.md#common-ref-href) | ✓ | What this points at, outside the project. A file, a URL or a package. |
 | `role` | [role](schema.md#common-ref-role) |  | What the target does here. |
 | `note` | [note](schema.md#common-ref-note) |  | Anything else worth saying about this link. |
-| `platform` | [Id](schema.md#common-id) |  | The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs. |
+| `platform` | [Platform](schema.md#common-platform) |  | The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs. |
 
-**References:** [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Id](schema.md#common-id)
+**References:** [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform)

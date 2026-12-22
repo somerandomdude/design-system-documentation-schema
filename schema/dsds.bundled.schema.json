@@ -284,6 +284,31 @@
       "$comment": "Two forms, both standard CommonMark, so any Markdown parser finds them: `[focus visible](dsds:shared-a11y#focus-visible)` with your own text, and `<dsds:button>`, whose text a consumer fills in from the target (processing model, section 2.4). The target is checked like a `to`: DSDS-08 for the entry, DSDS-05 for the part after `#`. An inline link is not a relationship. It doesn't count as `uses` or `relates-to`, and doesn't appear when a consumer reads relationships backwards. Use a pointer field for a relationship, and an inline link to mention something in a sentence.\nA JSON Schema can't see inside a string, so nothing here checks the links: a validator does. For a real code sample, prefer pointing a `ref` at a file instead of embedding one here.",
       "example": "Use for the single primary action on a surface. For navigation, use <dsds:link>."
     },
+    "common/platform": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml",
+      "title": "Platform",
+      "$ref": "https://designsystemdocspec.org/v0.25.2/common/id.schema.yaml",
+      "description": "The name of a platform a design system ships on, such as `react`, `web-component` or `ios`. When the system lists its platforms in `metadata.platforms`, every other platform name in the document MUST be one of them (DSDS-02).",
+      "$comment": "Use the same name everywhere for the same code base: in a `source`, an `imports` entry, a status, or a trait's `platforms`. Leave a platform out where something applies on every platform. For several platforms at once, use `$defs/list`.",
+      "example": "react",
+      "$defs": {
+        "list": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "A list of platform names, each listed once.",
+          "$comment": "The system's `metadata.platforms` uses this to say what the system ships on. A trait's `platforms` uses it to say where the trait applies. Each name follows the same rules as a single platform.",
+          "items": {
+            "$ref": "https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml"
+          },
+          "example": [
+            "react",
+            "ios"
+          ]
+        }
+      }
+    },
     "common/ref": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "$id": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml",
@@ -554,8 +579,8 @@
                 ],
                 "properties": {
                   "platform": {
-                    "$ref": "https://designsystemdocspec.org/v0.25.2/common/id.schema.yaml",
-                    "description": "The platform this applies to. When the document declares a `metadata.platforms` list, this MUST be one of its entries.",
+                    "$ref": "https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml",
+                    "description": "The platform this import is for.",
                     "example": "react"
                   },
                   "code": {
@@ -613,6 +638,15 @@
                           "refs": {
                             "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/list",
                             "description": "Pointers to resources for this trait: a design tool entry, a source file, or a verifying test."
+                          },
+                          "platforms": {
+                            "$ref": "https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml#/$defs/list",
+                            "description": "The platforms this trait applies to. Leave it out when the trait applies on every platform."
+                          },
+                          "default": {
+                            "type": "boolean",
+                            "description": "Whether this toggle starts on. Leave it out when the trait has no default.",
+                            "$comment": "Unlike an enum trait, a boolean has no fallback. A missing `default` means no default is stated, not `false`."
                           }
                         }
                       }
@@ -653,10 +687,21 @@
                             "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/list",
                             "description": "Pointers to resources for this dimension as a whole: a design tool entry, a source file, or a verifying test."
                           },
+                          "platforms": {
+                            "$ref": "https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml#/$defs/list",
+                            "description": "The platforms this trait applies to. Leave it out when the trait applies on every platform.",
+                            "$comment": "Keep a trait's `id` unique within its component (DSDS-04). A trait that differs by platform needs an id of its own."
+                          },
+                          "default": {
+                            "type": "string",
+                            "description": "The id of the value that's this trait's default. It must be one of the values below.",
+                            "$comment": "Leave it out and the first value is implied as the default. That fallback is removed at 1.0 (see the Stability page), so set `default` on any trait that relies on it before then. The validator checks that the id names one of this trait's values (DSDS-05).",
+                            "example": "primary"
+                          },
                           "values": {
                             "type": "array",
                             "minItems": 1,
-                            "description": "The possible values, in order. The first value is implied as the default.",
+                            "description": "The possible values, in order.",
                             "$comment": "Each value is a `traitValue`. A value can reuse another value's wording instead of repeating it; its `refs` says how.",
                             "example": [
                               {
@@ -995,7 +1040,7 @@
                   "$ref": "https://designsystemdocspec.org/v0.25.2/common/ref.schema.yaml#/$defs/note"
                 },
                 "platform": {
-                  "$ref": "https://designsystemdocspec.org/v0.25.2/common/id.schema.yaml",
+                  "$ref": "https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml",
                   "description": "The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs.",
                   "example": "react"
                 }
@@ -1293,7 +1338,7 @@
               ],
               "properties": {
                 "platform": {
-                  "$ref": "https://designsystemdocspec.org/v0.25.2/common/id.schema.yaml",
+                  "$ref": "https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml",
                   "description": "Which platform this status applies to.",
                   "$comment": "This field isn't necessary if only one platform exists. It is required in practice for the list form to mean anything - two entries with no `platform` say the same thing twice.",
                   "example": "react"
@@ -1531,13 +1576,8 @@
               "description": "The current version of the design system."
             },
             "platforms": {
-              "type": "array",
+              "$ref": "https://designsystemdocspec.org/v0.25.2/common/platform.schema.yaml#/$defs/list",
               "description": "The platforms this system ships on, for example \"react\" or \"web-component\". When this list is present, every other `platform` value used anywhere in the document MUST match one of these.",
-              "minItems": 1,
-              "uniqueItems": true,
-              "items": {
-                "$ref": "https://designsystemdocspec.org/v0.25.2/common/id.schema.yaml"
-              },
               "example": [
                 "react",
                 "web-component",

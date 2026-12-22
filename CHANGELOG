@@ -4,6 +4,16 @@ All notable changes to the DSDS specification are documented in this file.
 
 ---
 
+## [0.26.0] — unreleased
+
+A minor release, because it tightens validation: a document that repeats an id within one entry now fails.
+
+### Breaking
+
+- **Every id in an entry must be unique (DSDS-04).** Items, examples, traits and trait values share one address space inside an entry, so a repeated id is an error, reported at the second one. Ids made from an item's text, or inherited through `same-as`, are left out. Rename the repeated id.
+
+---
+
 ## [0.25.2] — 2026-12-15
 
 A patch release. It's additive: every document that validated on 0.25.1 still does, and nothing needs migrating.
@@ -12,6 +22,9 @@ A patch release. It's additive: every document that validated on 0.25.1 still do
 
 - **A trait value can reuse another trait value with `same-as`.** Put `rel: same-as` in the value's `refs`, pointing at another value (`button#variant.primary`). The value takes the target's `name`, `description` and `examples`, and keeps its own `id`, `status` and `since`. Icon Button's `primary` can now say it is Button's `primary` without repeating the words. A value can only reuse a value: a trait value reusing a guideline, or a guideline reusing a trait value, is still DSDS-25. A loop through values is DSDS-06.
 - **An enum value's `description` is optional when it reuses another value.** A value still needs a `description`, unless it has a `same-as` ref whose `to` names another value, the same way a guideline needs a `statement`. A boolean or enum trait itself still needs its `description`.
+- **A trait can name its default with `default`.** An enum trait sets it to the id of one of its values, such as `default: primary`. Set it to the id of one of the trait's values, such as `default: primary`. The validator checks that the id names a value of the same trait (DSDS-05). If `default` is left out, the first value is still implied as the default, as before, so existing documents read the same. The fallback is removed at 1.0, after which a trait without `default` has no default (issue #69). A boolean trait can set `default: true` or `default: false`. A missing `default` means no default is stated. The resolver reports each boolean default as `default`, and each enum trait's default as `default`, the address of its value, and sets `defaultImplied: true` when it's the first value taken by the fallback.
+- **A trait can name the `platforms` it applies to.** Add `platforms` to a boolean or enum trait. Leave it out for a trait that applies everywhere. Each platform must be in the system's `metadata.platforms` (DSDS-02). Keep a trait's `id` unique within its component: a trait that differs by platform gets an id of its own, since two traits sharing an id are ambiguous where it's referenced.
+- **`common/platform` is a new shared definition.** It holds one platform name and, in `$defs/list`, a list of them. A `source`, an `imports` entry, a status, the system's `metadata.platforms` and a trait's `platforms` all use it, where each wrote out its own copy before. What each one accepts is unchanged.
 - **The resolver gives a reusing value its `content`.** A value gets `content` only when it reuses another. The `reuse` test vector covers it.
 
 `refines` already worked with a trait value as its target, so it didn't change.
