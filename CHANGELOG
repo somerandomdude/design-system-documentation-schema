@@ -6,17 +6,19 @@ All notable changes to the DSDS specification are documented in this file.
 
 ## [0.26.0] — unreleased
 
-**Breaking.** Two rules now reject documents that used to validate: a repeated id inside one entry (DSDS-04), and a platform with several sources or imports that don't each have a `role` (DSDS-26). Migration steps are on the Stability page. 0.25.2 was never released, so its changes ship here.
+**Breaking.** Two rules now reject documents that used to validate: a repeated id inside one entry (DSDS-04), and a platform with several `imports`, or several non-component `source` entries, that don't each have a `role` (DSDS-26). Migration steps are on the Stability page. 0.25.2 was never released, so its changes ship here.
 
 ### Breaking
 
 - **Every id in an entry must be unique (DSDS-04).** Items, examples, traits and trait values share one address space. Ids made from an item's text, or inherited through `same-as`, aren't counted.
 - **`sourceRoot` applies to every source path.** It used to apply only to a component's `source`. Now every entry's `source` and every `rel: source` ref start from `metadata.sourceRoot` when it's set. Other paths, like `rel: file`, still start from their own document. DSDS-11 is a warning, so this only fails with `--strict`.
-- **A repeated platform needs a `role` on each source or import (DSDS-26).** Sources and imports are counted separately.
+- **A repeated platform needs a `role` on each source or import (DSDS-26).** Sources and imports are counted separately. A component's `source` can't break: two sources for one platform were already rejected (DSDS-01). `imports`, and the `source` of other kinds, can.
 
 ### Added
 
-- **A check can point at what runs it with `to`.** A `programmatic` or `discriminative` check can name any entry, or an item in one, instead of an `href`. DSDS-05 checks that it resolves. See the Quick Start.
+- **A check can point at what runs it with `to`.** A `programmatic` or `discriminative` check can name any other entry, or an item in one, instead of an `href`. DSDS-05 checks that it resolves, and DSDS-03 rejects a `to` back into the entry the check is in. A check gives an `href` or a `to`, not both. See the Quick Start.
+- **An entry can set its own `metadata.sourceRoot`.** It replaces the system's for that entry's `source` and `rel: source` refs, and `.` means the entry's own document. It's the way out for a file that sits beside the docs when the system's root is the code, or a URL.
+- **The validator lists what DSDS-11 couldn't look at.** A path outside the folder of the document being validated, such as under a `sourceRoot` of `../src`, was skipped without a word. It's now a note in the output (`notes` in `--json`), which doesn't fail a run.
 - **A check can name its `platform`.** Checked against `metadata.platforms` (DSDS-02). From [#65](https://github.com/somerandomdude/design-system-documentation-schema/pull/65) by Tom Sherman.
 - **A component can list several sources or imports for one platform** ([#70](https://github.com/somerandomdude/design-system-documentation-schema/issues/70)). DSDS-01 is retired, and its id is never reused. `imports` gets the `role` field `source` has.
 - **A trait can name its `default`** ([#69](https://github.com/somerandomdude/design-system-documentation-schema/issues/69)). An enum's `default` is one of its value ids (DSDS-05); a boolean's is `true` or `false`. An enum without one still defaults to its first value, until 1.0. The resolver reports it, with `defaultImplied: true` for the fallback.
@@ -32,6 +34,10 @@ A patch release. No schema changed, and every document that validated on 0.25.0 
 
 ### Fixes
 
+- **Role names in DSDS-26 are compared without case.** `Default` and `default` are the same role.
+- **DSDS-02 checks `source` on every kind.** A generic `entry`'s `source` platform was never checked against `metadata.platforms`, though the rule covers every platform in a document. Now it is.
+- **The validator no longer crashes on `imports` that isn't a list.** `imports: react` (a string, or one mapping with no `-`) stopped the validator with a `TypeError`. It now reports `/imports must be array`.
+- **A check's `to` in a DSDS-05 message no longer reads `(rel: checked-by)`.** The message already names the check's position, so that `rel` was a label the author never wrote.
 - **The validator no longer crashes on a badly shaped `entries` or `shared`.** A document that wrote `entries:` as a single mapping, with no `-` before the entry, stopped the validator with a `TypeError` instead of reporting the mistake. It now reports `/entries must be array`, and the same for `shared`. This also happened when another document reached the file through a `rel: file` ref. ([#67](https://github.com/somerandomdude/design-system-documentation-schema/issues/67))
 - **An item in `entries` or `shared` that isn't a mapping is reported too.** A bare string or an empty item, like `entries: [null, "text"]`, crashed the validator and then the linter. Each is now reported at its own position, such as `/entries/1 must be an entry written as a mapping`, and the validator skips its other checks for that document.
 - **The linter skips what isn't an entry.** `dsds-lint` leaves the validator to report a badly shaped document and no longer crashes on one.

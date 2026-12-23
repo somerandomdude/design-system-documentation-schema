@@ -111,10 +111,12 @@ A document already in the 0.20 YAML shape takes a different script: `scripts/too
 
 There's no script, since nothing moves or gets renamed. A 0.25 document fails on 0.26.0 in two cases, and both are quick to fix by hand:
 
-- **An id is used twice inside one entry** (`DSDS-04`). This covers item, example, trait and trait value ids. Rename one of them.
-- **A platform has more than one `source` or `imports` entry, and they don't each have a `role`** (`DSDS-26`). Give each one a `role` that says which it is, such as `split variant`.
+- **An id is used twice inside one entry** (`DSDS-04`). This covers item, example, trait and trait value ids, so the same id in a `guidelines` section and a `steps` section counts too, even when nothing points at it. Run the validator on your documents: each finding names both places the id is written, so you can rename one.
+- **A platform has more than one `imports` entry, or more than one `source` on a kind other than a component, and they don't each have a `role`** (`DSDS-26`). Give each one a `role` that says which it is, such as `split variant`. A component's `source` can't hit this: 0.25 already rejected two of them for one platform (`DSDS-01`).
 
-One more change moves paths without failing validation: if your system sets `metadata.sourceRoot`, a token's, theme's or other non-component entry's `source` now starts from there too, and so does every `rel: source` ref. If those files sit next to your docs instead, `DSDS-11` warns; move the files, or write the path from `sourceRoot`.
+One more change moves paths without failing validation: if your system sets `metadata.sourceRoot`, a token's, theme's or other non-component entry's `source` now starts from there too, and so does every `rel: source` ref. If those files sit next to your docs instead, `DSDS-11` warns, and you have three ways out: move the files, write the path from `sourceRoot`, or set `metadata.sourceRoot: .` on that entry, which makes its paths start from its own document. The last one also works when the system's `sourceRoot` is a URL.
+
+The validator now says when `DSDS-11` couldn't look at a path, because it sits outside the folder of the document being validated (a `sourceRoot` of `../src`, say). That's a note, not a warning, so it doesn't fail a run.
 
 Also worth doing before 1.0: set `default` on any enum trait that relies on its first value being the default. That fallback is removed at 1.0.
 

@@ -40,6 +40,12 @@ class Report {
     this.errors = [];
     this.warnings = [];
     this.findings = [];
+    // Things the validator didn't look at. Not findings: they don't fail a run, even with --strict.
+    this.notes = [];
+  }
+
+  note(message) {
+    if (!this.notes.includes(message)) this.notes.push(message);
   }
 
   error(message, detail) {
@@ -222,7 +228,12 @@ function checkFileExists(href, filePath, report, label, pointer, { baseDir, hint
   if (!file) return;
   const abs = baseDir ? path.resolve(baseDir, file) : resolveHref(file, filePath);
   const root = path.dirname(filePath);
-  if (!isWithinRoot(abs, root)) return; // outside this check's boundary - not evaluated, not assumed broken
+  if (!isWithinRoot(abs, root)) {
+    // Outside this check's boundary - not evaluated, not assumed broken. Said out loud, so a
+    // sourceRoot beside the docs doesn't look like a clean pass.
+    report.note(`${label} points at "${href}", outside the folder of this document, so DSDS-11 didn't look for it (checked ${path.relative(rootDir, abs)})`);
+    return;
+  }
   if (!fs.existsSync(abs)) {
     report.warn(`${label} points at "${href}", which doesn't exist on disk (checked ${path.relative(rootDir, abs)})${hint ? ` - ${hint}` : ""}`, {
       rule: RULES.FILE_REF_EXISTS,
@@ -343,6 +354,10 @@ function validateFileRefs(entity, report, opts) {
   // Every kind's `source` starts from the system's metadata.sourceRoot when one is in view, and from
   // this document's folder otherwise. A sourceRoot that's a URL can't be looked inside, so its
   // paths are skipped.
+  // An entry's own `metadata.sourceRoot` replaces the system's for that entry's paths, which is how a
+  // token file that sits beside the docs is written when the system's root is the code (or a URL).
+  const ownRootValue = entity.kind !== "system" && entity.metadata && typeof entity.metadata.sourceRoot === "string" ? entity.metadata.sourceRoot : null;
+  if (ownRootValue !== null) opts = { ...opts, sourceRoot: { value: ownRootValue, from: opts.filePath } };
   const sourceDir = sourceBaseDir(opts);
   const hint = sourceDir === undefined ? "if the file lives somewhere else, set the system's metadata.sourceRoot and validate this file together with the document that holds it" : undefined;
   for (const src of sourceEntries(entity)) {
@@ -645,7 +660,9 @@ function checkRolesPerPlatform(items, noun, entry, base, report) {
     if (sources.length < 2) continue;
     const seenRoles = new Map();
     for (const src of sources) {
-      const role = src.target && typeof src.target === "object" ? src.target.role : undefined;
+      const rawRole = src.target && typeof src.target === "object" ? src.target.role : undefined;
+      // `Default` and `default` name the same role, so they're compared without case or outer spaces.
+      const role = typeof rawRole === "string" ? rawRole.trim().toLowerCase() : rawRole;
       if (typeof role !== "string" || !role.trim()) {
         report.error(`"${entry.id}" has ${sources.length} ${noun} for platform "${platform}", so ${src.label} needs a \`role\` that says which one it is`, {
           rule: RULES.SOURCE_ROLE,
@@ -653,7 +670,7 @@ function checkRolesPerPlatform(items, noun, entry, base, report) {
           fix: "Give each source for this platform a `role`.",
         });
       } else if (seenRoles.has(role)) {
-        report.error(`"${entry.id}" gives two ${noun} for platform "${platform}" the role "${role}" - each needs its own`, {
+        report.error(`"${entry.id}" gives two ${noun} for platform "${platform}" the role "${rawRole}" (roles are compared without case) - each needs its own`, {
           rule: RULES.SOURCE_ROLE,
           pointer: `${base}${src.pointer}/role`,
           fix: "Give each source for this platform a different `role`.",
@@ -704,10 +721,18 @@ function validateSemanticRules(entry, report, base) {
   // entry or item. Doesn't require the target to resolve here (DSDS-05 and DSDS-08 do that).
   // Generative and manual checks are judged against the statement, so they need no pointer.
   forEachCheck(entry, base, (check, { pointer, ii, ci }) => {
-    if ((check.kind === "programmatic" || check.kind === "discriminative") && typeof check.href !== "string" && typeof check.to !== "string") {
+    if (check.kind !== "programmatic" && check.kind !== "discriminative") return;
+    if (typeof check.href !== "string" && typeof check.to !== "string") {
       report.error(
         `entry "${entry.id}" guidelines item[${ii}] checks[${ci}] is ${check.kind} but doesn't say what runs it (an \`href\`, or a \`to\` naming an entry or item that does)`,
         { rule: RULES.CHECKED_BY_NEEDS_REF, pointer },
+      );
+    } else if (typeof check.to === "string" && (check.to.split("#")[0] === "" || check.to.split("#")[0] === entry.id)) {
+      // Whatever runs a check is outside the entry it checks. A `to` back into the same entry, such as
+      // the rule itself, doesn't say what runs anything.
+      report.error(
+        `entry "${entry.id}" guidelines item[${ii}] checks[${ci}] is ${check.kind} but its \`to\` "${check.to}" names this same entry, not what runs the check`,
+        { rule: RULES.CHECKED_BY_NEEDS_REF, pointer: `${pointer}/to`, fix: "Point `to` at the entry for the test, lint rule or classifier that runs the check, or use an `href`." },
       );
     }
   });
@@ -806,7 +831,9 @@ function validateBase(doc, report, opts = {}) {
     const known = new Set(declaredPlatforms);
     const rule = RULES.PLATFORM_VOCABULARY;
     for (const [ei, entry] of listOf(doc.entries).entries()) {
-      for (const src of entry.kind === "component" ? sourceEntries(entry) : []) {
+      if (!entry || typeof entry !== "object") continue;
+      // `source` is on every kind, and DSDS-02 covers every platform in the document, so every entry's source is checked.
+      for (const src of sourceEntries(entry)) {
         if (src.platform && !known.has(src.platform)) {
           report.error(
             `entry "${entry.id}" ${src.label} declares platform "${src.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
@@ -814,7 +841,8 @@ function validateBase(doc, report, opts = {}) {
           );
         }
       }
-      for (const [i, item] of (entry.imports || []).entries()) {
+      for (const [i, item] of listOf(entry.imports).entries()) {
+        if (!item || typeof item !== "object") continue;
         if (item.platform && !known.has(item.platform)) {
           report.error(
             `entry "${entry.id}" imports[${i}] declares platform "${item.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
@@ -1304,7 +1332,9 @@ function validateItemRefs(doc, report, opts = {}) {
     findRefs(entity, "", found);
     for (const { to, rel, at, pointer: refPointer } of found) {
       if (to.includes("://")) continue;
-      const label = `"${entity.id}" ref${at ? ` (${at})` : ""} "${to}" (rel: ${rel})`;
+      // A check's `to` already says where it sits (`checks[n]`), so it doesn't also get a `rel` it was never given.
+      const relPart = /checks\[\d+\]$/.test(at || "") ? "" : ` (rel: ${rel})`;
+      const label = `"${entity.id}" ref${at ? ` (${at})` : ""} "${to}"${relPart}`;
       checkTarget(to, label, `${entityPointer}${refPointer}/to`);
     }
 
@@ -1343,6 +1373,7 @@ function validateItemRefs(doc, report, opts = {}) {
 // tools/conformance-test.js reuses this function so fixtures run against the same logic the
 // CLI does. Pass opts.filePath whenever the document came from a real file on disk.
 //
+// Also returns `notes`: paths DSDS-11 couldn't look at, which aren't findings and never fail a run.
 // Also returns `findings`: the same results as data (rule, severity, pointer, message, fix,
 // docs), in the order they were found. `errors`/`warnings` are kept as they always were.
 function validateDoc(doc, opts = {}) {
@@ -1364,7 +1395,7 @@ function validateDoc(doc, opts = {}) {
   } else {
     validateEntry(doc, report, { ...opts, standalone: true });
   }
-  return { errors: report.errors, warnings: report.warnings, findings: report.findings };
+  return { errors: report.errors, warnings: report.warnings, findings: report.findings, notes: report.notes };
 }
 
 // Reads and validates one file. A file that can't be parsed, or isn't a YAML mapping at all,
@@ -1381,13 +1412,22 @@ function checkFile(target, opts = {}) {
   if (problem) {
     const report = new Report();
     report.error(problem, { fix: "Fix the file so it parses as a single YAML (or JSON) object." });
-    return { doc: null, errors: report.errors, warnings: report.warnings, findings: report.findings };
+    return { doc: null, errors: report.errors, warnings: report.warnings, findings: report.findings, notes: report.notes };
   }
   return { doc, ...validateDoc(doc, { filePath: target, cliEntities: opts.cliEntities, sourceRoot: opts.sourceRoot }) };
 }
 
+// Prints what the validator skipped, a few lines at most. Never changes the result.
+function printNotes(notes, log) {
+  if (!notes || !notes.length) return;
+  const shown = notes.slice(0, 5);
+  log(`  note: ${notes.length} path(s) weren't checked:`);
+  for (const n of shown) log(`  - ${n}`);
+  if (notes.length > shown.length) log(`  - and ${notes.length - shown.length} more`);
+}
+
 function printText(target, result, strict) {
-  const { doc, errors, warnings } = result;
+  const { doc, errors, warnings, notes } = result;
   const rel = path.relative(rootDir, target);
   if (errors.length) {
     console.error(`✗ ${rel} failed validation:\n`);
@@ -1396,12 +1436,14 @@ function printText(target, result, strict) {
       console.error(`\n  ${warnings.length} warning(s):`);
       for (const w of warnings) console.error(`  - ${w}`);
     }
+    printNotes(notes, console.error);
     return;
   }
 
   if (warnings.length && strict) {
     console.error(`✗ ${rel} failed validation in --strict mode:\n`);
     for (const w of warnings) console.error(`  - ${w}`);
+    printNotes(notes, console.error);
     return;
   }
 
@@ -1417,6 +1459,7 @@ function printText(target, result, strict) {
     console.log(`  ${warnings.length} warning(s):`);
     for (const w of warnings) console.log(`  - ${w}`);
   }
+  printNotes(notes, console.log);
 }
 
 const HELP = `Usage: dsds-validate [options] [file ...]
@@ -1498,6 +1541,7 @@ if (require.main === module) {
         errors: result.errors.length,
         warnings: result.warnings.length,
         findings: result.findings,
+        notes: result.notes,
       });
     } else {
       printText(target, result, strict);

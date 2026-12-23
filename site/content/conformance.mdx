@@ -181,7 +181,7 @@ When a `kind: system` entry lists `metadata.platforms`, every `platform` used an
 
 **How to fix:** Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
-**Example that breaks it:** [`DSDS-02-platform-vocabulary-check.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-check.yaml), [`DSDS-02-platform-vocabulary-status-list.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-status-list.yaml), [`DSDS-02-platform-vocabulary-trait.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-trait.yaml), [`DSDS-02-platform-vocabulary.yaml`](/examples/invalid/DSDS-02-platform-vocabulary.yaml)
+**Example that breaks it:** [`DSDS-02-platform-vocabulary-check.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-check.yaml), [`DSDS-02-platform-vocabulary-status-list.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-status-list.yaml), [`DSDS-02-platform-vocabulary-trait.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-trait.yaml), [`DSDS-02-platform-vocabulary.yaml`](/examples/invalid/DSDS-02-platform-vocabulary.yaml), [`DSDS-02-source-platform-on-entry.yaml`](/examples/invalid/DSDS-02-source-platform-on-entry.yaml)
 
 ### DSDS-03
 
@@ -189,13 +189,13 @@ When a `kind: system` entry lists `metadata.platforms`, every `platform` used an
 
 *Checked by `dsds-validate`.*
 
-A `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to say what runs it: an `href` to the test, lint rule or config, or a `to` naming the entry or item that describes it. Without one, the check is a label nobody can verify. `generative` and `manual` checks are judged against the statement, so they don't need one.
+A `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to say what runs it: an `href` to the test, lint rule or config, or a `to` naming the entry or item that describes it. Without one, the check is a label nobody can verify. A `to` has to name something other than the entry the check is in, since a rule that points at itself doesn't say what runs it. A check gives an `href` or a `to`, not both (the schema checks that). `generative` and `manual` checks are judged against the statement, so they don't need one.
 
 **How to fix:** Add an `href` to the test, lint rule or config that runs the check, or a `to` naming the entry or item that describes it. If nothing runs it, change the check's `kind` to `generative` (a model judges the statement) or `manual` (a person).
 
-**Note:** This only checks that such a pointer exists, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
+**Note:** This only checks that such a pointer exists and isn't back into the same entry, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
 
-**Example that breaks it:** [`DSDS-03-check-discriminative-needs-ref.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-ref.yaml), [`DSDS-03-check-programmatic-needs-href.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-href.yaml)
+**Example that breaks it:** [`DSDS-03-check-discriminative-needs-ref.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-ref.yaml), [`DSDS-03-check-programmatic-needs-href.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-href.yaml), [`DSDS-03-check-to-same-entry.yaml`](/examples/invalid/DSDS-03-check-to-same-entry.yaml)
 
 ### DSDS-04
 
@@ -287,13 +287,13 @@ An item that reuses another with `same-as` takes the target's `level`, so it doe
 
 *Checked by `dsds-validate`.*
 
-A relative path should point at a real file. That covers the `source` of any entry (each item's `href`), and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A source path starts from the system's `metadata.sourceRoot` when the validator can see it (in the same document, or in a file validated in the same run), and from the document's own folder otherwise. A `sourceRoot` that's a URL isn't checked. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped.
+A relative path should point at a real file. That covers the `source` of any entry (each item's `href`), and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A source path starts from the entry's own `metadata.sourceRoot` when it sets one, otherwise from the system's `metadata.sourceRoot` when the validator can see it (in the same document, or in a file validated in the same run), and from the document's own folder otherwise. A `sourceRoot` that's a URL isn't checked. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped, and the validator lists what it skipped as a note, which doesn't fail a run.
 
-**How to fix:** Fix the path so it's correct relative to this document's folder (or to `sourceRoot` for a source path), or remove the reference if the file is gone. If the files live in another repository, set `metadata.sourceRoot` on the system entry.
+**How to fix:** Fix the path so it's correct relative to this document's folder (or to `sourceRoot` for a source path), or remove the reference if the file is gone. If the files live in another repository, set `metadata.sourceRoot` on the system entry. If one entry's file sits next to the docs instead, set `metadata.sourceRoot: .` on that entry.
 
 **Note:** A warning, which becomes a failure with `--strict`, like `DSDS-05`, `DSDS-08` and `DSDS-09`. It's opt-in for a similar reason: it's the one rule that opens files the validator otherwise wouldn't read.
 
-**Example that breaks it:** [`DSDS-11-base-document-file-ref.yaml`](/examples/invalid/DSDS-11-base-document-file-ref.yaml), [`DSDS-11-file-ref-exists.yaml`](/examples/invalid/DSDS-11-file-ref-exists.yaml), [`DSDS-11-source-root-entry.yaml`](/examples/invalid/DSDS-11-source-root-entry.yaml), [`DSDS-11-source-root-rel-source.yaml`](/examples/invalid/DSDS-11-source-root-rel-source.yaml), [`DSDS-11-source-root.yaml`](/examples/invalid/DSDS-11-source-root.yaml)
+**Example that breaks it:** [`DSDS-11-base-document-file-ref.yaml`](/examples/invalid/DSDS-11-base-document-file-ref.yaml), [`DSDS-11-file-ref-exists.yaml`](/examples/invalid/DSDS-11-file-ref-exists.yaml), [`DSDS-11-source-root-entry.yaml`](/examples/invalid/DSDS-11-source-root-entry.yaml), [`DSDS-11-source-root-own.yaml`](/examples/invalid/DSDS-11-source-root-own.yaml), [`DSDS-11-source-root-rel-source.yaml`](/examples/invalid/DSDS-11-source-root-rel-source.yaml), [`DSDS-11-source-root.yaml`](/examples/invalid/DSDS-11-source-root.yaml)
 
 ### DSDS-12
 
@@ -461,11 +461,11 @@ Reported that an entry's `combos` didn't keep each `subject` together, in `level
 
 *Checked by `dsds-validate`.*
 
-A platform can be built from several classes, so a `source` or an `imports` entry can name the same `platform` more than once. A tool that reads them has to tell which file or import is which. So when a platform has more than one source or import, each of them needs a `role` (such as `split variant`), and no two of them for that platform can share a `role`. Sources and imports are counted separately, since a source is the code and an import is how to use it, so one platform can have one of each. An entry with no `platform` isn't counted.
+A platform can be built from several classes, so a `source` or an `imports` entry can name the same `platform` more than once. A tool that reads them has to tell which file or import is which. So when a platform has more than one source or import, each of them needs a `role` (such as `split variant`), and no two of them for that platform can share a `role`. Roles are compared without case or outer spaces, so `Default` and `default` are the same role. Sources and imports are counted separately, since a source is the code and an import is how to use it, so one platform can have one of each. An entry with no `platform` isn't counted.
 
 **How to fix:** Give each source or import for the platform a `role` that says what it is, and make sure no two share one.
 
-**Example that breaks it:** [`DSDS-26-import-role-missing.yaml`](/examples/invalid/DSDS-26-import-role-missing.yaml), [`DSDS-26-import-role-repeated.yaml`](/examples/invalid/DSDS-26-import-role-repeated.yaml), [`DSDS-26-source-role-missing.yaml`](/examples/invalid/DSDS-26-source-role-missing.yaml), [`DSDS-26-source-role-repeated.yaml`](/examples/invalid/DSDS-26-source-role-repeated.yaml)
+**Example that breaks it:** [`DSDS-26-import-role-missing.yaml`](/examples/invalid/DSDS-26-import-role-missing.yaml), [`DSDS-26-import-role-repeated.yaml`](/examples/invalid/DSDS-26-import-role-repeated.yaml), [`DSDS-26-source-role-case.yaml`](/examples/invalid/DSDS-26-source-role-case.yaml), [`DSDS-26-source-role-missing.yaml`](/examples/invalid/DSDS-26-source-role-missing.yaml), [`DSDS-26-source-role-repeated.yaml`](/examples/invalid/DSDS-26-source-role-repeated.yaml)
 
 {/* /dsds:rule-details */}
 

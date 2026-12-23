@@ -18,6 +18,8 @@ const fs = require("fs");
 const path = require("path");
 const yaml = require("js-yaml");
 
+// Tracks the current spec version on purpose: scripts/tools/bump-version.js rewrites this line on
+// every release, so a document migrated now claims the version it's written for. Don't pin it.
 const TARGET_VERSION = "0.26.0";
 // common/id.schema.yaml's own base pattern, used to sanity-check a value that's supposed to
 // be an id before emitting a `to:` ref from it - some pre-0.20 fields were authored as free text.

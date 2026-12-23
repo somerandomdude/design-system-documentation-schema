@@ -1273,7 +1273,7 @@
       "$id": "https://designsystemdocspec.org/v0.26.0/metadata/entry-metadata.schema.yaml",
       "title": "EntryMetadata",
       "description": "Information about a single entry, on top of the fields every metadata object shares.",
-      "$comment": "Adds fields that only make sense per-entry: `status`, `since`, `group`, `aliases`, `preview`. A system's own metadata adds a different set instead - see metadata/system-metadata.schema.yaml.\nDeliberately left open (no `unevaluatedProperties`) - a system entry needs this schema's fields AND system-metadata.schema.yaml's own fields to both apply to the same `metadata` object at once, so only the combined usage (entries/system.schema.yaml's own `metadata` property) can correctly close the union. Every other kind file (component/token/theme) closes its own `metadata` property locally instead, since only this schema applies there.",
+      "$comment": "Adds fields that only make sense per-entry: `status`, `since`, `group`, `aliases`, `sourceRoot`, `preview`. A system's own metadata adds a different set instead - see metadata/system-metadata.schema.yaml.\nDeliberately left open (no `unevaluatedProperties`) - a system entry needs this schema's fields AND system-metadata.schema.yaml's own fields to both apply to the same `metadata` object at once, so only the combined usage (entries/system.schema.yaml's own `metadata` property) can correctly close the union. Every other kind file (component/token/theme) closes its own `metadata` property locally instead, since only this schema applies there.",
       "allOf": [
         {
           "$ref": "https://designsystemdocspec.org/v0.26.0/metadata/metadata.schema.yaml"
@@ -1310,6 +1310,13 @@
               "example": [
                 "btn"
               ]
+            },
+            "sourceRoot": {
+              "type": "string",
+              "format": "uri-reference",
+              "description": "Where this entry's own relative `source` paths start from, in place of the system's `sourceRoot`. A path is relative to the document that holds this entry; a URL is used as is.",
+              "$comment": "For one entry whose files aren't where the rest of the system's are, such as a token's DTCG file that sits beside the docs while the system's `sourceRoot` is the code, or a URL. `.` means the folder of this entry's own document. It covers this entry's `source` and every `rel: source` ref in it. On the system entry, `sourceRoot` is the project's, and it's set in the system's metadata.",
+              "example": "."
             }
           }
         }
@@ -1598,7 +1605,7 @@
               "type": "string",
               "format": "uri-reference",
               "description": "Where relative `source` paths start from, when what the documents describe lives somewhere other than the documents themselves. A path is relative to the document that holds this system entry; a URL is used as is. Every relative source path in the project MUST be read from here when it's set (DSDS-11): any entry's `source`, and any ref with `rel: source`.",
-              "$comment": "For docs kept apart from the code, tokens and tools they describe, such as a docs repo next to a code repo. It applies to the `source` field of every entry: a component's code, a token's or theme's DTCG file, a tool's package or config, and every `rel: source` ref, wherever it sits. Other paths, like a `rel: file` document or a screenshot, still start from their own document. Without `sourceRoot`, every path starts from its own document's folder.",
+              "$comment": "For docs kept apart from the code, tokens and tools they describe, such as a docs repo next to a code repo. It applies to the `source` field of every entry: a component's code, a token's or theme's DTCG file, a tool's package or config, and every `rel: source` ref, wherever it sits. Other paths, like a `rel: file` document or a screenshot, still start from their own document. Without `sourceRoot`, every path starts from its own document's folder. One entry whose files sit somewhere else, such as beside the docs, can set its own `metadata.sourceRoot` (`.` for its document's folder) to replace this.",
               "example": "../ui"
             }
           }
@@ -1833,6 +1840,12 @@
           "required": [
             "kind"
           ],
+          "not": {
+            "required": [
+              "href",
+              "to"
+            ]
+          },
           "additionalProperties": false,
           "properties": {
             "kind": {
@@ -1854,7 +1867,7 @@
             "to": {
               "$ref": "https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/to",
               "description": "Something in the project behind this check: what runs it, or a checklist step that guides a person's review.",
-              "$comment": "Any entry, or an item in one, such as `icon-classifier` or `eslint-plugin-acme#icon-button-needs-label`. On a `programmatic` or `discriminative` check, it satisfies DSDS-03. A `manual` check can have a `to`, an `href`, both, or neither.",
+              "$comment": "Any entry, or an item in one, such as `icon-classifier` or `eslint-plugin-acme#icon-button-needs-label`. On a `programmatic` or `discriminative` check, it satisfies DSDS-03, as long as it names something other than the entry the check is in. A check gives an `href` or a `to`, not both. A `manual` check can also have neither.",
               "example": "eslint-plugin-acme#icon-button-needs-label"
             },
             "role": {
