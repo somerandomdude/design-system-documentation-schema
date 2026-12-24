@@ -31,11 +31,9 @@ entries:
           - level: must
             statement: Icon button MUST carry an aria-label, since it has no visible text label.
             checks:
-              - kind: programmatic
-                href: ./tests/icon-button.a11y.test.ts
-                role: test
+              - to: icon-button-a11y-test
                 note: axe's button-name rule flags a missing accessible name.
-              - kind: manual
+              - to: manual-review
                 note: A person reviews the names the test flags.
     uses:
       - to: color.action.primary
@@ -44,6 +42,27 @@ entries:
       # said `part-of` - but a flipped `part-of` would mean the core
       # button uses this one, and an extension can't edit the core anyway.
       - to: button
+  - kind: check
+    id: icon-button-a11y-test
+    name: Icon button a11y test
+    description: Runs `./tests/icon-button.a11y.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/icon-button.a11y.test.ts
+      role: test
+    checkType: programmatic
+  - kind: check
+    id: manual-review
+    name: Manual review
+    description: A person reviews the rule by hand, against its statement.
+    sections:
+      - kind: steps
+        for: all
+        title: Review the rule
+        items:
+          - title: Read the rule's statement.
+          - title: Check the implementation against it.
+          - title: Note anything the statement doesn't settle.
+    checkType: manual
 
 refs:
   - href: ./starter-kit.dsds.yaml

@@ -67,6 +67,7 @@ A consumer looks up refs across a whole project.
 - A consumer MUST NOT follow a `rel: file` ref out of the folder that holds the document, or its subfolders (consumer). A document is data from whoever wrote it, and could point anywhere. See [Security](security.html).
 - `rel: file` is only for DSDS documents. A code file or a DTCG token file is `rel: source`, and a consumer doesn't read it as part of the project (`DSDS-25`).
 - When the project's system entry sets `metadata.sourceRoot`, a consumer MUST read each relative source path starting from there: any entry's `source`, and any ref with `rel: source` (`DSDS-11`). Without it, the path starts from its own document. A relative `sourceRoot` starts from the document that holds the system entry. If `sourceRoot` points outside that document's folder, the consumer still decides whether to open it.
+- An entry that sets its own `metadata.sourceRoot` MUST have its source paths read from that instead of the system's, and that goes for every `rel: source` ref in it too (`DSDS-11`). A relative one starts from the document that holds the entry, so `.` means that document's folder. It's how an entry's file can sit beside the docs when the system's root is the code or a URL.
 - A consumer given several documents at once SHOULD treat them as one project. That's how a standalone entry file can point at the files next to it, since it has no field to list them.
 - A ref to something not in the project is an error when the project is known to be complete: a base document with no `rel: file` refs, read on its own. Otherwise the target may be in a file the consumer didn't read, so it's a warning (`DSDS-05`, `DSDS-08`).
 
@@ -84,6 +85,15 @@ An item with a `same-as` ref reuses the content of the item it points at. So doe
 - When the target of a `same-as` ref can't be found, a consumer SHOULD show the reusing item's `level` and the link, rather than nothing (see [sections/guidelines](schema.html#sections-guidelines)).
 
 `refines` works differently. An item uses `refines` to point at a broader rule that it adds to or narrows. The two can be written for any audience: a component rule can refine a shared one, and a `for: agent` rule can refine a rule written for people. A consumer SHOULD apply both rules. The refinement doesn't replace the rule it refines.
+
+### 4.1 Trait defaults
+
+An enum trait names its default with `default`, the id of one of its values. A boolean trait's `default` is `true` or `false`.
+
+- A consumer MUST report an enum trait's default as the address of the value its `default` names, such as `size.large` (vector: addresses).
+- A consumer MUST report a boolean trait's `default` as written (vector: addresses). A boolean with no `default` has none: a missing one doesn't mean `false` (consumer).
+- When an enum trait has no `default`, a consumer MUST take its first value as the default, and say that it did (vector: successors). That fallback is removed at 1.0, and then such a trait has no default. The [Stability page](stability.html) says what to do before then.
+- When a `default` names no value of its trait, a consumer MUST report no default, rather than falling back to the first value (`DSDS-05`).
 
 ## 5. Relationships and their reverse
 
@@ -106,7 +116,7 @@ Every `rel`, where it's written, and what a consumer does with it:
 | `extends` | an entry's `extends` | This inherits from the target. | extended by | Never merges the target in (§6). Follows it as a chain (§9). |
 | `alternative-to` | `alternatives`, on an entry or a guideline item | Use the target instead, in the situation the entry or rule describes. | the same both ways | Offers the target when this one doesn't fit. |
 | `cites` | a guideline's `evidence` | The outside standard the rule is based on. | cited by | SHOULD show it, so a reader can tell a requirement from a house preference. |
-| `checked-by` | a guideline's `checks` | What checks the rule, and how each check works (`kind`). A `programmatic` check, or a `discriminative` check, is decided by what it points at. | checks | Runs it or links to it. Those two checks need an `href`, or a `to` naming the tool's entry or one of its rules (`DSDS-03`). For a rule, it reads the name the tool reports from the item's `term`. A check with a `platform` applies only on that platform. |
+| `checked-by` | a guideline's `checks` | What checks the rule: a check entry, or one rule or step in it. The entry's `checkType` says how it works, and its `source` is what runs it. | checks | Runs it or links to it. A `programmatic` or `discriminative` check entry needs a `source` (`DSDS-03`). For a rule, it reads the name the tool reports from the item's `term`. A check entry's `platforms` say where it applies. |
 | `contract` | a component's `specs` | A machine-readable API contract that was already generated. | — | Reads the component's props, slots and events from it, with whatever parser its format needs. |
 | `refines` | a guideline's `refines` | This rule adds to or narrows the target, a broader rule, for any audience. | refined by | Applies both rules (§4). |
 
@@ -183,7 +193,7 @@ What `scripts/resolve/resolve.js` reports, and the rule that catches each one in
 
 ## 11. Test vectors
 
-Each folder in [`examples/vectors/`](/examples/vectors/) holds one or more documents and an `expected.json`: what a conforming consumer should work out from them. They cover addresses (§2), inline links (§2.4), a project split across files (§3), reused content (§4), reverse relationships (§5), successors (§7) and loops (§9).
+Each folder in [`examples/vectors/`](/examples/vectors/) holds one or more documents and an `expected.json`: what a conforming consumer should work out from them. They cover addresses (§2), inline links (§2.4), a project split across files (§3), reused content (§4), trait defaults (§4.1), reverse relationships (§5), successors (§7) and loops (§9).
 
 They're published with the conformance suite at [`/v0.26.0/conformance-suite/manifest.json`](/v0.26.0/conformance-suite/manifest.json), next to the broken examples that validators are tested against. The manifest's `consumerContract` explains how to compare results. In short, everything has to match except each problem's `message`, which is text for people to read.
 

@@ -109,7 +109,11 @@ A document already in the 0.20 YAML shape takes a different script: `scripts/too
 
 ## Migrating a 0.25.x document
 
-There's no script, since nothing moves or gets renamed. A 0.25 document fails on 0.26.0 in two cases, and both are quick to fix by hand:
+`scripts/tools/migrate-to-0.26.js <files-or-dirs…> [--dry-run]` brings a 0.25 document to 0.26.0. It rewrites each inline check (`kind`, `href`, `role`, `platform`) as a pointer, and writes what the check was as a new `check` entry. A test that backs several guidelines becomes one entry. A `manual` check with no `href` points at a shared `manual-review` entry, which the script gives a short `steps` section (a manual check has to have one), and a `manual` check that named a checklist step keeps the step's name in the pointer's `note`. New entries go in a base document's `entries`, or in a file beside a standalone entry. It reports a check it can't convert, such as a `programmatic` check that has a `to` but no `href`: the entry it names needs `kind: check` and a `checkType`. The new descriptions are plain, so read them. It doesn't touch the next two, which are quick to fix by hand.
+
+**A guideline's `checks` is a list of pointers now.** Before, each check carried its own `kind`, `href`, `role`, `platform` and `to`. Now a check is an entry with `kind: check`, a `checkType` (what `kind` was), a `source` (what `href` and `role` were), and `platforms` (what `platform` was). A guideline's `checks` entry is `{to: <check>}`, with an optional `role` and `note`. A pointer at any other kind of entry fails (`DSDS-25`), and so does a `programmatic` or `discriminative` check with no `source` (`DSDS-03`). A rule that a person or a model judges still needs a `statement`, and that's `DSDS-03` now too, not a schema error.
+
+A 0.25 document fails on 0.26.0 in two more cases:
 
 - **An id is used twice inside one entry** (`DSDS-04`). This covers item, example, trait and trait value ids, so the same id in a `guidelines` section and a `steps` section counts too, even when nothing points at it. Run the validator on your documents: each finding names both places the id is written, so you can rename one.
 - **A platform has more than one `imports` entry, or more than one `source` on a kind other than a component, and they don't each have a `role`** (`DSDS-26`). Give each one a `role` that says which it is, such as `split variant`. A component's `source` can't hit this: 0.25 already rejected two of them for one platform (`DSDS-01`).

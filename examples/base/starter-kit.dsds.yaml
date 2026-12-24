@@ -26,7 +26,7 @@ entries:
           - level: must
             statement: This design system follows semver; breaking token renames bump the major version.
             checks:
-              - kind: manual
+              - to: manual-review
 
   - kind: token
     id: color.action.primary
@@ -96,6 +96,83 @@ entries:
             statement: Limit each surface to one primary button.
     uses:
       - to: color.action.primary
+  - kind: check
+    id: manual-review
+    name: Manual review
+    description: A person reviews the rule by hand, against its statement.
+    sections:
+      - kind: steps
+        for: all
+        title: Review the rule
+        items:
+          - title: Read the rule's statement.
+          - title: Check the implementation against it.
+          - title: Note anything the statement doesn't settle.
+    checkType: manual
+  - kind: check
+    id: contrast-test
+    name: Contrast test
+    description: Runs `./tests/a11y/contrast.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/a11y/contrast.test.ts
+      role: test
+    checkType: programmatic
+  - kind: check
+    id: non-text-contrast-jev
+    name: Non text contrast jev
+    description: A trained model, set up in `./checks/non-text-contrast.jev.yaml`, that judges whether the rule holds.
+    source:
+      href: ./checks/non-text-contrast.jev.yaml
+      role: classifier
+    checkType: discriminative
+  - kind: check
+    id: reflow-visual-test
+    name: Reflow visual test
+    description: Runs `./tests/reflow.visual.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/reflow.visual.test.ts
+      role: test
+    checkType: programmatic
+  - kind: check
+    id: text-resize-visual-test
+    name: Text resize visual test
+    description: Runs `./tests/text-resize.visual.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/text-resize.visual.test.ts
+      role: test
+    checkType: programmatic
+  - kind: check
+    id: focus-visible-visual-test
+    name: Focus visible visual test
+    description: Runs `./tests/focus-visible.visual.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/focus-visible.visual.test.ts
+      role: test
+    checkType: programmatic
+  - kind: check
+    id: target-size-test
+    name: Target size test
+    description: Runs `./tests/a11y/target-size.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/a11y/target-size.test.ts
+      role: test
+    checkType: programmatic
+  - kind: check
+    id: label-in-name-test
+    name: Label in name test
+    description: Runs `./tests/a11y/label-in-name.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/a11y/label-in-name.test.ts
+      role: test
+    checkType: programmatic
+  - kind: check
+    id: status-messages-a11y-test
+    name: Status messages a11y test
+    description: Runs `./tests/status-messages.a11y.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/status-messages.a11y.test.ts
+      role: test
+    checkType: programmatic
 
 # Reusable content that isn't a design-system artifact - not an entry, so
 # it lives in this array instead of `entries` above (see entry.schema.yaml's
@@ -119,9 +196,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
                 role: WCAG 2.2 SC 1.4.3 (AA)
             checks:
-              - kind: programmatic
-                href: ./tests/a11y/contrast.test.ts
-                role: test
+              - to: contrast-test
 
           - id: non-text-contrast
             level: must
@@ -130,11 +205,9 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
                 role: WCAG 2.2 SC 1.4.11 (AA)
             checks:
-              - kind: discriminative
-                href: ./checks/non-text-contrast.jev.yaml
-                role: classifier
-                note: "A trained model scores rendered screenshots for 3:1 contrast."
-              - kind: manual
+              - to: non-text-contrast-jev
+                note: A trained model scores rendered screenshots for 3:1 contrast.
+              - to: manual-review
                 note: A person reviews the screenshots the model flags.
 
           - id: not-color-alone
@@ -144,7 +217,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html
                 role: WCAG 2.2 SC 1.4.1 (A)
             checks:
-              - kind: manual
+              - to: manual-review
 
           - id: reflow
             level: must
@@ -153,11 +226,9 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
                 role: WCAG 2.2 SC 1.4.10 (AA)
             checks:
-              - kind: programmatic
-                href: ./tests/reflow.visual.test.ts
-                role: test
+              - to: reflow-visual-test
                 note: Renders each story at 320px wide and fails on horizontal scrolling.
-              - kind: manual
+              - to: manual-review
                 note: A person reviews the stories the test flags.
 
           - id: text-resize
@@ -167,11 +238,9 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html
                 role: WCAG 2.2 SC 1.4.4 (AA)
             checks:
-              - kind: programmatic
-                href: ./tests/text-resize.visual.test.ts
-                role: test
+              - to: text-resize-visual-test
                 note: Renders each story at 200% text size and fails on clipped text.
-              - kind: manual
+              - to: manual-review
                 note: A person reviews the stories the test flags.
 
       - kind: guidelines
@@ -185,7 +254,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html
                 role: WCAG 2.2 SC 2.1.1 (A)
             checks:
-              - kind: manual
+              - to: manual-review
 
           - id: no-keyboard-trap
             level: must
@@ -194,7 +263,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html
                 role: WCAG 2.2 SC 2.1.2 (A)
             checks:
-              - kind: manual
+              - to: manual-review
 
           - id: focus-visible
             level: must
@@ -203,10 +272,8 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html
                 role: WCAG 2.2 SC 2.4.7 (AA)
             checks:
-              - kind: programmatic
-                href: ./tests/focus-visible.visual.test.ts
-                role: test
-              - kind: manual
+              - to: focus-visible-visual-test
+              - to: manual-review
                 note: A person reviews the focus states the test flags.
 
           - id: focus-not-obscured
@@ -216,7 +283,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
                 role: "WCAG 2.2 SC 2.4.11 (AA), new in WCAG 2.2"
             checks:
-              - kind: manual
+              - to: manual-review
 
           # `touch-target` id preserved so existing same-as refs keep resolving.
           # `target-size` would be the more W3C-accurate name since the criterion
@@ -228,9 +295,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
                 role: "WCAG 2.2 SC 2.5.8 (AA), new in WCAG 2.2"
             checks:
-              - kind: programmatic
-                href: ./tests/a11y/target-size.test.ts
-                role: test
+              - to: target-size-test
 
           - id: label-in-name
             level: must
@@ -239,9 +304,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html
                 role: WCAG 2.2 SC 2.5.3 (A)
             checks:
-              - kind: programmatic
-                href: ./tests/a11y/label-in-name.test.ts
-                role: test
+              - to: label-in-name-test
 
           - id: dismissible-hover-content
             level: must
@@ -250,7 +313,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html
                 role: WCAG 2.2 SC 1.4.13 (AA)
             checks:
-              - kind: manual
+              - to: manual-review
 
           - id: reduced-motion
             level: must
@@ -260,7 +323,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
                 role: "WCAG 2.2 SC 2.3.3 (AAA), adopted here as a must"
             checks:
-              - kind: manual
+              - to: manual-review
 
       - kind: guidelines
         for: all
@@ -273,10 +336,8 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html
                 role: WCAG 2.2 SC 4.1.3 (AA)
             checks:
-              - kind: programmatic
-                href: ./tests/status-messages.a11y.test.ts
-                role: test
-              - kind: manual
+              - to: status-messages-a11y-test
+              - to: manual-review
                 note: A person checks the announcements with a screen reader.
 
           - id: error-identification
@@ -286,7 +347,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html
                 role: WCAG 2.2 SC 3.3.1 (A)
             checks:
-              - kind: manual
+              - to: manual-review
 
           - id: consistent-identification
             level: must
@@ -295,7 +356,7 @@ shared:
               - href: https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html
                 role: WCAG 2.2 SC 3.2.4 (AA)
             checks:
-              - kind: manual
+              - to: manual-review
 
           - id: native-semantics-first
             level: should
@@ -304,7 +365,7 @@ shared:
               - href: https://www.w3.org/TR/using-aria/
                 role: "W3C Using ARIA, first rule of ARIA"
             checks:
-              - kind: manual
+              - to: manual-review
 
       - kind: guidelines
         for: agent
@@ -313,7 +374,7 @@ shared:
           - level: must
             statement: When generating a component, emit the accessible name, keyboard handling, and focus indicator in the first pass. Do not defer them to a follow-up.
             checks:
-              - kind: manual
+              - to: manual-review
           # A pure pointer: statement and level both come from the target,
           # so neither is restated here.
           - refs:

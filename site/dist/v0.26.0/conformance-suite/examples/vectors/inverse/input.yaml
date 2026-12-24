@@ -1,6 +1,7 @@
 # Processing model §5: a relationship is written once, on its source. Every relationship
 # below appears in the resolved output twice: as written, and in its target's `incoming`.
-# Pointers in a named field (`alternatives`, `checks`) have no `rel`; the field implies it.
+# Pointers in a named field (`alternatives`, `checks`) have no `rel`; the field implies it. A check
+# can point at one step of a check entry, such as a person's review checklist.
 # A ref inside an item belongs to the item, not the whole entry. That holds for an item in an
 # `examples` section too: the example below, not the whole dialog, uses the button.
 # `refines` is for any audience: the button rule below is for people, and still refines the dialog rule.
@@ -23,7 +24,7 @@ entries:
           - level: must
             statement: Name the button for the action it performs.
             checks:
-              - kind: manual
+              - to: manual-review
             refines:
               - to: dialog#name-every-button-in-the-dialog
     uses:
@@ -45,14 +46,7 @@ entries:
           - level: must
             statement: Name every button in the dialog.
             checks:
-              - kind: manual
-                to: dialog#check-the-button-names
-      - kind: steps
-        for: all
-        items:
-          - title: Check the button names
-            uses:
-              - to: button
+              - to: manual-review#check-the-button-names
       - kind: examples
         for: all
         items:
@@ -61,3 +55,15 @@ entries:
               - to: button
     uses:
       - to: button
+  - kind: check
+    id: manual-review
+    name: Manual review
+    description: A person reviews the rule by hand.
+    sections:
+      - kind: steps
+        for: all
+        items:
+          - title: Check the button names
+            uses:
+              - to: button
+    checkType: manual

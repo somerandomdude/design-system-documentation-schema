@@ -1,0 +1,86 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://designsystemdocspec.org/v0.26.0/entries/check.schema.yaml
+title: CheckEntry
+description: Something that checks guidelines, like a test, a lint rule, an eval or a person's review. A `manual` check MUST have a `steps` section, which says how a person reviews a rule.
+$comment: >-
+  A guideline's `checks` points at one of these. Write the check once and every
+  guideline it covers can point at it. A `manual` check is a person's review, so
+  it has a `steps` section that says how to do it. Its rules go in a `definitions` section,
+  one item for each rule it reports, with the exact name it reports as the
+  `term`. A guideline can then point at the rule itself, like
+  `eslint-plugin-acme#icon-button-needs-label`, and not just the check. What
+  runs it is its `source`, and how to run it stays in that file, not here.
+allOf:
+  - $ref: https://designsystemdocspec.org/v0.26.0/entries/entry.schema.yaml
+  - type: object
+    required: [checkType]
+    # A person's review is a procedure, so a manual check says what the person does.
+    if:
+      required: [checkType]
+      properties:
+        checkType:
+          const: manual
+    then:
+      required: [sections]
+      properties:
+        sections:
+          contains:
+            type: object
+            required: [kind]
+            properties:
+              kind:
+                const: steps
+    properties:
+      kind:
+        const: check
+        description: Marks this entry as a check.
+      metadata:
+        allOf:
+          - $ref: https://designsystemdocspec.org/v0.26.0/metadata/entry-metadata.schema.yaml
+        unevaluatedProperties: false
+      sections:
+        type: array
+        items:
+          not:
+            required: [kind]
+            properties:
+              kind:
+                const: guidelines
+        description: Documentation for this check. It can use every section kind except `guidelines`.
+        $comment: >-
+          A check has rules it reports (`definitions`), a procedure (`steps`), samples
+          (`examples`) and notes on what it can't catch (a generic `section`). It has no
+          `guidelines`, which are rules for the design system that something checks. A
+          check that has them could point at a check of its own.
+      checkType:
+        type: string
+        enum: [programmatic, discriminative, generative, manual]
+        description: How this check works. `programmatic` is code, `discriminative` a trained model returning decisions, `generative` a model judging the statement, and `manual` a person.
+        $comment: >-
+          Who ran the check follows from the type. There's no separate field for
+          the tool, the model or the person. A `programmatic` or `discriminative`
+          check must have a `source`, since something has to run it (DSDS-03). A
+          `generative` or `manual` check judges a rule by its `statement`, so a
+          `source` is optional: an eval config for a model, or a page that
+          explains the review for a person. A `manual` check has a `steps`
+          section, which says how the person reviews a rule.
+        example: programmatic
+      platforms:
+        $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml#/$defs/list
+        description: The platforms this check runs on. Leave it out when it covers every platform.
+        $comment: >-
+          Each platform must be in `metadata.platforms` (DSDS-02). A rule that's
+          checked differently on two platforms has two checks, each naming its own.
+        example: [react]
+      source:
+        $ref: https://designsystemdocspec.org/v0.26.0/entries/entry.schema.yaml#/$defs/source
+        description: What runs this check, such as a test file, a lint plugin's package, a classifier config or an eval config.
+        $comment: >-
+          Give each source a `role` that says what it is, such as `test`, `lint-rule`,
+          `classifier` or `agent-test`. A bare path or URL is enough when that's
+          obvious from the entry. Required on a `programmatic` or `discriminative`
+          check (DSDS-03).
+        example:
+          href: ./tests/button.a11y.test.ts
+          role: test
+unevaluatedProperties: false

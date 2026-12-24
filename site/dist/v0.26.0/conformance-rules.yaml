@@ -19,32 +19,30 @@
   description: >-
     When a `kind: system` entry lists `metadata.platforms`, every
     `platform` used anywhere in the document has to be on that list. That
-    includes a component's `source`, `imports` and `traits` entries, a
-    status, and a guideline's `checks`.
+    includes any entry's `source`, a component's `imports` and `traits`
+    entries, a status, and a check entry's `platforms`.
   fix: >-
     Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
 - id: DSDS-03
-  name: CHECKED_BY_NEEDS_REF
+  name: CHECK_NEEDS_SOURCE
   enforcement: semantic
-  title: "A `programmatic` or `discriminative` check needs something that actually runs it."
+  title: "A `programmatic` or `discriminative` check needs a `source`, and a rule a person or a model judges needs a `statement`."
   description: >-
-    A `programmatic` check (code), or a `discriminative` check (a model
-    that returns decisions, like Jev), has to say what runs it: an `href`
-    to the test, lint rule or config, or a `to` naming the entry or item
-    that describes it. Without one, the check is a label nobody can verify.
-    A `to` has to name something other than the entry the check is in, since
-    a rule that points at itself doesn't say what runs it. A check gives an
-    `href` or a `to`, not both (the schema checks that).
-    `generative` and `manual` checks are judged against the statement, so
-    they don't need one.
+    A `check` entry with a `checkType` of `programmatic` (code), or
+    `discriminative` (a model that returns decisions, like Jev), has to say
+    what runs it: a `source` that points at the test, lint rule or config.
+    Without one, the check is a label nobody can verify. `generative` and
+    `manual` checks are judged against a guideline's `statement`, so they
+    don't need a `source`. They do need the guideline to have a statement,
+    its own or one it reuses with `same-as`: a guideline that has only a link to
+    where it's tracked can't be judged by a person or a model.
   fix: >-
-    Add an `href` to the test, lint rule or config that runs the check, or a `to` naming the entry or item that describes it. If nothing runs it, change the check's `kind` to `generative` (a model judges the statement) or `manual` (a person).
+    Add a `source` to the check entry that points at the test, lint rule or config that runs it. If nothing runs it, change its `checkType` to `generative` (a model judges the statement) or `manual` (a person). For a rule with no statement, write one, or reuse another rule's with a `same-as` ref.
   note: >-
-    This only checks that such a pointer exists and isn't back into the same entry, not what it proves. A
-    model's result is often a score rather than a clear pass or fail, so a
-    rule checked that way is `generative` or `discriminative`, not
-    `programmatic`.
+    This only checks that a source exists, not what it proves. A model's
+    result is often a score rather than a clear pass or fail, so a rule
+    checked that way is `generative` or `discriminative`, not `programmatic`.
 
 - id: DSDS-04
   name: UNIQUE_ENTRY_ID
@@ -241,10 +239,10 @@
     making the pointer repeat its `checks` would defeat the point of the
     pointer.
   fix: >-
-    Add a `checks` entry with a `kind`. A `programmatic` check needs an `href`; a `generative` or `manual` check needs a statement.
+    Add a `checks` pointer at a check entry. A `programmatic` check entry needs a `source`; a rule a `generative` or `manual` check judges needs a statement.
   note: >-
-    DSDS-03 already blocks a narrower case: a `programmatic` check with no
-    `href` to back it. This advisory rule covers the case DSDS-03 can't
+    DSDS-03 already blocks a narrower case: a `programmatic` check entry with no
+    `source` to back it. This advisory rule covers the case DSDS-03 can't
     see: `checks` left out entirely.
 
 - id: DSDS-15
@@ -429,13 +427,15 @@
     deprecated entry, trait or trait value. A kind of pointer that has its
     own field goes in that field, not in `refs`: `extends` and
     `alternatives` on an entry, `specs` on a component, and `alternatives`,
-    `evidence`, `checks` and `refines` on a guideline item. And a
+    `evidence`, `checks` and `refines` on a guideline item. A guideline's
+    `checks` point at check entries (`kind: check`), or at one item in one,
+    and not at any other kind of entry. And a
     `rel: file` ref points at another DSDS document, which a consumer reads
     as part of the project. So one that points at a code or token file is
     reported as a warning, judged by its file extension or, for a `.json`
     file on disk, by its content. Processing model §3, §4, §5 and §7.
   fix: >-
-    Point `same-as` at an item of the same section kind, or, on a trait value, at another trait value. Move `replaced-by` onto the deprecated entry, trait or trait value, or deprecate the thing it sits on. Move a pointer with its own field into that field, without its `rel`. Make a `rel: file` that points at a code or token file `rel: source`.
+    Point `same-as` at an item of the same section kind, or, on a trait value, at another trait value. Point a guideline's `checks` at an entry with `kind: check`. Move `replaced-by` onto the deprecated entry, trait or trait value, or deprecate the thing it sits on. Move a pointer with its own field into that field, without its `rel`. Make a `rel: file` that points at a code or token file `rel: source`.
   note: >-
     Added in 0.22.0, with the processing model. The `same-as` and
     `replaced-by` checks only run once the target is found, so they never

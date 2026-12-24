@@ -1158,7 +1158,7 @@ function buildLlmsSmallTxt(version) {
   };
   const ownFields = (file) => declaredProps(file).filter((f) => !["kind", "id", "metadata"].includes(f) && !isDeprecated(file, f));
 
-  const kindFields = ["component", "token", "theme", "system"].map((kind) => {
+  const kindFields = ["component", "token", "theme", "check", "system"].map((kind) => {
     const fields = ownFields(`entries/${kind}.schema.yaml`);
     if (kind === "system") {
       fields.push(...declaredProps("metadata/system-metadata.schema.yaml").map((f) => `metadata.${f}`));

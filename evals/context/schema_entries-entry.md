@@ -12,7 +12,7 @@ The structure every entry kind shares: `id`, `kind`, `name`, `description` (requ
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
-| `kind` | `"system"` \| `"token"` \| `"theme"` \| `"component"` \| `"entry"` \| [namespaced](schema.md#common-id-namespaced) | ✓ | What kind of thing this entry is, as a real design-system artifact: one of the 5 well-known kinds, or a namespaced custom kind. |
+| `kind` | `"system"` \| `"token"` \| `"theme"` \| `"component"` \| `"check"` \| `"entry"` \| [namespaced](schema.md#common-id-namespaced) | ✓ | What kind of thing this entry is, as a real design-system artifact: one of the 6 well-known kinds, or a namespaced custom kind. |
 | `id` | string | ✓ | This entry's unique id in the design system graph. |
 | `name` | string | ✓ | The human-readable display name. |
 | `description` | [Markdown](schema.md#common-markdown) | ✓ | What this entry is, and why it exists. Lead with what it is, in one sentence. |
@@ -26,7 +26,7 @@ The structure every entry kind shares: `id`, `kind`, `name`, `description` (requ
 | `source` | [source](schema.md#entries-entry-source) |  | Where this entry exists: represented as a file, a repository, or a package (`npm:@acme/ui`), or a list of them. It lets a tool read the real code or token values directly from the source of truth. |
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data, or for an outside id that doesn't fit this schema's own id pattern. Each top-level key MUST be a dotted namespace, like `com.acme`, matching the Design Tokens Community Group's own `$extensions` convention. |
 
-**References:** [Id](schema.md#common-id), [namespaced](schema.md#common-id-namespaced), [Markdown](schema.md#common-markdown), [EntryMetadata](schema.md#metadata-entry-metadata), [dispatch](schema.md#sections-section-dispatch), [targets](schema.md#common-ref-targets), [list](schema.md#common-ref-list), [source](schema.md#entries-entry-source), [Extensions](schema.md#common-extensions), [sourceItem](schema.md#entries-entry-sourceitem), [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform), [ComponentEntry](schema.md#entries-component), [TokenEntry](schema.md#entries-token), [ThemeEntry](schema.md#entries-theme), [SystemEntry](schema.md#entries-system), [Entry](schema.md#entries-entry)
+**References:** [Id](schema.md#common-id), [namespaced](schema.md#common-id-namespaced), [Markdown](schema.md#common-markdown), [EntryMetadata](schema.md#metadata-entry-metadata), [dispatch](schema.md#sections-section-dispatch), [targets](schema.md#common-ref-targets), [list](schema.md#common-ref-list), [source](schema.md#entries-entry-source), [Extensions](schema.md#common-extensions), [sourceItem](schema.md#entries-entry-sourceitem), [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform), [ComponentEntry](schema.md#entries-component), [TokenEntry](schema.md#entries-token), [ThemeEntry](schema.md#entries-theme), [SystemEntry](schema.md#entries-system), [CheckEntry](schema.md#entries-check), [Entry](schema.md#entries-entry)
 
 **Example:**
 
@@ -69,11 +69,11 @@ Where this entry exists: represented as a file, a repository, or a package (`npm
 
 ## dispatch {#entries-entry-dispatch}
 
-Routes an entry to its own kind-specific schema by `kind` (`system`, `component`, `token`, `theme`), falling back to this open base for the generic `entry` kind or a namespaced custom kind.
+Routes an entry to its own kind-specific schema by `kind` (`system`, `component`, `token`, `theme`, `check`), falling back to this open base for the generic `entry` kind or a namespaced custom kind.
 
 **Conditional:** When `kind` is `"component"`, then  is required.
 
-**References:** [ComponentEntry](schema.md#entries-component), [TokenEntry](schema.md#entries-token), [ThemeEntry](schema.md#entries-theme), [SystemEntry](schema.md#entries-system), [Entry](schema.md#entries-entry)
+**References:** [ComponentEntry](schema.md#entries-component), [TokenEntry](schema.md#entries-token), [ThemeEntry](schema.md#entries-theme), [SystemEntry](schema.md#entries-system), [CheckEntry](schema.md#entries-check), [Entry](schema.md#entries-entry)
 
 **Example:**
 

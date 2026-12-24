@@ -12,8 +12,8 @@ description: >-
 $comment: >-
   Shared fields for every entry kind. Kind-specific fields, like a token's `tokenType`, live in that kind's own entries/<kind>.schema.yaml file instead.
 
-  `kind` is one of 5 well-known values (`system`, `component`, `token`,
-  `theme`, `entry`) or a namespaced custom value like
+  `kind` is one of 6 well-known values (`system`, `component`, `token`,
+  `theme`, `check`, `entry`) or a namespaced custom value like
   "acme.icon-library". Use `entry` for anything that doesn't need
   fields beyond this base. Only add a dedicated file once a kind
   needs a field none of the others do.
@@ -38,11 +38,11 @@ else:
       $ref: https://designsystemdocspec.org/v0.26.0/common/id.schema.yaml
 properties:
   kind:
-    description: "What kind of thing this entry is, as a real design-system artifact: one of the 5 well-known kinds, or a namespaced custom kind."
+    description: "What kind of thing this entry is, as a real design-system artifact: one of the 6 well-known kinds, or a namespaced custom kind."
     $comment: Reusable content that is not an artifact at all (like a rule other entries point at instead of restating) belongs in the base document's `shared` list instead.
     oneOf:
       - type: string
-        enum: [system, token, theme, component, entry]
+        enum: [system, token, theme, component, check, entry]
         default: entry
       - $ref: https://designsystemdocspec.org/v0.26.0/common/id.schema.yaml#/$defs/namespaced
         description: A namespaced custom kind.
@@ -173,7 +173,7 @@ $defs:
   dispatch:
     description: >-
       Routes an entry to its own kind-specific schema by `kind`
-      (`system`, `component`, `token`, `theme`), falling back to this
+      (`system`, `component`, `token`, `theme`, `check`), falling back to this
       open base for the generic `entry` kind or a namespaced custom kind.
     $comment: >-
       Routes an entry to its own entries/<kind>.schema.yaml by `kind`,
@@ -214,4 +214,12 @@ $defs:
           then:
             $ref: https://designsystemdocspec.org/v0.26.0/entries/system.schema.yaml
           else:
-            $ref: https://designsystemdocspec.org/v0.26.0/entries/entry.schema.yaml
+            if:
+              required: [kind]
+              properties:
+                kind:
+                  const: check
+            then:
+              $ref: https://designsystemdocspec.org/v0.26.0/entries/check.schema.yaml
+            else:
+              $ref: https://designsystemdocspec.org/v0.26.0/entries/entry.schema.yaml

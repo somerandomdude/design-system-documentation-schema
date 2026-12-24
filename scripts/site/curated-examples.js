@@ -434,21 +434,24 @@ combos:
   $extensions:
     com.acme: {...}`,
   },
-  "sections-guidelines-check": {
-    file: "examples/entries/button.yaml",
-    yaml: `kind: programmatic
-href: ./tests/button.a11y.test.ts
-role: test
-note: vitest + axe-core`,
+  "entries-check": {
+    file: "examples/entries/button-a11y-test.yaml",
+    yaml: `kind: check
+id: button-a11y-test
+name: Button a11y test
+description: Runs \`./tests/button.a11y.test.ts\` and fails when the rule doesn't hold.
+source:
+  href: ./tests/button.a11y.test.ts
+  role: test
+checkType: programmatic
+platforms: [react]`,
   },
   "sections-guidelines-guidelineitem": {
     file: "examples/entries/button.yaml",
     yaml: `level: must
 statement: Give an icon-only button an accessible name that matches its visible tooltip.
 checks:
-  - kind: programmatic
-    href: ./tests/button.a11y.test.ts
-    role: test
+  - to: button-a11y-test
     note: vitest + axe-core
 tags: [accessibility, naming]`,
   },

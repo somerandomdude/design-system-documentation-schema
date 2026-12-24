@@ -30,7 +30,7 @@ Every integration below is a field that exists today, not a plan. `rel` values c
 | Component API contract, already generated | [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (CEM), or any standard contract document | A component's `specs` |
 | Component source, per platform | `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | A component's `source` |
 | Stories and live demos | [Component Story Format](https://storybook.js.org/docs/api/csf) (CSF), Storybook, or an equivalent | A `refs`/`examples` entry with `rel: demo` |
-| Whether a guideline actually holds | A test or lint rule — vitest, axe-core, stylelint, ESLint | A guideline's `checks`: an `href` with `role: test`, `lint-rule`, `classifier` or `agent-test`, or a `to` naming the tool's entry |
+| Whether a guideline actually holds | A test or lint rule — vitest, axe-core, stylelint, ESLint | A guideline's `checks`, pointing at a `check` entry whose `source` is the test or lint rule |
 | Why a guideline exists | WCAG, ARIA APG, MDN, an internal RFC | A guideline's `evidence` |
 | Design artifacts | Figma or another design tool | A `refs` entry with `rel: design`, or `metadata.preview` |
 | Distribution | npm, or any package registry | A component's `imports[].package`, or `rel: source` |
@@ -131,31 +131,42 @@ examples:
 
 ## Tests and lint rules
 
-This is the integration that makes a guideline falsifiable rather than decorative. A guideline that claims a `programmatic` or `discriminative` check MUST say what runs it — `DSDS-03` enforces exactly that.
+This is the integration that makes a guideline falsifiable rather than decorative. A guideline's `checks` point at check entries, and a `programmatic` or `discriminative` check entry MUST say what runs it with a `source`: `DSDS-03` enforces exactly that.
+
+```yaml
+- kind: check
+  id: button-a11y-test
+  name: Button accessibility test
+  description: Renders each button and runs axe-core on it.
+  checkType: programmatic
+  source:
+    href: ./tests/button.a11y.test.ts
+    role: test
+```
+
+A guideline then points at it. `checks` holds every way the rule gets checked, and needs no `rel`: the field says it.
 
 ```yaml
 - level: must
   statement: Every icon-only button MUST have an accessible name.
   checks:
-    - kind: programmatic
-      href: ./tests/button.a11y.test.ts
-      role: test
+    - to: button-a11y-test
       note: vitest + axe-core
 ```
 
-`checks` holds every way the rule gets checked, and needs no `rel`: the field says it. `role` says which kind of check each one is — `test` for the design system's own test suite, `lint-rule` for a static check (an ESLint or stylelint rule), `classifier` for a config that runs a trained model such as Jev, `agent-test` for an eval that runs an AI agent against the guideline. For a `generative` or `manual` rule, `checks` is optional and applies the statement: an eval config, the tool that flags cases, or a checklist step, as a `to`. Nothing constrains the runner: DSDS names the check and points at the thing that proves it.
+`checkType` says how the check works: `programmatic` for code that returns the same answer every run, `discriminative` for a trained model such as Jev, `generative` for a model that judges the statement, such as an agent eval, and `manual` for a person. The source's `role` says what the file is: `test` for the design system's own test suite, `lint-rule` for a static check (an ESLint or stylelint rule), `classifier` for a config that runs a trained model, `agent-test` for an eval that runs an AI agent against the guideline. A `generative` or `manual` check judges the rule by its statement, so its `source` is optional: an eval config, or a page that explains the review. Nothing constrains the runner: DSDS names the check and points at the thing that proves it.
 
 ### A tool, written once
 
-When many guidelines share one lint plugin, test suite or eval set, document the tool as its own entry and point each check at it with `to`. Each rule the tool reports is a `definitions` item whose `term` is the exact name the tool prints, so a failure in a CI log leads straight to the guideline it breaks. `platform` says which code base a check runs on.
+When many guidelines share one lint plugin, test suite or eval set, that's one check entry, and each guideline points at it. Each rule the tool reports is a `definitions` item whose `term` is the exact name the tool prints, so a failure in a CI log leads straight to the guideline it breaks. `platforms` says which code base the check runs on.
 
 ```yaml
-- kind: entry
+- kind: check
   id: eslint-plugin-acme
   name: Acme ESLint plugin
   description: Lint rules for the Acme design system.
-  metadata:
-    group: tool.lint
+  checkType: programmatic
+  platforms: [react]
   sections:
     - kind: definitions
       for: all
@@ -168,9 +179,23 @@ When many guidelines share one lint plugin, test suite or eval set, document the
 
 ```yaml
 checks:
-  - kind: programmatic
-    to: eslint-plugin-acme#icon-button-needs-label
-    platform: react
+  - to: eslint-plugin-acme#icon-button-needs-label
+```
+
+A person's review is a check too. Write it once as a `manual` entry. It has to say how the review goes, so it has a `steps` section, and a guideline can point at the entry, or at one of its steps:
+
+```yaml
+- kind: check
+  id: icon-label-review
+  name: Icon label review
+  description: A person checks that each icon button's label matches its icon.
+  checkType: manual
+  sections:
+    - kind: steps
+      for: all
+      items:
+        - title: Compare the label with the icon
+          description: Open the button in the component gallery and check the label says what the icon does.
 ```
 
 ## Standards and evidence

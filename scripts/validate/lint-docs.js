@@ -361,7 +361,7 @@ const DOCUMENT_IMPLEMENTATIONS = {
         if ((item.level === "must" || item.level === "must-not") && !item.checks && !inheritsChecks(item)) {
           emit(
             `${at}${p}/checks`,
-            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checks, and no same-as target that declares them — add a checks entry with a kind (programmatic, discriminative, generative or manual) so a tool can tell whether this rule is verifiable at all.`,
+            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checks, and no same-as target that declares them — add a checks pointer at a check entry (programmatic, discriminative, generative or manual) so a tool can tell whether this rule is verifiable at all.`,
           );
         }
       });

@@ -50,7 +50,28 @@ entries:
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
             checks:
-              - kind: manual
+              - to: manual-review
+  - kind: check
+    id: manual-review
+    name: Manual review
+    description: A person reviews the rule by hand, against its statement.
+    sections:
+      - kind: steps
+        for: all
+        title: Review the rule
+        items:
+          - title: Read the rule's statement.
+          - title: Check the implementation against it.
+          - title: Note anything the statement doesn't settle.
+    checkType: manual
+  - kind: check
+    id: touch-target-test
+    name: Touch target test
+    description: Runs `./tests/touch-target.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/touch-target.test.ts
+      role: test
+    checkType: programmatic
 
 shared:
   - id: shared-a11y
@@ -64,8 +85,6 @@ shared:
             level: must
             statement: Minimum touch target 44x44px.
             checks:
-              - kind: programmatic
-                href: ./tests/touch-target.test.ts
-                role: test
-              - kind: manual
+              - to: touch-target-test
+              - to: manual-review
                 note: A person reviews the targets the test flags.

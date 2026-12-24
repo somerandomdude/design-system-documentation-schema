@@ -145,19 +145,15 @@ sections:
       - level: must                 # above, so it can go here, after the
         statement: Give it a name.  # general rules
         checks:
-          - kind: programmatic
-            href: ./tests/badge.a11y.test.ts
-            role: test
-          - kind: manual
+          - to: badge-a11y-test
+          - to: manual-review
             note: A person reviews the names the test flags.
         tags: [accessibility]
       - level: must
         statement: Keep focus visible.
         checks:
-          - kind: programmatic
-            href: ./tests/badge.a11y.test.ts
-            role: test
-          - kind: manual
+          - to: badge-a11y-test
+          - to: manual-review
             note: A person reviews the focus states the test flags.
         tags: [accessibility]
 
@@ -284,14 +280,12 @@ sections:
       - level: must
         statement: Keep label text to a single word or number.
         checks:
-          - kind: manual
+          - to: manual-review
       - level: must
         statement: Pair with an accessible label when the badge conveys meaning color alone cannot.
         checks:
-          - kind: programmatic
-            href: ./tests/badge.a11y.test.ts
-            role: test
-          - kind: manual
+          - to: badge-a11y-test
+          - to: manual-review
             note: A person reviews the badges the test flags.
       - level: should
         statement: Prefer the `dot` variant when the exact count isn't meaningful to the user.
@@ -303,10 +297,8 @@ sections:
       - level: must
         statement: Expose the badge's content to assistive technology even when visually decorative.
         checks:
-          - kind: programmatic
-            href: ./tests/badge.a11y.test.ts
-            role: test
-          - kind: manual
+          - to: badge-a11y-test
+          - to: manual-review
             note: A person reviews the badges the test flags.
 
   - kind: definitions

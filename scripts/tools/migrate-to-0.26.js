@@ -1,0 +1,343 @@
+#!/usr/bin/env node
+/**
+ * Migrates DSDS 0.25.x documents to 0.26.0. Rewrites files in place unless --dry-run is passed.
+ *
+ * What it changes:
+ *
+ *   - A guideline's inline checks become pointers at check entries. 0.25.x wrote what ran a check on
+ *     the check itself (`kind`, `href`, `role`, `platform`). 0.26.0 writes it once, on an entry with
+ *     `kind: check`, and a guideline's `checks` is a list of pointers at those entries:
+ *       checks: [{kind: programmatic, href: ./tests/a.test.ts, role: test}]
+ *         ->  checks: [{to: a-test}]    and a new entry   {kind: check, id: a-test, checkType: programmatic,
+ *                                                          source: {href: ./tests/a.test.ts, role: test}}
+ *     A check's `note` stays on the pointer. Its `platform` moves to the entry's `platforms`.
+ *   - A `manual` check with no `href` points at a shared `manual-review` entry, which the script adds,
+ *     with a short `steps` section. A manual check has to say how a person reviews a rule.
+ *     When the check named a checklist step with `to`, the pointer's `note` says "Follow <step>.".
+ *   - `schemaVersion` and any versioned `$schema` URL move to 0.26.0.
+ *
+ * Where the new entries go: into the `entries` list of a base document. A standalone entry document
+ * has no list to add them to, so each new entry is written to its own file next to it, named for its id.
+ * A file that already exists is left alone.
+ *
+ * What it only reports:
+ *
+ *   - A `programmatic`, `discriminative` or `generative` check with a `to` and no `href`. A `to` has to
+ *     name a check entry now, so the entry it names needs `kind: check` and a `checkType`.
+ *   - A check with no `href` and no `to`, which says nothing about what runs it. It's left as is.
+ *
+ * The new entries' descriptions are placeholders. Edit them. It re-serialises each changed document
+ * with the `yaml` package, which keeps comments, flow-style lists and quoting. Run `dsds-format` and
+ * `dsds-validate` afterward.
+ *
+ * Usage: node scripts/tools/migrate-to-0.26.js <files-or-dirs…> [--dry-run]
+ */
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const YAML = require("yaml");
+
+const TARGET_VERSION = "0.26.0";
+const MANUAL_ID = "manual-review";
+
+const pairOf = (map, key) => (YAML.isMap(map) ? map.items.find((p) => YAML.isScalar(p.key) && p.key.value === key) : undefined);
+const valueOf = (map, key) => {
+  const pair = pairOf(map, key);
+  return pair && YAML.isScalar(pair.value) ? pair.value.value : undefined;
+};
+
+// `./tests/button.a11y.test.ts` -> `button-a11y-test`
+function idFromHref(href) {
+  const file = href.split(/[#?]/)[0].split("/").filter(Boolean).pop() || "check";
+  const base = file.replace(/\.[A-Za-z0-9]+$/, "");
+  return base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "check";
+}
+
+const nameFromId = (id) => {
+  const words = id.replace(/-/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+// One place that hands out ids for the checks a document needs, so one test is one entry.
+class Registry {
+  constructor(taken) {
+    this.taken = new Set(taken);
+    this.byKey = new Map(); // key -> spec
+  }
+
+  manual() {
+    if (!this.byKey.has("manual")) {
+      this.byKey.set("manual", {
+        id: this.claim(MANUAL_ID),
+        name: "Manual review",
+        description: "A person reviews the rule by hand, against its statement.",
+        checkType: "manual",
+        platforms: new Set(),
+        steps: [
+          { title: "Read the rule's statement." },
+          { title: "Check the implementation against it." },
+          { title: "Note anything the statement doesn't settle." },
+        ],
+      });
+    }
+    return this.byKey.get("manual");
+  }
+
+  automated(checkType, href, role, platform) {
+    const key = `${checkType}|${href}`;
+    if (!this.byKey.has(key)) {
+      const id = this.claim(idFromHref(href));
+      this.byKey.set(key, {
+        id,
+        name: nameFromId(id),
+        description: checkType === "discriminative" ? `A trained model, set up in \`${href}\`, that judges whether the rule holds.` : checkType === "generative" ? `A model-judged eval, set up in \`${href}\`.` : `Runs \`${href}\` and fails when the rule doesn't hold.`,
+        checkType,
+        source: role ? { href, role } : href,
+        platforms: new Set(),
+      });
+    }
+    const spec = this.byKey.get(key);
+    if (platform) spec.platforms.add(platform);
+    return spec;
+  }
+
+  // The id is taken from `wanted`, with a number added when the document already uses it.
+  claim(wanted) {
+    let id = wanted;
+    for (let n = 2; this.taken.has(id); n++) id = `${wanted}-${n}`;
+    this.taken.add(id);
+    return id;
+  }
+
+  specs() {
+    return [...this.byKey.values()];
+  }
+}
+
+const entryObject = (spec) => ({
+  kind: "check",
+  id: spec.id,
+  name: spec.name,
+  description: spec.description,
+  checkType: spec.checkType,
+  ...(spec.platforms.size ? { platforms: [...spec.platforms] } : {}),
+  ...(spec.source ? { source: spec.source } : {}),
+  ...(spec.steps ? { sections: [{ kind: "steps", for: "all", title: "Review the rule", items: spec.steps }] } : {}),
+});
+
+// Turns one 0.25 check into a pointer. Returns the new node, or null to leave the check alone.
+function migrateCheck(check, label, notes, registry, doc) {
+  if (!YAML.isMap(check) || !pairOf(check, "kind")) return null; // already a pointer
+  const checkType = valueOf(check, "kind");
+  const href = valueOf(check, "href");
+  const to = valueOf(check, "to");
+  const note = valueOf(check, "note");
+  const role = valueOf(check, "role");
+  const platform = valueOf(check, "platform");
+
+  let target;
+  let pointerNote = note;
+  if (checkType === "manual" && !href) {
+    target = registry.manual().id;
+    if (to) pointerNote = [note, `Follow ${to}.`].filter(Boolean).join(" ");
+  } else if (href) {
+    target = registry.automated(checkType, href, role, platform).id;
+  } else if (to) {
+    notes.push(`${label}: a ${checkType} check points at "${to}". It has to be a check entry now: give that entry kind: check and checkType: ${checkType}.`);
+    target = to;
+  } else {
+    notes.push(`${label}: a ${checkType} check has no href and no to, so nothing says what runs it. Left as is - add a check entry for it by hand.`);
+    return null;
+  }
+  const out = { to: target };
+  if (pointerNote) out.note = pointerNote;
+  return doc.createNode(out);
+}
+
+// Migrates one parsed document. `standalone` documents are one entry with no `entries` list to add to.
+function migrateDoc(doc, label, run) {
+  const notes = [];
+  let changed = false;
+  const root = doc.contents;
+  if (!YAML.isMap(root)) return { skipped: "not a YAML mapping", notes, changed };
+
+  const isBase = Boolean(pairOf(root, "schemaVersion"));
+  const entriesPair = pairOf(root, "entries");
+  const taken = new Set();
+  const collectIds = (seq) => {
+    if (!YAML.isSeq(seq)) return;
+    for (const e of seq.items) {
+      const id = valueOf(e, "id");
+      if (typeof id === "string") taken.add(id);
+    }
+  };
+  if (isBase) {
+    if (entriesPair) collectIds(entriesPair.value);
+    const shared = pairOf(root, "shared");
+    if (shared) collectIds(shared.value);
+  } else if (typeof valueOf(root, "id") === "string") {
+    taken.add(valueOf(root, "id"));
+  }
+  // A standalone document shares ids with its neighbours, so what they need is handed out once per folder.
+  const ext = label.endsWith(".dsds.yaml") ? ".dsds.yaml" : label.endsWith(".dsds.json") ? ".dsds.yaml" : path.extname(label) || ".yaml";
+  const registry = isBase ? new Registry(taken) : run.registryFor(path.dirname(label), taken, ext);
+
+  const sv = pairOf(root, "schemaVersion");
+  if (sv && YAML.isScalar(sv.value) && sv.value.value !== TARGET_VERSION) {
+    sv.value.value = TARGET_VERSION;
+    changed = true;
+  }
+  const schemaUrl = pairOf(root, "$schema");
+  if (schemaUrl && YAML.isScalar(schemaUrl.value) && typeof schemaUrl.value.value === "string") {
+    const next = schemaUrl.value.value.replace(/\/v\d+\.\d+\.\d+\//, `/v${TARGET_VERSION}/`);
+    if (next !== schemaUrl.value.value) {
+      schemaUrl.value.value = next;
+      changed = true;
+    }
+  }
+
+  (function walk(node) {
+    if (YAML.isSeq(node)) return node.items.forEach(walk);
+    if (!YAML.isMap(node)) return;
+    const kind = pairOf(node, "kind");
+    if (kind && YAML.isScalar(kind.value) && kind.value.value === "guidelines") {
+      const items = pairOf(node, "items");
+      if (items && YAML.isSeq(items.value)) {
+        for (const item of items.value.items) {
+          const checks = YAML.isMap(item) ? pairOf(item, "checks") : undefined;
+          if (!checks || !YAML.isSeq(checks.value)) continue;
+          checks.value.items = checks.value.items.map((check) => {
+            const next = migrateCheck(check, label, notes, registry, doc);
+            if (next) changed = true;
+            return next || check;
+          });
+          // Two checks that now point at the same entry say nothing the first didn't.
+          const seen = new Set();
+          checks.value.items = checks.value.items.filter((c) => {
+            if (!YAML.isMap(c)) return true;
+            const sig = `${valueOf(c, "to")}|${valueOf(c, "note") || ""}`;
+            if (seen.has(sig)) return false;
+            seen.add(sig);
+            return true;
+          });
+        }
+      }
+    }
+    for (const p of node.items) walk(p.value);
+  })(root);
+
+  const specs = registry.specs();
+  if (specs.length && isBase) {
+    let list = entriesPair && entriesPair.value;
+    if (!YAML.isSeq(list)) {
+      list = doc.createNode([]);
+      root.items.push(new YAML.Pair(new YAML.Scalar("entries"), list));
+    }
+    for (const spec of specs) list.items.push(doc.createNode(entryObject(spec)));
+    notes.push(`${label}: added ${specs.length} check entr${specs.length === 1 ? "y" : "ies"} to entries: ${specs.map((s) => s.id).join(", ")}. Edit their descriptions.`);
+    changed = true;
+  } else if (specs.length) {
+    run.pending(path.dirname(label), registry);
+  }
+  return { notes, changed };
+}
+
+function collect(target) {
+  const stat = fs.statSync(target);
+  if (stat.isFile()) return [target];
+  return fs.readdirSync(target, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(target, e.name);
+    if (e.isDirectory()) return collect(p);
+    return /\.ya?ml$/.test(e.name) ? [p] : [];
+  });
+}
+
+// What standalone documents need, by folder: one registry for each, then one file for each entry in it.
+class Run {
+  constructor() {
+    this.registries = new Map();
+  }
+
+  registryFor(dir, taken, ext) {
+    if (!this.registries.has(dir)) {
+      const fresh = new Registry([]);
+      fresh.ext = ext; // new files are named like the documents beside them
+      this.registries.set(dir, fresh);
+    }
+    const registry = this.registries.get(dir);
+    for (const id of taken) registry.taken.add(id);
+    return registry;
+  }
+
+  pending() {}
+
+  files() {
+    const out = [];
+    for (const [dir, registry] of this.registries) {
+      for (const spec of registry.specs()) out.push({ dir, spec, ext: registry.ext });
+    }
+    return out;
+  }
+}
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  if (args.includes("--help") || args.includes("-h") || !args.filter((a) => !a.startsWith("-")).length) {
+    console.log("Usage: node scripts/tools/migrate-to-0.26.js <files-or-dirs…> [--dry-run]");
+    process.exit(args.includes("--help") || args.includes("-h") ? 0 : 1);
+  }
+  const dryRun = args.includes("--dry-run");
+  const paths = args.filter((a) => !a.startsWith("-")).flatMap(collect);
+  const notes = [];
+  const outputs = [];
+  const run = new Run();
+  for (const filePath of paths) {
+    const label = path.relative(process.cwd(), filePath);
+    const text = fs.readFileSync(filePath, "utf-8");
+    const doc = YAML.parseDocument(text);
+    if (doc.errors.length) {
+      notes.push(`${label}: skipped, does not parse: ${doc.errors[0].message}`);
+      continue;
+    }
+    const result = migrateDoc(doc, label, run);
+    if (result.skipped) {
+      notes.push(`${label}: skipped, ${result.skipped}`);
+      continue;
+    }
+    notes.push(...result.notes);
+    if (!result.changed) continue;
+    // lineWidth 0 and no flow padding keep the author's line breaks and `[a, b]` / `{a: b}` spacing.
+    const out = doc.toString({ lineWidth: 0, flowCollectionPadding: false });
+    const errors = YAML.parseDocument(out).errors;
+    if (errors.length) throw new Error(`${label}: the migrated text no longer parses (${errors[0].message}). Nothing was written.`);
+    outputs.push([filePath, label, out]);
+  }
+  // The entries standalone documents point at, each in its own file.
+  const created = [];
+  const writtenPaths = new Set(outputs.map(([f]) => path.resolve(f)));
+  for (const { dir, spec, ext } of run.files()) {
+    const file = path.resolve(dir, `${spec.id}${ext}`);
+    if (fs.existsSync(file) || writtenPaths.has(file)) {
+      notes.push(`${path.relative(process.cwd(), file)}: already exists, so the new entry "${spec.id}" wasn't written. Check it's a check entry.`);
+      continue;
+    }
+    created.push([file, YAML.stringify(entryObject(spec), { lineWidth: 0 })]);
+  }
+  for (const [filePath, label, out] of outputs) {
+    if (!dryRun) fs.writeFileSync(filePath, out, "utf-8");
+    console.log(`${dryRun ? "would migrate" : "migrated"}  ${label}`);
+  }
+  for (const [filePath, out] of created) {
+    if (!dryRun) fs.writeFileSync(filePath, out, "utf-8");
+    console.log(`${dryRun ? "would create" : "created"}  ${path.relative(process.cwd(), filePath)}  (a check entry; edit its description)`);
+  }
+  console.log(`\n${outputs.length} of ${paths.length} file(s) ${dryRun ? "would change" : "changed"}, ${created.length} check entr${created.length === 1 ? "y" : "ies"} ${dryRun ? "would be " : ""}created.`);
+  if (notes.length) {
+    console.log(`\n${notes.length} note(s):`);
+    for (const n of notes) console.log(`  ${n}`);
+  }
+  console.log("\nNext: dsds-format <the same files>, then dsds-validate <the same files>.");
+}
+
+module.exports = { migrateDoc };

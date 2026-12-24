@@ -34,15 +34,16 @@ Every entry has the same base fields, in this order: `kind`, `id`, `name`, `uuid
 
 - `id`: lowercase words joined by dashes, optionally chained with dots (`button`, `color.action.primary`). A token id can also use a design tool's own path (`Color/Action/Primary`). Ids are unique across `entries` and `shared`.
 - `description`: what it is, and why it exists. Lead with what it is, in one sentence.
-- `metadata`: `preview`, `since`, `status`, `group`, `aliases`, `origin`, `owner`, `updated`, `reviewed`, `tags`, `$extensions`. `status` is an object like `{status: stable}`, where the word is any lifecycle term (`stable`, `planned`, `deprecated`, and so on). With `status: deprecated`, the same object also needs a `deprecationNotice` saying what to use instead.
+- `metadata`: `preview`, `since`, `status`, `group`, `aliases`, `sourceRoot`, `origin`, `owner`, `updated`, `reviewed`, `tags`, `$extensions`. `status` is an object like `{status: stable}`, where the word is any lifecycle term (`stable`, `planned`, `deprecated`, and so on). With `status: deprecated`, the same object also needs a `deprecationNotice` saying what to use instead.
 
-`kind` is one of: `system`, `token`, `theme`, `component`, `entry`. A team can also use a namespaced custom kind, like `acme.icon-library`. Use `entry` for patterns, foundations, guides and anything else without its own kind.
+`kind` is one of: `system`, `token`, `theme`, `component`, `check`, `entry`. A team can also use a namespaced custom kind, like `acme.icon-library`. Use `entry` for patterns, foundations, guides and anything else without its own kind.
 
 Fields each kind adds:
 
 - `component`: `imports`, `specs`, `traits`, `combos`
 - `token`: `tokenType`, `source`, `combos`
 - `theme`: `colorScheme`, `source`
+- `check`: `checkType`, `platforms`, `source`
 - `system`: `metadata.organization`, `metadata.url`, `metadata.version`, `metadata.platforms`, `metadata.license`, `metadata.sourceRoot`
 
 A component's `traits` describe its variants and states. Each trait has a `traitType` (`variant` or `state`) and a `kind` (`boolean`, or `enum` with a `values` list).
@@ -71,8 +72,7 @@ A guideline item states one rule:
 - `level`: how strict it is. One of `must`, `should`, `may`, `should-not`, `must-not`.
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
-- `checks`: one entry per check. `kind` is `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person). `programmatic` and `discriminative` checks need an `href`, or a `to` naming the tool's entry or one of its rules (`DSDS-03`). A check can name its `platform`. A person's review of an automated check's flagged cases is a second `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
-- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need an `href` or a `to` naming the tool; for the other values `checks` is optional.
+- `checks`: pointers (`to`) at check entries, or at one rule or step in one. A check entry (`kind: check`) has a `checkType`: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, with a `steps` section for the review). A `programmatic` or `discriminative` check entry needs a `source` (`DSDS-03`). A check entry can name its `platforms`. A person's review of an automated check's flagged cases is a second pointer, at a `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
 - `example`, `tags`, and `refs` for any other pointer.
@@ -168,7 +168,28 @@ entries:
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
             checks:
-              - kind: manual
+              - to: manual-review
+  - kind: check
+    id: manual-review
+    name: Manual review
+    description: A person reviews the rule by hand, against its statement.
+    sections:
+      - kind: steps
+        for: all
+        title: Review the rule
+        items:
+          - title: Read the rule's statement.
+          - title: Check the implementation against it.
+          - title: Note anything the statement doesn't settle.
+    checkType: manual
+  - kind: check
+    id: touch-target-test
+    name: Touch target test
+    description: Runs `./tests/touch-target.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/touch-target.test.ts
+      role: test
+    checkType: programmatic
 
 shared:
   - id: shared-a11y
@@ -182,10 +203,8 @@ shared:
             level: must
             statement: Minimum touch target 44x44px.
             checks:
-              - kind: programmatic
-                href: ./tests/touch-target.test.ts
-                role: test
-              - kind: manual
+              - to: touch-target-test
+              - to: manual-review
                 note: A person reviews the targets the test flags.
 ```
 
@@ -205,7 +224,7 @@ Common fixes:
 
 - An unknown field: most DSDS objects are closed, so a misspelled field fails. On a generic `entry` or `section` it's a warning (`DSDS-24`) that names the closest real field. Vendor data goes in `$extensions`, under a namespaced key like `com.figma`.
 - A `to:` that doesn't resolve (`DSDS-05`, `DSDS-08`): fix the id, or validate the files that define it in the same run.
-- A `programmatic` check with no `href` (`DSDS-03`): add the pointer, or change the kind.
+- A `programmatic` check entry with no `source` (`DSDS-03`): add the source, or change its `checkType`.
 - A `uses` chain that loops back on itself (`DSDS-06`): break the loop.
 
 Every rule, with how to fix it: https://designsystemdocspec.org/conformance#rule-details

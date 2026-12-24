@@ -81,7 +81,7 @@ Use the left column when you write prose about a DSDS document. The right column
 
 ## The entry envelope
 
-Every entry — a system, a component, a token, a theme, or the generic
+Every entry — a system, a component, a token, a theme, a check, or the generic
 `entry` kind (foundations, patterns, guides, and anything else) — shares one
 open base:
 
@@ -160,7 +160,7 @@ instead.
 | [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (CEM), or any standard contract document | Component API contract, already generated | A component's `specs` |
 | `.tsx`, `.vue`, `.swift`, framework typings — whatever a generator reads | Component source, per platform | A component's `source` |
 | [Component Story Format](https://storybook.js.org/docs/api/csf) (CSF), Storybook, or an equivalent | Stories and live demos | A `refs`/`examples` entry with `rel: demo` |
-| A test or lint rule — vitest, axe-core, stylelint, ESLint | Whether a guideline actually holds | A guideline's `checks`: an `href` with `role: test`, `lint-rule`, `classifier` or `agent-test`, or a `to` naming the tool's entry |
+| A test or lint rule — vitest, axe-core, stylelint, ESLint | Whether a guideline actually holds | A guideline's `checks`, pointing at a `check` entry whose `source` is the test or lint rule |
 | WCAG, ARIA APG, MDN, an internal RFC | Why a guideline exists | A guideline's `evidence` |
 | Figma or another design tool | Design artifacts | A `refs` entry with `rel: design`, or `metadata.preview` |
 | npm, or any package registry | Distribution | A component's `imports[].package`, or `rel: source` |
@@ -201,12 +201,12 @@ statement in the schema is in the repo's README.
 
 A `guidelines` section's items are testable by design: each has a
 `requirement-level` (`must`/`should`/`should-not`/`must-not`/`may`), an
-optional `checks` (each entry has a `kind` of `programmatic`, `discriminative`, `generative` or `manual`), and — when
-a check is `programmatic` or `discriminative` — an `href` pointer (with `role: test`,
-`lint-rule`, `classifier` or `agent-test`) at what actually runs the check (enforced by
+optional `checks` (pointers at `check` entries, each with a `checkType` of `programmatic`, `discriminative`, `generative` or `manual`), and — when
+a check entry is `programmatic` or `discriminative` — a `source` (with `role: test`,
+`lint-rule`, `classifier` or `agent-test`) that points at what actually runs the check (enforced by
 `DSDS-03`). If you're
 validating a document or an implementation against DSDS, a guideline's
-`checks` ref is the mechanism — follow it to the real test before writing
+`checks` pointer is the mechanism — follow it to the check entry's `source` before writing
 your own.
 
 ## If you're consuming (not just reading) a DSDS document

@@ -6,20 +6,22 @@ All notable changes to the DSDS specification are documented in this file.
 
 ## [0.26.0] — unreleased
 
-**Breaking.** Two rules now reject documents that used to validate: a repeated id inside one entry (DSDS-04), and a platform with several `imports`, or several non-component `source` entries, that don't each have a `role` (DSDS-26). Migration steps are on the Stability page. 0.25.2 was never released, so its changes ship here.
+**Breaking.** A guideline's `checks` is now a list of pointers at a new `check` entry kind, and two rules now reject documents that used to validate: a repeated id inside one entry (DSDS-04), and a platform with several `imports`, or several non-component `source` entries, that don't each have a `role` (DSDS-26). Migration steps are on the Stability page. 0.25.2 was never released, so its changes ship here.
 
 ### Breaking
 
+- **A guideline's `checks` is a list of pointers at `check` entries.** A check used to be written inline, with its own `kind`, `href`, `role`, `platform` and `to`. Now it's an entry with `kind: check`, and `checks` is `[{to, role?, note?}]` like `uses` or `evidence`. What `kind` was is the entry's `checkType`; `href` and `role` are its `source`; `platform` is its `platforms`. A test that backs ten guidelines is written once. `scripts/tools/migrate-to-0.26.js` does the rewrite.
+- **`DSDS-03` is about the check entry.** A `programmatic` or `discriminative` check needs a `source`, and a rule a `generative` or `manual` check judges needs a `statement` (it was a schema error before). A guideline's `checks` that point at any other kind of entry are `DSDS-25`.
 - **Every id in an entry must be unique (DSDS-04).** Items, examples, traits and trait values share one address space. Ids made from an item's text, or inherited through `same-as`, aren't counted.
 - **`sourceRoot` applies to every source path.** It used to apply only to a component's `source`. Now every entry's `source` and every `rel: source` ref start from `metadata.sourceRoot` when it's set. Other paths, like `rel: file`, still start from their own document. DSDS-11 is a warning, so this only fails with `--strict`.
 - **A repeated platform needs a `role` on each source or import (DSDS-26).** Sources and imports are counted separately. A component's `source` can't break: two sources for one platform were already rejected (DSDS-01). `imports`, and the `source` of other kinds, can.
 
 ### Added
 
-- **A check can point at what runs it with `to`.** A `programmatic` or `discriminative` check can name any other entry, or an item in one, instead of an `href`. DSDS-05 checks that it resolves, and DSDS-03 rejects a `to` back into the entry the check is in. A check gives an `href` or a `to`, not both. See the Quick Start.
+- **A new `check` entry kind.** Something that checks guidelines: a test, a lint plugin, an eval set, a classifier or a person's review. It has a required `checkType` (`programmatic`, `discriminative`, `generative` or `manual`), `platforms` (checked against `metadata.platforms`, DSDS-02) and a `source`. A `manual` check must have a `steps` section that says how a person reviews a rule, and no check can have a `guidelines` section. Its rules go in a `definitions` section, with the name the tool prints as each `term`. A guideline points at the check, or at one rule or step in it. See the Quick Start.
 - **An entry can set its own `metadata.sourceRoot`.** It replaces the system's for that entry's `source` and `rel: source` refs, and `.` means the entry's own document. It's the way out for a file that sits beside the docs when the system's root is the code, or a URL.
 - **The validator lists what DSDS-11 couldn't look at.** A path outside the folder of the document being validated, such as under a `sourceRoot` of `../src`, was skipped without a word. It's now a note in the output (`notes` in `--json`), which doesn't fail a run.
-- **A check can name its `platform`.** Checked against `metadata.platforms` (DSDS-02). From [#65](https://github.com/somerandomdude/design-system-documentation-schema/pull/65) by Tom Sherman.
+- **A check can name the `platforms` it runs on.** Checked against `metadata.platforms` (DSDS-02). From [#65](https://github.com/somerandomdude/design-system-documentation-schema/pull/65) by Tom Sherman.
 - **A component can list several sources or imports for one platform** ([#70](https://github.com/somerandomdude/design-system-documentation-schema/issues/70)). DSDS-01 is retired, and its id is never reused. `imports` gets the `role` field `source` has.
 - **A trait can name its `default`** ([#69](https://github.com/somerandomdude/design-system-documentation-schema/issues/69)). An enum's `default` is one of its value ids (DSDS-05); a boolean's is `true` or `false`. An enum without one still defaults to its first value, until 1.0. The resolver reports it, with `defaultImplied: true` for the fallback.
 - **A trait can name the `platforms` it applies to** (DSDS-02).

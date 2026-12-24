@@ -504,6 +504,12 @@ function validateSections(sections, label, report, base) {
 // The whole-entry check below already catches a bad section too; skip those since
 // validateSections() reports the same problem with a section index/kind instead of a bare instancePath.
 const NESTED_SECTION_ERROR = /^\/sections\/\d/;
+// An entry's own schema can constrain its sections too, such as a check entry refusing a `guidelines`
+// section. That error is the entry's, and nothing else reports it, so only an error from inside a
+// section's own schema is skipped here. One from the entry's schema names `properties/sections/items`.
+function isSectionsOwnError(ajvError) {
+  return NESTED_SECTION_ERROR.test(ajvError.instancePath) && !/\/properties\/sections\/items\//.test(ajvError.schemaPath || "");
+}
 
 // opts.standalone: an entry validated as its own file. An entry nested inside a base document is
 // already covered by that document's own single validateItemRefs() pass over every sibling at once.
@@ -528,7 +534,7 @@ function validateEntry(entry, report, opts = {}) {
     for (const ajvError of validate.errors) {
       // Per-trait structure errors are replaced below with discriminator-aware ones.
       if (isComponent && ajvError.instancePath.startsWith("/traits")) continue;
-      if (NESTED_SECTION_ERROR.test(ajvError.instancePath)) continue;
+      if (isSectionsOwnError(ajvError)) continue;
       if (isFalseUnevaluated(ajvError, entry.kind) && validate.errors.length > 1) continue;
       report.schema(`entry "${entry.id}"`, base, ajvError);
     }
@@ -553,7 +559,7 @@ function validateShared(entry, report, opts = {}) {
   const base = opts.pointer || "";
   if (!validate(entry)) {
     for (const ajvError of validate.errors) {
-      if (NESTED_SECTION_ERROR.test(ajvError.instancePath)) continue;
+      if (isSectionsOwnError(ajvError)) continue;
       report.schema(`shared "${entry.id}"`, base, ajvError);
     }
   }
@@ -717,25 +723,16 @@ function validateSemanticRules(entry, report, base) {
     });
   });
 
-  // A programmatic or discriminative check needs to say what runs it: an `href`, or a `to` at any
-  // entry or item. Doesn't require the target to resolve here (DSDS-05 and DSDS-08 do that).
-  // Generative and manual checks are judged against the statement, so they need no pointer.
-  forEachCheck(entry, base, (check, { pointer, ii, ci }) => {
-    if (check.kind !== "programmatic" && check.kind !== "discriminative") return;
-    if (typeof check.href !== "string" && typeof check.to !== "string") {
-      report.error(
-        `entry "${entry.id}" guidelines item[${ii}] checks[${ci}] is ${check.kind} but doesn't say what runs it (an \`href\`, or a \`to\` naming an entry or item that does)`,
-        { rule: RULES.CHECKED_BY_NEEDS_REF, pointer },
-      );
-    } else if (typeof check.to === "string" && (check.to.split("#")[0] === "" || check.to.split("#")[0] === entry.id)) {
-      // Whatever runs a check is outside the entry it checks. A `to` back into the same entry, such as
-      // the rule itself, doesn't say what runs anything.
-      report.error(
-        `entry "${entry.id}" guidelines item[${ii}] checks[${ci}] is ${check.kind} but its \`to\` "${check.to}" names this same entry, not what runs the check`,
-        { rule: RULES.CHECKED_BY_NEEDS_REF, pointer: `${pointer}/to`, fix: "Point `to` at the entry for the test, lint rule or classifier that runs the check, or use an `href`." },
-      );
-    }
-  });
+  // A programmatic or discriminative check entry needs a `source`: the test, lint rule, classifier or
+  // config that runs it. A generative or manual one is judged against the rule's statement, so it
+  // can do without. (The statement half of DSDS-03 is checked with the guideline, in validateRefPlacement.)
+  if (entry.kind === "check" && (entry.checkType === "programmatic" || entry.checkType === "discriminative") && entry.source === undefined) {
+    report.error(`check "${entry.id}" is ${entry.checkType} but has no \`source\` to say what runs it (a test, lint rule or config)`, {
+      rule: RULES.CHECK_NEEDS_SOURCE,
+      pointer: `${base}/checkType`,
+      fix: "Add a `source` that points at the test, lint rule or config that runs the check. If nothing runs it, change `checkType` to `generative` (a model judges the statement) or `manual` (a person).",
+    });
+  }
   for (const [si, section] of sections.entries()) {
     if (section.kind !== "guidelines") continue;
     for (const [i, item] of (section.items || []).entries()) {
@@ -860,6 +857,14 @@ function validateBase(doc, report, opts = {}) {
           });
         }
       }
+      // A check entry says which platforms it runs on.
+      for (const [pi, platform] of (entry.kind === "check" ? listOf(entry.platforms) : []).entries()) {
+        if (known.has(platform)) continue;
+        report.error(`check "${entry.id}" platforms[${pi}] declares platform "${platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`, {
+          rule,
+          pointer: `/entries/${ei}/platforms/${pi}`,
+        });
+      }
       // status is either a single object or a list, one entry per platform - normalize to an array and check each.
       const entryStatus = entry.metadata && entry.metadata.status;
       const statusEntries = Array.isArray(entryStatus)
@@ -877,14 +882,6 @@ function validateBase(doc, report, opts = {}) {
         );
       }
     }
-    // A guideline's checks can name a platform too, in an entry or a shared entry.
-    forEachCheck(doc, "", (check, { entity, ii, ci, pointer }) => {
-      if (typeof check.platform !== "string" || known.has(check.platform)) return;
-      report.error(
-        `entry "${entity.id}" guidelines item[${ii}] checks[${ci}] declares platform "${check.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
-        { rule, pointer: `${pointer}/platform` },
-      );
-    });
   }
 
   validateItemRefs(doc, report, opts);
@@ -1177,20 +1174,28 @@ function reportMisfiled(refs, fields, label, pointer, report) {
   });
 }
 
-// Calls fn for every check object on a guidelines item. Give it a base document (every
-// entry and shared entry) or a single entry plus its pointer. fn gets the check and where it sits.
-function forEachCheck(doc, base, fn) {
-  const found = typeof doc.schemaVersion === "undefined" ? [[doc, base]] : entitiesWithPointers(doc);
-  for (const [entity, entityPointer] of found) {
-    listOf(entity.sections).forEach((section, si) => {
-      if (!section || section.kind !== "guidelines") return;
-      listOf(section.items).forEach((item, ii) => {
-        listOf(item && item.checks).forEach((check, ci) => {
-          if (check && typeof check === "object") fn(check, { entity, ii, ci, pointer: `${entityPointer}/sections/${si}/items/${ii}/checks/${ci}` });
-        });
+// A guideline's `checks` point at check entries (DSDS-25). A rule that a `generative` or `manual`
+// check judges has to have a statement to be judged against, its own or one it reuses (DSDS-03).
+function checkGuidelineChecks(entity, item, ii, at, entityById, report) {
+  const hasStatement = typeof item.statement === "string" || listOf(item.refs).some((r) => r && r.rel === "same-as" && typeof r.to === "string");
+  listOf(item.checks).forEach((check, ci) => {
+    if (!check || typeof check.to !== "string") return;
+    const target = entityById.get(check.to.split("#")[0]);
+    if (!target) return; // not in view: DSDS-05 and DSDS-08 report an unknown target
+    if (target.kind !== "check") {
+      report.error(`"${entity.id}" guidelines item[${ii}] checks[${ci}] points at "${check.to}", which is ${target.kind === "entry" || typeof target.kind !== "string" ? "an entry" : `a ${target.kind} entry`} - a guideline's checks point at check entries (kind: check)`, {
+        rule: RULES.REF_PLACEMENT,
+        pointer: `${at}/checks/${ci}/to`,
+        fix: "Point `checks` at an entry with `kind: check`, or make the target one.",
       });
-    });
-  }
+    } else if ((target.checkType === "generative" || target.checkType === "manual") && !hasStatement) {
+      report.error(`"${entity.id}" guidelines item[${ii}] is checked by "${check.to}", a ${target.checkType} check, but has no \`statement\` for it to judge against`, {
+        rule: RULES.CHECK_NEEDS_SOURCE,
+        pointer: `${at}/checks/${ci}`,
+        fix: "Write a `statement`, or reuse another rule's with a `same-as` ref.",
+      });
+    }
+  });
 }
 
 function validateRefPlacement(doc, report, opts = {}) {
@@ -1200,6 +1205,7 @@ function validateRefPlacement(doc, report, opts = {}) {
   const widerBooks = hasWiderScope ? addressBook(widerEntities) : new Map();
   const bookOf = (id) => books.get(id) || widerBooks.get(id);
   const rule = RULES.REF_PLACEMENT;
+  const entityById = new Map([...widerEntities, ...localEntities].filter((e) => e && typeof e.id === "string").map((e) => [e.id, e]));
 
   for (const [entity, entityPointer] of entitiesWithPointers(doc)) {
     if (typeof entity.id !== "string") continue; // not an entry at all; the schema says so
@@ -1212,6 +1218,7 @@ function validateRefPlacement(doc, report, opts = {}) {
       (Array.isArray(section.items) ? section.items : []).forEach((item, ii) => {
         const at = `${entityPointer}/sections/${si}/items/${ii}`;
         if (item && typeof item === "object") reportMisfiled(item.refs, fields, `"${entity.id}" ${section.kind} item[${ii}]`, at, report);
+        if (section.kind === "guidelines" && item && typeof item === "object") checkGuidelineChecks(entity, item, ii, at, entityById, report);
       });
     });
     (Array.isArray(entity.traits) ? entity.traits : []).forEach((trait, ti) => {

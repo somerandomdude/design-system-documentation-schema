@@ -209,7 +209,7 @@ Every section also carries a `for` field (`human`, `agent`, or `all`) naming its
 * `when-to-use`: Describes when and when not to use the entry 
 * `how-to-use` (default): Explains how to use the entry correctly
 
-A fully-defined guideline acts as both guidance and a reference to test against. But it can also be as simple as a `statement` with a `level`. That's all you need to make a guideline. You can optionally add `alternatives` to point towards a better option for use cases, `evidence` to back up a statement, or `checks` for testing purposes. Each check has a `kind` saying who or what decides: `programmatic` (a test or lint rule), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM), or `manual`. A person's review of an automated check's flagged cases is a second `manual` check, whose `note` says which cases it covers. 
+A fully-defined guideline acts as both guidance and a reference to test against. But it can also be as simple as a `statement` with a `level`. That's all you need to make a guideline. You can optionally add `alternatives` to point towards a better option for use cases, `evidence` to back up a statement, or `checks` for testing purposes. Each check points at a `check` entry, which has a `checkType` saying who or what decides: `programmatic` (a test or lint rule), `discriminative` (a model that returns decisions, like Jev), `generative` (an LLM), or `manual`. A person's review of an automated check's flagged cases is a second pointer, at a `manual` check, whose `note` says which cases it covers. 
 
 ```yaml
 kind: component
@@ -260,26 +260,34 @@ sections:
 
 ### Steps let you break down a process, guide, or checklist
 
-A `steps` section is an ordered procedure or an unordered checklist (`ordered: false`). When a step verifies a guideline, the guideline lists the step in its own `checks`, next to any test or lint rule that checks it. Everything that checks a rule is then in one place. A self-check checklist, and the rule it checks:
+A `steps` section is an ordered procedure or an unordered checklist (`ordered: false`). When a step verifies a guideline, put the checklist in a `manual` check entry, and the guideline points at the step in its own `checks`, next to any test or lint rule that checks it. Everything that checks a rule is then in one place. A self-check checklist, and the rule it checks:
 
 ```yaml
-sections:
-  - kind: guidelines
-    for: all
-    items:
-      - id: aria-label-required
-        level: must
-        statement: Give an icon-only button an aria-label.
-        checks:
-          - kind: manual
-        checks:
-          - to: button#icon-only-buttons-have-an-aria-label
-  - kind: steps
-    for: agent
-    ordered: false
-    title: Self-check before shipping
-    items:
-      - title: Icon-only buttons have an aria-label
+- kind: component
+  id: button
+  name: Button
+  description: Triggers an action.
+  sections:
+    - kind: guidelines
+      for: all
+      items:
+        - id: aria-label-required
+          level: must
+          statement: Give an icon-only button an aria-label.
+          checks:
+            - to: self-check#icon-only-buttons-have-an-aria-label
+- kind: check
+  id: self-check
+  name: Self-check before shipping
+  description: A checklist to run before shipping.
+  checkType: manual
+  sections:
+    - kind: steps
+      for: agent
+      ordered: false
+      title: Self-check before shipping
+      items:
+        - title: Icon-only buttons have an aria-label
 ```
 
 </ds-guide-section>
@@ -534,7 +542,28 @@ entries:
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
             checks:
-              - kind: manual
+              - to: manual-review
+  - kind: check
+    id: manual-review
+    name: Manual review
+    description: A person reviews the rule by hand, against its statement.
+    sections:
+      - kind: steps
+        for: all
+        title: Review the rule
+        items:
+          - title: Read the rule's statement.
+          - title: Check the implementation against it.
+          - title: Note anything the statement doesn't settle.
+    checkType: manual
+  - kind: check
+    id: touch-target-test
+    name: Touch target test
+    description: Runs `./tests/touch-target.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/touch-target.test.ts
+      role: test
+    checkType: programmatic
 
 shared:
   - id: shared-a11y
@@ -548,10 +577,8 @@ shared:
             level: must
             statement: Minimum touch target 44x44px.
             checks:
-              - kind: programmatic
-                href: ./tests/touch-target.test.ts
-                role: test
-              - kind: manual
+              - to: touch-target-test
+              - to: manual-review
                 note: A person reviews the targets the test flags.
 ```
 
@@ -606,7 +633,20 @@ entries:
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
             checks:
-              - kind: manual
+              - to: manual-review
+  - kind: check
+    id: manual-review
+    name: Manual review
+    description: A person reviews the rule by hand, against its statement.
+    sections:
+      - kind: steps
+        for: all
+        title: Review the rule
+        items:
+          - title: Read the rule's statement.
+          - title: Check the implementation against it.
+          - title: Note anything the statement doesn't settle.
+    checkType: manual
 ```
 
 A link only mentions something. If the entry depends on what it mentions, say so with `uses` as well, as the button does here. Tools read pointers, not prose, to work out what a change affects.
@@ -681,9 +721,7 @@ entries:
           - level: must-not
             statement: Don't use a tab list outside Tabs. It has nothing to switch between on its own.
             checks:
-              - kind: programmatic
-                href: ./lint/tabs-parts.js
-                role: lint-rule
+              - to: tabs-parts
     uses:
       - to: tabs
   - kind: component
@@ -700,9 +738,7 @@ entries:
           - level: must-not
             statement: Don't use a tab outside a tab list. It only works inside Tabs.
             checks:
-              - kind: programmatic
-                href: ./lint/tabs-parts.js
-                role: lint-rule
+              - to: tabs-parts
     uses:
       - to: tabs
   - kind: component
@@ -719,24 +755,30 @@ entries:
           - level: must-not
             statement: Don't use a tab panel outside Tabs. Tabs decides when it shows.
             checks:
-              - kind: programmatic
-                href: ./lint/tabs-parts.js
-                role: lint-rule
+              - to: tabs-parts
     uses:
       - to: tabs
+  - kind: check
+    id: tabs-parts
+    name: Tabs parts
+    description: Runs `./lint/tabs-parts.js` and fails when the rule doesn't hold.
+    source:
+      href: ./lint/tabs-parts.js
+      role: lint-rule
+    checkType: programmatic
 ```
 
 </ds-guide-section>
 
 <ds-guide-section>
 
-### Pointing a check at the tool that runs it
+### Pointing a check at what runs it
 
-A guideline's `checks` says how the rule is checked. The simplest check is an `href` to a test file. When many guidelines share one lint plugin, test suite, eval set or classifier, write the tool down once and point each check at it.
+A guideline's `checks` says how the rule is checked. Each pointer names a check entry: a test, a lint plugin, an eval set, a classifier, or a person's review. When many guidelines share one, describe it once and point each guideline at it.
 
-- **Give the tool its own entry.** Its `source` says where the tool lives, such as an npm package or a config file. `metadata.group` can say what kind of tool it is, like `tool.lint`.
-- **List each rule the tool reports as a `definitions` item.** Put the exact name the tool prints in `term`, so a failure in a CI log leads straight to it. A tool with no named rules, like a classifier with one config, needs no items.
-- **Point the check at it with `to`.** Name the rule (`eslint-plugin-pizza#icon-button-needs-label`) or the whole tool (`icon-classifier`). Add `platform` when the check only runs on one platform.
+- **Give it a `check` entry.** `checkType` says how it works: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, whose review is a `steps` section). Its `source` says what runs it, such as an npm package or a config file, and a `programmatic` or `discriminative` check needs one. `platforms` says where it runs.
+- **List each rule it reports as a `definitions` item.** Put the exact name it prints in `term`, so a failure in a CI log leads straight to it. An entry with no named rules, like a classifier with one config, needs no items.
+- **Point the guideline's `checks` at it with `to`.** Name the rule (`eslint-plugin-pizza#icon-button-needs-label`) or the whole entry (`icon-classifier`). A `note` on the pointer says anything specific to this rule, like what a person reviews.
 
 If you set up a lint plugin under a different prefix than its docs use, match on the rule's name after the prefix.
 
@@ -769,29 +811,22 @@ entries:
         items:
           - level: must
             statement: Give every icon-only button an accessible name.
-            # Each check points at the tool that runs it, and names the platform it runs on.
+            # Each check points at a check entry, or at one rule in it. The entry says how it works,
+            # what runs it and which platform it covers.
             checks:
-              - kind: programmatic
-                to: eslint-plugin-pizza#icon-button-needs-label
-                platform: react
-              - kind: programmatic
-                to: ios-a11y-tests#icon-button-has-label
-                platform: ios
-              - kind: discriminative
-                to: icon-classifier
+              - to: eslint-plugin-pizza#icon-button-needs-label
+              - to: ios-a11y-tests#icon-button-has-label
+              - to: icon-classifier
           - level: should
             statement: Write the accessible name as a verb, like "Delete topping".
             checks:
-              - kind: generative
-                to: label-evals#label-is-a-verb
+              - to: label-evals#label-is-a-verb
 
   # A lint plugin. Each rule is a definitions item, and its `term` is exactly what the linter prints.
-  - kind: entry
+  - kind: check
     id: eslint-plugin-pizza
     name: Pizza Party ESLint plugin
     description: Lint rules for the Pizza Party design system.
-    metadata:
-      group: tool.lint
     sections:
       - kind: definitions
         for: all
@@ -800,14 +835,14 @@ entries:
             term: pizza-party/icon-button-needs-label
             definition: Fails when an icon-only button has no accessible name.
     source: npm:@pizza-party/eslint-plugin
+    checkType: programmatic
+    platforms: [react]
 
   # A test suite. Each test the runner reports is an item.
-  - kind: entry
+  - kind: check
     id: ios-a11y-tests
     name: iOS accessibility tests
     description: XCTest cases that check components against their accessibility rules.
-    metadata:
-      group: tool.test
     sections:
       - kind: definitions
         for: all
@@ -816,14 +851,14 @@ entries:
             term: IconButtonTests.testHasAccessibilityLabel
             definition: Renders the button and fails if VoiceOver has nothing to read.
     source: https://github.com/pizza-party/ui-ios/blob/main/Tests/IconButtonTests.swift
+    checkType: programmatic
+    platforms: [ios]
 
   # An eval set, for a check a model judges.
-  - kind: entry
+  - kind: check
     id: label-evals
     name: Label evals
     description: Prompts that ask a model to judge button labels.
-    metadata:
-      group: tool.eval
     sections:
       - kind: definitions
         for: all
@@ -832,15 +867,15 @@ entries:
             term: label-is-a-verb
             definition: Asks a model whether the label starts with a verb.
     source: https://github.com/pizza-party/ui/blob/main/evals/promptfooconfig.yaml
+    checkType: generative
 
   # A trained classifier with one config. The entry is the whole tool, so it needs no items.
-  - kind: entry
+  - kind: check
     id: icon-classifier
     name: Icon classifier
     description: A trained model that spots icon-only buttons with no label in screenshots.
-    metadata:
-      group: tool.classifier
     source: https://github.com/pizza-party/ui/blob/main/checks/icon-only.jev.yaml
+    checkType: discriminative
 ```
 
 </ds-guide-section>

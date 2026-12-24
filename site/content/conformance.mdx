@@ -112,7 +112,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 |---|---|
 | [`DSDS-01`](#dsds-01) | Retired: a component can list several sources for one platform. |
 | [`DSDS-02`](#dsds-02) | Once a system lists its platforms in `metadata.platforms`, no other platform can be used. |
-| [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` check needs something that actually runs it. |
+| [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` check needs a `source`, and a rule a person or a model judges needs a `statement`. |
 | [`DSDS-04`](#dsds-04) | Entry and shared ids are unique within a document, and every id is unique within its entry. |
 | [`DSDS-05`](#dsds-05) | An `entryId#itemId` ref must point at something that exists. |
 | [`DSDS-06`](#dsds-06) | A `uses`, `extends`, `same-as` or `replaced-by` chain must not loop. |
@@ -177,7 +177,7 @@ Checked that a component had at most one `source` entry per `platform`. That rul
 
 *Checked by `dsds-validate`.*
 
-When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes a component's `source`, `imports` and `traits` entries, a status, and a guideline's `checks`.
+When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes any entry's `source`, a component's `imports` and `traits` entries, a status, and a check entry's `platforms`.
 
 **How to fix:** Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
@@ -185,17 +185,17 @@ When a `kind: system` entry lists `metadata.platforms`, every `platform` used an
 
 ### DSDS-03
 
-**A `programmatic` or `discriminative` check needs something that actually runs it.**
+**A `programmatic` or `discriminative` check needs a `source`, and a rule a person or a model judges needs a `statement`.**
 
 *Checked by `dsds-validate`.*
 
-A `programmatic` check (code), or a `discriminative` check (a model that returns decisions, like Jev), has to say what runs it: an `href` to the test, lint rule or config, or a `to` naming the entry or item that describes it. Without one, the check is a label nobody can verify. A `to` has to name something other than the entry the check is in, since a rule that points at itself doesn't say what runs it. A check gives an `href` or a `to`, not both (the schema checks that). `generative` and `manual` checks are judged against the statement, so they don't need one.
+A `check` entry with a `checkType` of `programmatic` (code), or `discriminative` (a model that returns decisions, like Jev), has to say what runs it: a `source` that points at the test, lint rule or config. Without one, the check is a label nobody can verify. `generative` and `manual` checks are judged against a guideline's `statement`, so they don't need a `source`. They do need the guideline to have a statement, its own or one it reuses with `same-as`: a guideline that has only a link to where it's tracked can't be judged by a person or a model.
 
-**How to fix:** Add an `href` to the test, lint rule or config that runs the check, or a `to` naming the entry or item that describes it. If nothing runs it, change the check's `kind` to `generative` (a model judges the statement) or `manual` (a person).
+**How to fix:** Add a `source` to the check entry that points at the test, lint rule or config that runs it. If nothing runs it, change its `checkType` to `generative` (a model judges the statement) or `manual` (a person). For a rule with no statement, write one, or reuse another rule's with a `same-as` ref.
 
-**Note:** This only checks that such a pointer exists and isn't back into the same entry, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
+**Note:** This only checks that a source exists, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
 
-**Example that breaks it:** [`DSDS-03-check-discriminative-needs-ref.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-ref.yaml), [`DSDS-03-check-programmatic-needs-href.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-href.yaml), [`DSDS-03-check-to-same-entry.yaml`](/examples/invalid/DSDS-03-check-to-same-entry.yaml)
+**Example that breaks it:** [`DSDS-03-check-discriminative-needs-source.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-source.yaml), [`DSDS-03-check-programmatic-needs-source.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-source.yaml), [`DSDS-03-manual-check-needs-statement.yaml`](/examples/invalid/DSDS-03-manual-check-needs-statement.yaml)
 
 ### DSDS-04
 
@@ -325,9 +325,9 @@ A token's `description` is optional and meant to be short. If an author writes o
 
 `checks` says whether a guideline is checked at all, and how, with help, or by hand. Leaving it out means a tool can't tell whether the rule can be checked at all, not just that nobody has yet. Only `must` and `must-not` items are flagged: a `should` or `may` item that doesn't say how it's checked matters much less. An item that reuses another with `same-as` (DSDS-10) takes the target's `checks`, like the rest of its content, so it's only flagged when neither one has it. A `same-as` target in another document isn't flagged: the lint can't see it, and making the pointer repeat its `checks` would defeat the point of the pointer.
 
-**How to fix:** Add a `checks` entry with a `kind`. A `programmatic` check needs an `href`; a `generative` or `manual` check needs a statement.
+**How to fix:** Add a `checks` pointer at a check entry. A `programmatic` check entry needs a `source`; a rule a `generative` or `manual` check judges needs a statement.
 
-**Note:** DSDS-03 already blocks a narrower case: a `programmatic` check with no `href` to back it. This advisory rule covers the case DSDS-03 can't see: `checks` left out entirely.
+**Note:** DSDS-03 already blocks a narrower case: a `programmatic` check entry with no `source` to back it. This advisory rule covers the case DSDS-03 can't see: `checks` left out entirely.
 
 ### DSDS-15
 
@@ -447,13 +447,13 @@ Reported that an entry's `combos` didn't keep each `subject` together, in `level
 
 *Checked by `dsds-validate`.*
 
-`same-as` reuses another item's content, so it goes on a section item and has to point at an item of the same section kind: a guideline reuses a guideline, a definition a definition, a step a step. It can also go on a trait value, which reuses another trait value. `replaced-by` names what replaces something deprecated, so it goes on a deprecated entry, trait or trait value. A kind of pointer that has its own field goes in that field, not in `refs`: `extends` and `alternatives` on an entry, `specs` on a component, and `alternatives`, `evidence`, `checks` and `refines` on a guideline item. And a `rel: file` ref points at another DSDS document, which a consumer reads as part of the project. So one that points at a code or token file is reported as a warning, judged by its file extension or, for a `.json` file on disk, by its content. Processing model §3, §4, §5 and §7.
+`same-as` reuses another item's content, so it goes on a section item and has to point at an item of the same section kind: a guideline reuses a guideline, a definition a definition, a step a step. It can also go on a trait value, which reuses another trait value. `replaced-by` names what replaces something deprecated, so it goes on a deprecated entry, trait or trait value. A kind of pointer that has its own field goes in that field, not in `refs`: `extends` and `alternatives` on an entry, `specs` on a component, and `alternatives`, `evidence`, `checks` and `refines` on a guideline item. A guideline's `checks` point at check entries (`kind: check`), or at one item in one, and not at any other kind of entry. And a `rel: file` ref points at another DSDS document, which a consumer reads as part of the project. So one that points at a code or token file is reported as a warning, judged by its file extension or, for a `.json` file on disk, by its content. Processing model §3, §4, §5 and §7.
 
-**How to fix:** Point `same-as` at an item of the same section kind, or, on a trait value, at another trait value. Move `replaced-by` onto the deprecated entry, trait or trait value, or deprecate the thing it sits on. Move a pointer with its own field into that field, without its `rel`. Make a `rel: file` that points at a code or token file `rel: source`.
+**How to fix:** Point `same-as` at an item of the same section kind, or, on a trait value, at another trait value. Point a guideline's `checks` at an entry with `kind: check`. Move `replaced-by` onto the deprecated entry, trait or trait value, or deprecate the thing it sits on. Move a pointer with its own field into that field, without its `rel`. Make a `rel: file` that points at a code or token file `rel: source`.
 
 **Note:** Added in 0.22.0, with the processing model. The `same-as` and `replaced-by` checks only run once the target is found, so they never repeat what DSDS-05 or DSDS-08 already report.
 
-**Example that breaks it:** [`DSDS-25-file-ref-not-a-document.yaml`](/examples/invalid/DSDS-25-file-ref-not-a-document.yaml), [`DSDS-25-ref-placement.yaml`](/examples/invalid/DSDS-25-ref-placement.yaml), [`DSDS-25-same-as-value-kind.yaml`](/examples/invalid/DSDS-25-same-as-value-kind.yaml)
+**Example that breaks it:** [`DSDS-25-check-points-at-non-check.yaml`](/examples/invalid/DSDS-25-check-points-at-non-check.yaml), [`DSDS-25-file-ref-not-a-document.yaml`](/examples/invalid/DSDS-25-file-ref-not-a-document.yaml), [`DSDS-25-ref-placement.yaml`](/examples/invalid/DSDS-25-ref-placement.yaml), [`DSDS-25-same-as-value-kind.yaml`](/examples/invalid/DSDS-25-same-as-value-kind.yaml)
 
 ### DSDS-26
 
@@ -533,7 +533,7 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 
 {/* dsds:normative-index */}
 
-*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 20 statements: 14 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
+*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 21 statements: 15 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
 
 ### common
 
@@ -560,6 +560,10 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 - **MUST** — Where an object has a field named for a kind of pointer, that kind MUST go in the field, not in `refs` (DSDS-25). <small>`common/ref§rel.2`</small>
 
 ### entries
+
+#### entries/check
+
+- **MUST** — A `manual` check MUST have a `steps` section, which says how a person reviews a rule. <small>`entries/check§(root).1`</small>
 
 #### entries/entry
 

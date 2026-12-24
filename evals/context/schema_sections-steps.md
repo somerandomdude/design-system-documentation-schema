@@ -58,7 +58,7 @@ One step or checklist entry - a title paired with what to do, or a pointer to wh
 | `description` | [Markdown](schema.md#common-markdown) |  | What to do, what happens, and what success looks like. |
 | `examples` | [list](schema.md#common-example-list) |  | A screenshot, recording, or live URL. For code, point at a file or story through the example's `ref` instead. |
 | `uses` | [targets](schema.md#common-ref-targets) |  | Entries this item is about or needs, like the components a step involves (uses). No `rel` is needed. |
-| `refs` | [list](schema.md#common-ref-list) |  | Every other pointer from this step, each with its own `rel`. To say a step verifies a guideline, point the guideline's `checks` at the step instead. |
+| `refs` | [list](schema.md#common-ref-list) |  | Every other pointer from this step, each with its own `rel`. To say a step verifies a guideline, put the step in a `check` entry and point the guideline's `checks` at it instead. |
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data scoped to just this one step, keyed by namespace. |
 
 **Conditional:** `title` is required, unless `refs` is present.

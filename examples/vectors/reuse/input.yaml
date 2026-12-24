@@ -21,7 +21,7 @@ entries:
             level: must
             statement: Name what's being confirmed.
             checks:
-              - kind: manual
+              - to: manual-review
       - kind: definitions
         for: all
         items:
@@ -45,10 +45,8 @@ entries:
                 rel: same-as
           - id: with-own-check
             checks:
-              - kind: programmatic
-                href: ./tests/own.test.ts
-                role: test
-              - kind: manual
+              - to: own-test
+              - to: manual-review
                 note: A person reviews what the test flags.
             refs:
               - to: pattern#source
@@ -88,3 +86,24 @@ entries:
             refs:
               - to: pattern#source
                 rel: same-as
+  - kind: check
+    id: manual-review
+    name: Manual review
+    description: A person reviews the rule by hand, against its statement.
+    sections:
+      - kind: steps
+        for: all
+        title: Review the rule
+        items:
+          - title: Read the rule's statement.
+          - title: Check the implementation against it.
+          - title: Note anything the statement doesn't settle.
+    checkType: manual
+  - kind: check
+    id: own-test
+    name: Own test
+    description: Runs `./tests/own.test.ts` and fails when the rule doesn't hold.
+    source:
+      href: ./tests/own.test.ts
+      role: test
+    checkType: programmatic

@@ -56,7 +56,7 @@ A large system is usually split across several files. A base document lists the 
 
 A relative path MUST point at a file that exists (DSDS-11). That applies to the path in a `rel: file` or `rel: source` ref, in a component's `source`, and in a token's or theme's `source`.
 
-The code a system describes often lives somewhere other than its documents, such as in a separate repository. A system entry can say where with `metadata.sourceRoot`: a path relative to its own document, or a URL. When a project's system sets it, every relative source path in the project MUST be read starting from there: any entry's `source`, and any ref with `rel: source` (DSDS-11). The [processing model, §3](processing.html#3-projects) says how a consumer gathers a project's files.
+The code a system describes often lives somewhere other than its documents, such as in a separate repository. A system entry can say where with `metadata.sourceRoot`: a path relative to its own document, or a URL. When a project's system sets it, every relative source path in the project MUST be read starting from there: any entry's `source`, and any ref with `rel: source` (DSDS-11). An entry can set its own `metadata.sourceRoot` to replace that for its own paths, such as `.` for a token file that sits beside the docs when the system's root is the code (DSDS-11). The [processing model, §3](processing.html#3-projects) says how a consumer gathers a project's files.
 
 ### 2.5 Markdown fields
 
@@ -102,9 +102,9 @@ Some values can be custom: an entry kind, a section kind, a section's `context`,
 
 Every entry MUST have `kind`, `id`, `name` and `description` (schema: entries/entry). Entries MAY also have a top-level `uuid` as a stable machine identifier. `description` says what the entry is and why it exists, starting with what it is.
 
-`kind` MUST be `system`, `token`, `theme`, `component` or `entry`, or a namespaced custom kind (schema: entries/entry). Use `entry` for content like patterns, foundations, guides, or anything else that has no kind of its own.
+`kind` MUST be `system`, `token`, `theme`, `component`, `check` or `entry`, or a namespaced custom kind (schema: entries/entry). Use `entry` for content like patterns, foundations, guides, or anything else that has no kind of its own.
 
-A `system`, `token`, `theme` or `component` entry MUST NOT have any field its schema file doesn't declare (schema: entries/component, entries/token, entries/theme, entries/system). A generic `entry` and a custom kind accept extra fields. On a generic `entry`, a validator warns about a field no DSDS schema declares (DSDS-24). What fields a custom kind has is up to whoever made it.
+A `system`, `token`, `theme`, `component` or `check` entry MUST NOT have any field its schema file doesn't declare (schema: entries/component, entries/token, entries/theme, entries/system, entries/check). A generic `entry` and a custom kind accept extra fields. On a generic `entry`, a validator warns about a field no DSDS schema declares (DSDS-24). What fields a custom kind has is up to whoever made it.
 
 ### 4.2 Metadata
 
@@ -114,7 +114,7 @@ Every date in `metadata` MUST be written as `YYYY-MM-DD` (schema: metadata/metad
 
 ### 4.3 Components
 
-A component's `source` points at its real source code: a single source, or a list. Each entry is a plain path, or an object with an `href`, and may name a `platform`. One platform can appear in more than one entry, such as when it's built from several classes. When a platform has more than one source or import, each one MUST have its own `role`, so a reader can tell them apart (DSDS-26). Entries with no platform are fine too, so a component can have several files that aren't tied to one (schema: entries/component).
+A component's `source` points at its real source code: a single source, or a list. Each entry is a plain path, or an object with an `href`, and may name a `platform`. One platform can appear in more than one entry, such as when it's built from several classes. When a platform has more than one source or import, each one MUST have its own `role`, so a reader can tell them apart (DSDS-26). Roles are compared without case, so `Default` and `default` are the same role. Entries with no platform are fine too, so a component can have several files that aren't tied to one (schema: entries/component).
 
 Each of a component's `traits` MUST say whether it's a `variant` or a `state` with `traitType`, and whether it's a `boolean` or an `enum` with `kind` (schema: entries/component). Each trait MUST also have an `id` and a `description` (schema: entries/component). An `enum` trait MUST list its `values`, each with an `id` and a `description` (schema: entries/component). A trait or a value MAY have its own `status`, with the same shape as an entry's.
 
@@ -136,7 +136,11 @@ A token's `tokenType` names its DTCG type, and MUST be a camelCase word like `co
 
 A theme's `colorScheme` MUST be `light` or `dark` (schema: entries/theme).
 
-A system's `metadata.platforms` lists the platforms it ships on. Once that list exists, every `platform` in the document MUST be one of them (DSDS-02). That covers a status, a `source` entry, an `imports` entry, a trait's `platforms` and a guideline's check.
+A system's `metadata.platforms` lists the platforms it ships on. Once that list exists, every `platform` in the document MUST be one of them (DSDS-02). That covers a status, a `source` entry, an `imports` entry, a trait's `platforms` and a check entry's `platforms`.
+
+### 4.6 Checks
+
+A `check` entry is something that checks guidelines: a test, a lint plugin, an eval set, a classifier or a person's review. It MUST have a `checkType` of `programmatic`, `discriminative`, `generative` or `manual` (schema: entries/check). A `programmatic` or `discriminative` check MUST have a `source` that says what runs it (DSDS-03). A check's `platforms` MUST each be in the system's `metadata.platforms` (DSDS-02). A `manual` check MUST have a `steps` section that says how a person reviews a rule (schema: entries/check). The rules a check reports go in a `definitions` section, one item for each, with the name it reports as the `term`. A guideline points at a check, or at one item in it, with `checks` (see §5.2).
 
 ## 5. Sections
 
@@ -161,7 +165,7 @@ It MUST have a `level` unless it has `refs` (schema: sections/guidelines).
 
 When an item that reuses another states its own `level`, the two MUST match (DSDS-10).
 
-`checks` says how the rule is checked, one entry per check. `kind` says how each one works: `programmatic` (code that returns the same answer every run), `discriminative` (a trained model that returns decisions), `generative` (a model that judges the statement, such as an LLM), or `manual` (a person). A `programmatic` check MUST say what runs it, and so must a `discriminative` check: an `href` to the test, lint rule or config, or a `to` naming the tool's entry or the `definitions` item for one of its rules (DSDS-03). A check MAY name the `platform` it runs on. A person's review of an automated check's flagged cases is a second `manual` check, whose `note` says which cases it covers. A `manual` check MAY point at what guides the review: a checklist step with `to`, or a page with `href`. A `generative` or `manual` check is judged against the rule's `statement`, so the rule MUST have one, or reuse one with `same-as` (schema: sections/guidelines).
+`checks` says how the rule is checked: a list of pointers, each at a check entry (`kind: check`) or at one `definitions` item or `steps` item in one. A pointer at any other kind of entry is wrong (DSDS-25). The check entry's `checkType` says how it works: `programmatic` (code that returns the same answer every run), `discriminative` (a trained model that returns decisions), `generative` (a model that judges the statement, such as an LLM), or `manual` (a person). A `programmatic` check entry MUST say what runs it with a `source`, and so must a `discriminative` one: the test, lint rule or config (DSDS-03). A check entry MAY name the `platforms` it runs on (DSDS-02). A person's review of an automated check's flagged cases is a second pointer, at a `manual` check, whose `note` says which cases it covers. A pointer MAY name one step of a `manual` check, to say which part of the review covers the rule. A rule that a `generative` or `manual` check judges MUST have a `statement`, or reuse one with `same-as` (DSDS-03).
 
 ### 5.3 Definitions, steps and examples
 

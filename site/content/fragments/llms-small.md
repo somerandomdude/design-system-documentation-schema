@@ -68,8 +68,7 @@ A guideline item states one rule:
 - `level`: how strict it is. One of {{LEVELS}}.
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
-- `checks`: one entry per check. `kind` is `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person). `programmatic` and `discriminative` checks need an `href`, or a `to` naming the tool's entry or one of its rules (`DSDS-03`). A check can name its `platform`. A person's review of an automated check's flagged cases is a second `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
-- `checks`: what verifies the rule. A test, lint rule or agent eval as an `href`, with `role: test`, `lint-rule`, `classifier` (a config that runs a trained model, for `discriminative`) or `agent-test`; or a checklist step as a `to`. `programmatic` and `discriminative` need an `href` or a `to` naming the tool; for the other values `checks` is optional.
+- `checks`: pointers (`to`) at check entries, or at one rule or step in one. A check entry (`kind: check`) has a `checkType`: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, with a `steps` section for the review). A `programmatic` or `discriminative` check entry needs a `source` (`DSDS-03`). A check entry can name its `platforms`. A person's review of an automated check's flagged cases is a second pointer, at a `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
 - `example`, `tags`, and `refs` for any other pointer.
@@ -132,7 +131,7 @@ Common fixes:
 
 - An unknown field: most DSDS objects are closed, so a misspelled field fails. On a generic `entry` or `section` it's a warning (`DSDS-24`) that names the closest real field. Vendor data goes in `$extensions`, under a namespaced key like `com.figma`.
 - A `to:` that doesn't resolve (`DSDS-05`, `DSDS-08`): fix the id, or validate the files that define it in the same run.
-- A `programmatic` check with no `href` (`DSDS-03`): add the pointer, or change the kind.
+- A `programmatic` check entry with no `source` (`DSDS-03`): add the source, or change its `checkType`.
 - A `uses` chain that loops back on itself (`DSDS-06`): break the loop.
 
 Every rule, with how to fix it: {{SITE_URL}}/conformance#rule-details
