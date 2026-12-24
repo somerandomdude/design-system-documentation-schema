@@ -6,11 +6,12 @@
   description: >-
     Checked that a component had at most one `source` entry per
     `platform`. That rule is removed, because one platform can be built from
-    several classes, such as one per variant. Give each one a `role` so a
-    reader can tell them apart. The id is kept so it's never reused for a
+    several classes, such as one per variant. A platform still has one
+    source, and its files go in `paths`, each with a `role` so a reader can
+    tell them apart (DSDS-26). The id is kept so it's never reused for a
     different rule.
   fix: >-
-    Nothing to fix. A finding citing DSDS-01 came from a validator older than 0.26.0. Give each source its own `role`.
+    Nothing to fix. A finding citing DSDS-01 came from a validator older than 0.26.0. List a platform's files in the `paths` of its one source, and give each a `role`.
 
 - id: DSDS-02
   name: PLATFORM_VOCABULARY
@@ -20,25 +21,31 @@
     When a `kind: system` entry lists `metadata.platforms`, every
     `platform` used anywhere in the document has to be on that list. That
     includes any entry's `source`, a component's `imports` and `traits`
-    entries, a status, and a check entry's `platforms`.
+    entries. A check covers the platforms its `source` names, so it's covered
+    too.
   fix: >-
     Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
 - id: DSDS-03
   name: CHECK_NEEDS_SOURCE
   enforcement: semantic
-  title: "A `programmatic` or `discriminative` check needs a `source`, and a rule a person or a model judges needs a `statement`."
+  title: "A `programmatic` or `discriminative` check needs a `source`, a `generative` one a `source` or `steps`, and a rule a person or a model judges needs a `statement`."
   description: >-
     A `check` entry with a `checkType` of `programmatic` (code), or
     `discriminative` (a model that returns decisions, like Jev), has to say
-    what runs it: a `source` that points at the test, lint rule or config.
-    Without one, the check is a label nobody can verify. `generative` and
-    `manual` checks are judged against a guideline's `statement`, so they
-    don't need a `source`. They do need the guideline to have a statement,
+    what runs it: a `source` with a path that points at the test, lint rule or
+    config.
+    Without one, the check is a label nobody can verify. A check whose
+    platforms are all `planned` has nothing to point at yet, so it's let
+    through. A `generative` check
+    needs a `source` (the eval config or prompt) or a `steps` section that
+    says how the model assesses a rule. A `manual` check needs `steps`, which
+    the schema requires. Both are judged against a guideline's `statement`, so
+    they need the guideline to have a statement,
     its own or one it reuses with `same-as`: a guideline that has only a link to
     where it's tracked can't be judged by a person or a model.
   fix: >-
-    Add a `source` to the check entry that points at the test, lint rule or config that runs it. If nothing runs it, change its `checkType` to `generative` (a model judges the statement) or `manual` (a person). For a rule with no statement, write one, or reuse another rule's with a `same-as` ref.
+    Add a `source` to the check entry that points at the test, lint rule or config that runs it. If nothing runs it, change its `checkType` to `generative` (a model judges the statement, following `steps`) or `manual` (a person, following `steps`). For a rule with no statement, write one, or reuse another rule's with a `same-as` ref.
   note: >-
     This only checks that a source exists, not what it proves. A model's
     result is often a score rather than a clear pass or fail, so a rule
@@ -225,25 +232,18 @@
 
 - id: DSDS-14
   name: guideline-missing-checks
-  enforcement: advisory
-  title: "A `must` or `must-not` guideline has no `checks`."
+  enforcement: none
+  retired: 0.26.0
+  title: "Retired: a `must` or `must-not` guideline has no `checks`."
   description: >-
-    `checks` says whether a guideline is checked at all, and how, with
-    help, or by hand. Leaving it out means a tool can't tell whether the
-    rule can be checked at all, not just that nobody has yet. Only `must`
-    and `must-not` items are flagged: a `should` or `may` item that doesn't
-    say how it's checked matters much less. An item that reuses another
-    with `same-as` (DSDS-10) takes the target's `checks`, like the rest
-    of its content, so it's only flagged when neither one has it. A `same-as`
-    target in another document isn't flagged: the lint can't see it, and
-    making the pointer repeat its `checks` would defeat the point of the
-    pointer.
+    Flagged a `must` or `must-not` guideline that had no `checks`. That rule
+    is removed. A guideline with no `checks` is judged by reading its
+    statement, so leaving `checks` out says nothing is wrong. Add `checks`
+    only when something specific verifies the rule: a test, a lint rule, a
+    model eval, or a review procedure with its own steps. The id is kept so
+    it's never reused for a different rule.
   fix: >-
-    Add a `checks` pointer at a check entry. A `programmatic` check entry needs a `source`; a rule a `generative` or `manual` check judges needs a statement.
-  note: >-
-    DSDS-03 already blocks a narrower case: a `programmatic` check entry with no
-    `source` to back it. This advisory rule covers the case DSDS-03 can't
-    see: `checks` left out entirely.
+    Nothing to fix. A finding citing DSDS-14 came from a linter older than 0.26.0.
 
 - id: DSDS-15
   name: component-missing-when-to-use
@@ -444,17 +444,18 @@
 - id: DSDS-26
   name: SOURCE_ROLE
   enforcement: semantic
-  title: When one platform has several sources or imports, each needs its own `role`.
+  title: A platform has one source, and when it has several paths or imports, each needs its own `role`.
   description: >-
-    A platform can be built from several classes, so a `source` or an
-    `imports` entry can name the same `platform` more than once. A tool that
-    reads them has to tell which file or import is which. So when a platform
-    has more than one source or import, each of them needs a `role` (such as
+    A platform can be built from several classes. Its `source` is written
+    once, with every file in `paths`, and an `imports` entry can name the same
+    `platform` more than once. A tool that reads them has to tell which file or
+    import is which. So a platform is named by one source only, and when it has
+    more than one path or import, each of them needs a `role` (such as
     `split variant`), and no two of them for that platform can share a `role`.
     Roles are compared without case or outer spaces, so `Default` and `default`
     are the same role.
-    Sources and imports are counted separately, since a source is the code and
-    an import is how to use it, so one platform can have one of each. An entry
+    Paths and imports are counted separately, since a path is the code and
+    an import is how to use it, so one platform can have one of each. A source
     with no `platform` isn't counted.
   fix: >-
-    Give each source or import for the platform a `role` that says what it is, and make sure no two share one.
+    Merge a platform's sources into one, list its files in `paths`, and give each a `role` that says what it is, making sure no two share one. Give each import for a platform a `role` too.

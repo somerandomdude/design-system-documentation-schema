@@ -541,8 +541,6 @@ entries:
           - id: name-the-order
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
-            checks:
-              - to: manual-review
   - kind: check
     id: manual-review
     name: Manual review
@@ -562,7 +560,6 @@ entries:
     description: Runs `./tests/touch-target.test.ts` and fails when the rule doesn't hold.
     source:
       href: ./tests/touch-target.test.ts
-      role: test
     checkType: programmatic
 
 shared:
@@ -632,21 +629,6 @@ entries:
           - id: name-the-order
             level: must
             statement: The confirming action names what is being ordered, rather than just saying "OK".
-            checks:
-              - to: manual-review
-  - kind: check
-    id: manual-review
-    name: Manual review
-    description: A person reviews the rule by hand, against its statement.
-    sections:
-      - kind: steps
-        for: all
-        title: Review the rule
-        items:
-          - title: Read the rule's statement.
-          - title: Check the implementation against it.
-          - title: Note anything the statement doesn't settle.
-    checkType: manual
 ```
 
 A link only mentions something. If the entry depends on what it mentions, say so with `uses` as well, as the button does here. Tools read pointers, not prose, to work out what a change affects.
@@ -764,7 +746,6 @@ entries:
     description: Runs `./lint/tabs-parts.js` and fails when the rule doesn't hold.
     source:
       href: ./lint/tabs-parts.js
-      role: lint-rule
     checkType: programmatic
 ```
 
@@ -776,7 +757,7 @@ entries:
 
 A guideline's `checks` says how the rule is checked. Each pointer names a check entry: a test, a lint plugin, an eval set, a classifier, or a person's review. When many guidelines share one, describe it once and point each guideline at it.
 
-- **Give it a `check` entry.** `checkType` says how it works: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, whose review is a `steps` section). Its `source` says what runs it, such as an npm package or a config file, and a `programmatic` or `discriminative` check needs one. `platforms` says where it runs.
+- **Give it a `check` entry.** `checkType` says how it works: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, whose review is a `steps` section). A `generative` check says how it judges with a `source` or `steps`. Its `source` says what runs it, such as an npm package or a config file, and a `programmatic` or `discriminative` check needs one. A guideline with no `checks` is judged by reading its statement, so only point at a check that has a real runner or procedure. `platforms` says where it runs.
 - **List each rule it reports as a `definitions` item.** Put the exact name it prints in `term`, so a failure in a CI log leads straight to it. An entry with no named rules, like a classifier with one config, needs no items.
 - **Point the guideline's `checks` at it with `to`.** Name the rule (`eslint-plugin-pizza#icon-button-needs-label`) or the whole entry (`icon-classifier`). A `note` on the pointer says anything specific to this rule, like what a person reviews.
 
@@ -834,9 +815,11 @@ entries:
           - id: icon-button-needs-label
             term: pizza-party/icon-button-needs-label
             definition: Fails when an icon-only button has no accessible name.
-    source: npm:@pizza-party/eslint-plugin
+    source:
+      platform: react
+      paths:
+        - npm:@pizza-party/eslint-plugin
     checkType: programmatic
-    platforms: [react]
 
   # A test suite. Each test the runner reports is an item.
   - kind: check
@@ -850,9 +833,11 @@ entries:
           - id: icon-button-has-label
             term: IconButtonTests.testHasAccessibilityLabel
             definition: Renders the button and fails if VoiceOver has nothing to read.
-    source: https://github.com/pizza-party/ui-ios/blob/main/Tests/IconButtonTests.swift
+    source:
+      platform: ios
+      paths:
+        - https://github.com/pizza-party/ui-ios/blob/main/Tests/IconButtonTests.swift
     checkType: programmatic
-    platforms: [ios]
 
   # An eval set, for a check a model judges.
   - kind: check

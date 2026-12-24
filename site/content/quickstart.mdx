@@ -244,7 +244,7 @@ sections:
 
 A component is an opinionated kind of entry. And with that, it comes with specific properties to document a component. Here are the special properties it contains:
 
-- **`source`**: Points to the component's source file. This pointer can be used for tools to extract the component's API. One entry per platform, or more when a platform is built from several classes. 
+- **`source`**: Points to the component's source file. This pointer can be used for tools to extract the component's API. One source per platform. Its `status` says where that platform is, and its `paths` list every file it's built from, each with a `role` when there are several.
 - **`imports`**: A code sample showing how to import the component. One entry per platform, or more when a platform is built from several classes.
 - **`traits`**: Describes every way the component can vary. A trait can be a `traitType`: `variant` (like `size: sm | md | lg`), or `state` (like `hover` or `loading`). 
 - **`combos`**: Helps describe acceptable and unacceptable pairing between traits, tokens, or entries (ex: "loading and disabled must not both be set").
@@ -397,7 +397,7 @@ Some components come in parts: Tabs has a tab list, tabs and tab panels, and Dia
 
 A guideline's `checks` says how the rule is checked. Each pointer names a check entry: a test, a lint plugin, an eval set, a classifier, or a person's review. When many guidelines share one, describe it once and point each guideline at it.
 
-- **Give it a `check` entry.** `checkType` says how it works: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, whose review is a `steps` section). Its `source` says what runs it, such as an npm package or a config file, and a `programmatic` or `discriminative` check needs one. `platforms` says where it runs.
+- **Give it a `check` entry.** `checkType` says how it works: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, whose review is a `steps` section). A `generative` check says how it judges with a `source` or `steps`. Its `source` says what runs it, such as an npm package or a config file, and a `programmatic` or `discriminative` check needs one. A guideline with no `checks` is judged by reading its statement, so only point at a check that has a real runner or procedure. The source's `platform` says where it runs, and a platform whose test isn't written yet is a `platform` with a `status` of `planned` and no paths.
 - **List each rule it reports as a `definitions` item.** Put the exact name it prints in `term`, so a failure in a CI log leads straight to it. An entry with no named rules, like a classifier with one config, needs no items.
 - **Point the guideline's `checks` at it with `to`.** Name the rule (`eslint-plugin-pizza#icon-button-needs-label`) or the whole entry (`icon-classifier`). A `note` on the pointer says anything specific to this rule, like what a person reviews.
 

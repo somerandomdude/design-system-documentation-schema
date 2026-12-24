@@ -9,8 +9,9 @@
  *     `kind: check`, and a guideline's `checks` is a list of pointers at those entries:
  *       checks: [{kind: programmatic, href: ./tests/a.test.ts, role: test}]
  *         ->  checks: [{to: a-test}]    and a new entry   {kind: check, id: a-test, checkType: programmatic,
- *                                                          source: {href: ./tests/a.test.ts, role: test}}
- *     A check's `note` stays on the pointer. Its `platform` moves to the entry's `platforms`.
+ *                                                          source: ./tests/a.test.ts}
+ *     A check's `note` stays on the pointer. Its `platform` goes on the entry's `source`, as
+ *     `{platform, paths: [href]}`.
  *   - A `manual` check with no `href` points at a shared `manual-review` entry, which the script adds,
  *     with a short `steps` section. A manual check has to say how a person reviews a rule.
  *     When the check named a checklist step with `to`, the pointer's `note` says "Follow <step>.".
@@ -93,12 +94,16 @@ class Registry {
         name: nameFromId(id),
         description: checkType === "discriminative" ? `A trained model, set up in \`${href}\`, that judges whether the rule holds.` : checkType === "generative" ? `A model-judged eval, set up in \`${href}\`.` : `Runs \`${href}\` and fails when the rule doesn't hold.`,
         checkType,
-        source: role ? { href, role } : href,
+        // 0.25.x used `role` to say what kind of check it was (`test`, `lint-rule`, `classifier`, `agent-test`).
+        // `checkType` says that now, so those four are dropped. Any other role is kept.
+        path: role && !LEGACY_CHECK_ROLES.has(role) ? { href, role } : href,
         platforms: new Set(),
+        unscoped: false,
       });
     }
     const spec = this.byKey.get(key);
     if (platform) spec.platforms.add(platform);
+    else spec.unscoped = true; // used somewhere with no platform, so it isn't limited to the others
     return spec;
   }
 
@@ -121,12 +126,58 @@ const entryObject = (spec) => ({
   name: spec.name,
   description: spec.description,
   checkType: spec.checkType,
-  ...(spec.platforms.size ? { platforms: [...spec.platforms] } : {}),
-  ...(spec.source ? { source: spec.source } : {}),
+  // 0.26.0 writes a check's platforms on its source, one source for each platform, with the path inside.
+  ...(spec.path ? { source: spec.platforms.size && !spec.unscoped ? [...spec.platforms].map((platform) => ({ platform, paths: [spec.path] })) : spec.path } : {}),
   ...(spec.steps ? { sections: [{ kind: "steps", for: "all", title: "Review the rule", items: spec.steps }] } : {}),
 });
 
 // Turns one 0.25 check into a pointer. Returns the new node, or null to leave the check alone.
+const LEGACY_CHECK_ROLES = new Set(["test", "lint-rule", "classifier", "agent-test"]);
+
+// 0.25.x wrote a per-platform status as a list in `metadata.status`. 0.26.0 puts each platform's status
+// on that platform's `source`, next to its files, and `metadata.status` is one status for the entry.
+// A source for the platform is made when there isn't one. Returns true when it changed the entry.
+function moveStatusToSource(entry, label, notes, doc) {
+  const meta = pairOf(entry, "metadata");
+  const statusPair = meta && pairOf(meta.value, "status");
+  if (!statusPair || !YAML.isSeq(statusPair.value)) return false;
+  const statuses = statusPair.value.toJS(doc);
+  const whole = statuses.filter((st) => st && !st.platform);
+  const byPlatform = statuses.filter((st) => st && st.platform);
+  if (!byPlatform.length) return false;
+
+  const sourcePair = pairOf(entry, "source");
+  const current = sourcePair ? sourcePair.value.toJS(doc) : undefined;
+  const items = current === undefined ? [] : Array.isArray(current) ? current : [current];
+  const groups = [];
+  for (const item of items) {
+    if (item && typeof item === "object" && item.platform && item.href !== undefined) {
+      const { platform, href, role, note, ...rest } = item;
+      const path = role || note ? { href, ...(role ? { role } : {}), ...(note ? { note } : {}) } : href;
+      groups.push({ platform, ...rest, paths: [path] });
+    } else {
+      groups.push(item);
+    }
+  }
+  for (const st of byPlatform) {
+    const { platform, ...status } = st;
+    const group = groups.find((g) => g && typeof g === "object" && g.platform === platform);
+    if (group) group.status = status;
+    else groups.push({ platform, status });
+  }
+  if (sourcePair) sourcePair.value = doc.createNode(groups);
+  else entry.items.push(new YAML.Pair(new YAML.Scalar("source"), doc.createNode(groups)));
+
+  if (whole.length === 1) statusPair.value = doc.createNode(whole[0]);
+  else meta.value.items = meta.value.items.filter((p) => p !== statusPair);
+  if (YAML.isMap(meta.value) && meta.value.items.length === 0) entry.items = entry.items.filter((p) => p !== meta);
+  if (whole.length > 1) notes.push(`${label}: more than one status without a platform; they were dropped, so write the entry's status in metadata.status by hand.`);
+  notes.push(`${label}: moved ${byPlatform.length} per-platform status${byPlatform.length === 1 ? "" : "es"} onto the entry's source.`);
+  return true;
+}
+
+const DROP = Symbol("drop");
+
 function migrateCheck(check, label, notes, registry, doc) {
   if (!YAML.isMap(check) || !pairOf(check, "kind")) return null; // already a pointer
   const checkType = valueOf(check, "kind");
@@ -138,7 +189,11 @@ function migrateCheck(check, label, notes, registry, doc) {
 
   let target;
   let pointerNote = note;
-  if (checkType === "manual" && !href) {
+  if (checkType === "manual" && !href && !to && !note) {
+    // A bare manual check said only "a person judges this". A rule with no `checks` already means that,
+    // so it is dropped instead of pointing at a generic entry.
+    return DROP;
+  } else if (checkType === "manual" && !href) {
     target = registry.manual().id;
     if (to) pointerNote = [note, `Follow ${to}.`].filter(Boolean).join(" ");
   } else if (href) {
@@ -211,7 +266,8 @@ function migrateDoc(doc, label, run) {
             const next = migrateCheck(check, label, notes, registry, doc);
             if (next) changed = true;
             return next || check;
-          });
+          }).filter((c) => c !== DROP);
+          if (checks.value.items.length === 0) item.items = item.items.filter((p) => p !== checks);
           // Two checks that now point at the same entry say nothing the first didn't.
           const seen = new Set();
           checks.value.items = checks.value.items.filter((c) => {
@@ -224,6 +280,7 @@ function migrateDoc(doc, label, run) {
         }
       }
     }
+    if (pairOf(node, "metadata") && pairOf(node, "kind") && moveStatusToSource(node, `${label}: ${valueOf(node, "id") || "entry"}`, notes, doc)) changed = true;
     for (const p of node.items) walk(p.value);
   })(root);
 

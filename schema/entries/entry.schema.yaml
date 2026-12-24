@@ -125,31 +125,88 @@ $defs:
       (`npm:@acme/ui`), or a list of them. It lets a tool read the real code
       or token values directly from the source of truth.
     $comment: >-
-      List one source, or one for each platform. If a component is built for
-      more than one platform, add a `platform` to each source, using a name
-      from the system's platform list. A platform can appear more than once, such
-      as when it's built from several classes. Give each entry a `role` that says which it is.
-      Each platform name must still be in the system's list (DSDS-02). A token or theme should reference its DTCG file.
-      Paths start from the system's `sourceRoot` when it has one. If this entry is built from another
-      entry, point to the entry with `uses` or `extends` instead.
+      A token or theme points at its DTCG file: `source: ./color.tokens.json`.
+      A component built for more than one platform lists one source for each
+      platform, with a `platform` from the system's platform list (DSDS-02).
+      That source is where the platform's `status` goes, and its `paths` list
+      every file it's built from, each with a `role` when there are several
+      (DSDS-26). A platform with no code yet is a `platform` and a `status`
+      of `planned`, and no paths. Paths start from the system's `sourceRoot`
+      when it has one. If this entry is built from another entry, point to the
+      entry with `uses` or `extends` instead.
     oneOf:
       - $ref: "#/$defs/sourceItem"
       - type: array
         minItems: 1
-        description: One item per platform, variant or build output.
+        description: One item per platform, or one per file when there's no platform.
         items:
           $ref: "#/$defs/sourceItem"
         example:
           - platform: react
-            href: ./src/Button.tsx
+            status: {status: stable}
+            paths:
+              - ./src/Button.tsx
           - platform: swift
-            href: ./ios/Button.swift
-            note: SwiftUI
+            status: {status: planned}
   sourceItem:
-    description: One source - a plain path or URL, or an object with an `href` and an optional `platform`.
+    description: >-
+      One source: a plain path or URL, an object with an `href`, or one
+      platform's source, which has a `platform`, its `status` and its `paths`.
     $comment: >-
-      Repeats common/ref.schema.yaml's target object, with `platform` added and
-      `to` left out, because a source is never another entry. Keep the two in step.
+      The `href` object repeats common/ref.schema.yaml's target object, with
+      `platform` and `status` added and `to` left out, because a source is never
+      another entry. Keep the two in step. A platform's source is the form to use
+      once a platform has a status to state, more than one path, or no path yet.
+    oneOf:
+      - type: string
+        format: uri-reference
+        description: "A plain path or URL, short for `{href: <string>}`."
+        example: ./src/Button.tsx
+      - type: object
+        required: [href]
+        dependentRequired:
+          status: [platform]
+        properties:
+          href:
+            $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/href
+          role:
+            $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/role
+            description: A short label for this source, such as `split variant`.
+          note:
+            $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/note
+          platform:
+            $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml
+            description: The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs.
+            example: react
+          status:
+            $ref: https://designsystemdocspec.org/v0.26.0/metadata/entry-metadata.schema.yaml#/$defs/entryStatus
+            description: Where this platform is in its lifecycle. Needs a `platform`.
+        additionalProperties: false
+      - type: object
+        required: [platform]
+        properties:
+          platform:
+            $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml
+            description: The platform this source is for. A platform appears once (DSDS-26).
+            example: react
+          status:
+            $ref: https://designsystemdocspec.org/v0.26.0/metadata/entry-metadata.schema.yaml#/$defs/entryStatus
+            description: Where this platform is in its lifecycle. The system's `metadata.status` is the status of the entry as a whole.
+            example: {status: stable}
+          paths:
+            type: array
+            minItems: 1
+            description: The files this platform is built from. Leave them out for a platform with no code yet.
+            $comment: A platform with more than one path gives each a `role` (DSDS-26).
+            items:
+              $ref: "#/$defs/sourcePath"
+            example:
+              - ./src/Button.tsx
+          note:
+            $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/note
+        additionalProperties: false
+  sourcePath:
+    description: One path or URL a platform is built from, as a plain string or an object with a `role`.
     oneOf:
       - type: string
         format: uri-reference
@@ -162,13 +219,9 @@ $defs:
             $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/href
           role:
             $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/role
-            description: Which source this is, when a platform has more than one, such as `split variant`. Required then, and unique per platform (DSDS-26).
+            description: Which path this is, such as `split variant`. Required when the platform has more than one, and unique among them (DSDS-26).
           note:
             $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/note
-          platform:
-            $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml
-            description: The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs.
-            example: react
         additionalProperties: false
   dispatch:
     description: >-

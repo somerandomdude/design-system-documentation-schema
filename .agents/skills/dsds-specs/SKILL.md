@@ -111,7 +111,7 @@ A `guidelines` item's `checks` says how the rule is checked: a list of pointers 
 
 Not sections — facts about the component as a build artifact:
 
-- **`source`** — one entry per platform (several with a `role` when a platform has several classes), pointing a tool at the real file to extract the API from (`Button.tsx`). Prefer this over hand-typing props in a `definitions` section.
+- **`source`** — one source per platform, with its `status` and every file it's built from in `paths` (a `role` on each when there are several), pointing a tool at the real file to extract the API from (`Button.tsx`). Prefer this over hand-typing props in a `definitions` section.
 - **`specs`** — the already-generated contract document, one step later in the same pipeline (a Custom Elements Manifest, a DS Contracts document, your own format), with `rel: contract`. DSDS points at it and never parses it, so any standard format works.
 - **`imports`** — one entry per platform: install package + import statement.
 - **`traits`** — every variant and state the component has. Each one declares `traitType: variant` (a dimension the caller configures, like `size`) or `traitType: state` (a condition the component can be in, like `hover`). Separately, `kind` says whether its value is a `boolean` toggle or an `enum` with named `values` — either `traitType` can be either `kind`. A trait's `id` mirrors the real prop or attribute name, so `isDisabled` stays as written.
@@ -154,6 +154,6 @@ Fetch these pages when authoring specific pieces:
 - `id` must match the filename without `.dsds.yaml` (e.g. `checkbox` → `checkbox.dsds.yaml`).
 - Three id shapes, and they are not interchangeable: an **entry id** is lowercase dash-separated segments, optionally dot-chained (`color.action.primary`); a **trait id or enum value** copies a real API name in whatever case that API uses, no dots (`isDisabled`); a **token id** is the same but may also chain with a dot or a slash, so a Figma variable named `Color/Action/Primary` validates as written.
 - Requirement levels: `must`, `should`, `should-not`, `must-not`, `may` (lowercase, hyphenated — RFC 2119).
-- `metadata.status` is always an object: `{status: "stable"}`, optionally scoped with `platform`, `since`, `deprecationNotice`, `note`. There's no bare-string shorthand.
+- `metadata.status` is always an object for the whole entry: `{status: "stable"}`, optionally with `since`, `deprecationNotice`, `note`. It doesn't name a `platform`: a platform's status goes on its `source` (`{platform: ios, status: {status: planned}}`). There's no bare-string shorthand.
 - All pointers — dependencies, composition, citations, external links — use one type: `common/ref` (`to` for this document's own graph, `href` for outside it, plus a `rel`). There's no separate "relationship" or "link" type.
 - Prose fields (every `description`, `statement`, `definition`, `usage`, freeform `body`) are CommonMark. Mention something in the project with a `dsds:` link, written like a `to`: `<dsds:button>` shows its name, `[your words](dsds:shared-a11y#focus-visible)` shows yours. A validator checks the target (`DSDS-08`, `DSDS-05`); it can't check an id in backticks. A link is only a mention: a dependency still needs `uses`.

@@ -60,27 +60,24 @@ allOf:
           Who ran the check follows from the type. There's no separate field for
           the tool, the model or the person. A `programmatic` or `discriminative`
           check must have a `source`, since something has to run it (DSDS-03). A
-          `generative` or `manual` check judges a rule by its `statement`, so a
-          `source` is optional: an eval config for a model, or a page that
-          explains the review for a person. A `manual` check has a `steps`
-          section, which says how the person reviews a rule.
+          `generative` check needs a `source` (an eval config or prompt) or a
+          `steps` section that says how the model assesses a rule. A `manual`
+          check has a `steps` section, which says how the person reviews a
+          rule. Both judge a rule by its `statement`.
         example: programmatic
-      platforms:
-        $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml#/$defs/list
-        description: The platforms this check runs on. Leave it out when it covers every platform.
-        $comment: >-
-          Each platform must be in `metadata.platforms` (DSDS-02). A rule that's
-          checked differently on two platforms has two checks, each naming its own.
-        example: [react]
       source:
         $ref: https://designsystemdocspec.org/v0.26.0/entries/entry.schema.yaml#/$defs/source
         description: What runs this check, such as a test file, a lint plugin's package, a classifier config or an eval config.
         $comment: >-
-          Give each source a `role` that says what it is, such as `test`, `lint-rule`,
-          `classifier` or `agent-test`. A bare path or URL is enough when that's
-          obvious from the entry. Required on a `programmatic` or `discriminative`
-          check (DSDS-03).
+          A bare path or URL is enough: `checkType` already says what kind of
+          check it is. A check covers the platforms its sources name, and a source
+          with no `platform` covers every one. A platform whose test isn't written
+          yet is `{platform: ios, status: {status: planned}}`, with no paths. A
+          platform with more than one path gives each a `role` (DSDS-26). Required
+          on a `programmatic` or `discriminative` check, and on a `generative`
+          one that has no `steps` (DSDS-03).
         example:
-          href: ./tests/button.a11y.test.ts
-          role: test
+          platform: react
+          paths:
+            - ./tests/button.a11y.test.ts
 unevaluatedProperties: false

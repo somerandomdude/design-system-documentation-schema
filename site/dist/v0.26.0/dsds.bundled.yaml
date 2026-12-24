@@ -296,7 +296,7 @@ $defs:
       role:
         type: string
         description: What the target does here.
-        $comment: On a source, say what kind of file it is (`test`, `lint-rule`, `classifier` or `agent-test`) so a reader can tell them apart.
+        $comment: On a source, name what this one is, such as `split variant`, so a reader can tell it from another source on the same platform (DSDS-26). A check's source doesn't need one, because `checkType` says what kind of check it is.
         example: hosted docs
       note:
         type: string
@@ -490,21 +490,16 @@ $defs:
               - generative
               - manual
             description: How this check works. `programmatic` is code, `discriminative` a trained model returning decisions, `generative` a model judging the statement, and `manual` a person.
-            $comment: 'Who ran the check follows from the type. There''s no separate field for the tool, the model or the person. A `programmatic` or `discriminative` check must have a `source`, since something has to run it (DSDS-03). A `generative` or `manual` check judges a rule by its `statement`, so a `source` is optional: an eval config for a model, or a page that explains the review for a person. A `manual` check has a `steps` section, which says how the person reviews a rule.'
+            $comment: Who ran the check follows from the type. There's no separate field for the tool, the model or the person. A `programmatic` or `discriminative` check must have a `source`, since something has to run it (DSDS-03). A `generative` check needs a `source` (an eval config or prompt) or a `steps` section that says how the model assesses a rule. A `manual` check has a `steps` section, which says how the person reviews a rule. Both judge a rule by its `statement`.
             example: programmatic
-          platforms:
-            $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml#/$defs/list
-            description: The platforms this check runs on. Leave it out when it covers every platform.
-            $comment: Each platform must be in `metadata.platforms` (DSDS-02). A rule that's checked differently on two platforms has two checks, each naming its own.
-            example:
-              - react
           source:
             $ref: https://designsystemdocspec.org/v0.26.0/entries/entry.schema.yaml#/$defs/source
             description: What runs this check, such as a test file, a lint plugin's package, a classifier config or an eval config.
-            $comment: Give each source a `role` that says what it is, such as `test`, `lint-rule`, `classifier` or `agent-test`. A bare path or URL is enough when that's obvious from the entry. Required on a `programmatic` or `discriminative` check (DSDS-03).
+            $comment: 'A bare path or URL is enough: `checkType` already says what kind of check it is. A check covers the platforms its sources name, and a source with no `platform` covers every one. A platform whose test isn''t written yet is `{platform: ios, status: {status: planned}}`, with no paths. A platform with more than one path gives each a `role` (DSDS-26). Required on a `programmatic` or `discriminative` check, and on a `generative` one that has no `steps` (DSDS-03).'
             example:
-              href: ./tests/button.a11y.test.ts
-              role: test
+              platform: react
+              paths:
+                - ./tests/button.a11y.test.ts
     unevaluatedProperties: false
   entries/component:
     $schema: https://json-schema.org/draft/2020-12/schema
@@ -817,23 +812,80 @@ $defs:
     $defs:
       source:
         description: 'Where this entry exists: represented as a file, a repository, or a package (`npm:@acme/ui`), or a list of them. It lets a tool read the real code or token values directly from the source of truth.'
-        $comment: List one source, or one for each platform. If a component is built for more than one platform, add a `platform` to each source, using a name from the system's platform list. A platform can appear more than once, such as when it's built from several classes. Give each entry a `role` that says which it is. Each platform name must still be in the system's list (DSDS-02). A token or theme should reference its DTCG file. Paths start from the system's `sourceRoot` when it has one. If this entry is built from another entry, point to the entry with `uses` or `extends` instead.
+        $comment: 'A token or theme points at its DTCG file: `source: ./color.tokens.json`. A component built for more than one platform lists one source for each platform, with a `platform` from the system''s platform list (DSDS-02). That source is where the platform''s `status` goes, and its `paths` list every file it''s built from, each with a `role` when there are several (DSDS-26). A platform with no code yet is a `platform` and a `status` of `planned`, and no paths. Paths start from the system''s `sourceRoot` when it has one. If this entry is built from another entry, point to the entry with `uses` or `extends` instead.'
         oneOf:
           - $ref: '#/$defs/sourceItem'
           - type: array
             minItems: 1
-            description: One item per platform, variant or build output.
+            description: One item per platform, or one per file when there's no platform.
             items:
               $ref: '#/$defs/sourceItem'
             example:
               - platform: react
-                href: ./src/Button.tsx
+                status:
+                  status: stable
+                paths:
+                  - ./src/Button.tsx
               - platform: swift
-                href: ./ios/Button.swift
-                note: SwiftUI
+                status:
+                  status: planned
       sourceItem:
-        description: One source - a plain path or URL, or an object with an `href` and an optional `platform`.
-        $comment: Repeats common/ref.schema.yaml's target object, with `platform` added and `to` left out, because a source is never another entry. Keep the two in step.
+        description: 'One source: a plain path or URL, an object with an `href`, or one platform''s source, which has a `platform`, its `status` and its `paths`.'
+        $comment: The `href` object repeats common/ref.schema.yaml's target object, with `platform` and `status` added and `to` left out, because a source is never another entry. Keep the two in step. A platform's source is the form to use once a platform has a status to state, more than one path, or no path yet.
+        oneOf:
+          - type: string
+            format: uri-reference
+            description: 'A plain path or URL, short for `{href: <string>}`.'
+            example: ./src/Button.tsx
+          - type: object
+            required:
+              - href
+            dependentRequired:
+              status:
+                - platform
+            properties:
+              href:
+                $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/href
+              role:
+                $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/role
+                description: A short label for this source, such as `split variant`.
+              note:
+                $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/note
+              platform:
+                $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml
+                description: The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs.
+                example: react
+              status:
+                $ref: https://designsystemdocspec.org/v0.26.0/metadata/entry-metadata.schema.yaml#/$defs/entryStatus
+                description: Where this platform is in its lifecycle. Needs a `platform`.
+            additionalProperties: false
+          - type: object
+            required:
+              - platform
+            properties:
+              platform:
+                $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml
+                description: The platform this source is for. A platform appears once (DSDS-26).
+                example: react
+              status:
+                $ref: https://designsystemdocspec.org/v0.26.0/metadata/entry-metadata.schema.yaml#/$defs/entryStatus
+                description: Where this platform is in its lifecycle. The system's `metadata.status` is the status of the entry as a whole.
+                example:
+                  status: stable
+              paths:
+                type: array
+                minItems: 1
+                description: The files this platform is built from. Leave them out for a platform with no code yet.
+                $comment: A platform with more than one path gives each a `role` (DSDS-26).
+                items:
+                  $ref: '#/$defs/sourcePath'
+                example:
+                  - ./src/Button.tsx
+              note:
+                $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/note
+            additionalProperties: false
+      sourcePath:
+        description: One path or URL a platform is built from, as a plain string or an object with a `role`.
         oneOf:
           - type: string
             format: uri-reference
@@ -847,13 +899,9 @@ $defs:
                 $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/href
               role:
                 $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/role
-                description: Which source this is, when a platform has more than one, such as `split variant`. Required then, and unique per platform (DSDS-26).
+                description: Which path this is, such as `split variant`. Required when the platform has more than one, and unique among them (DSDS-26).
               note:
                 $ref: https://designsystemdocspec.org/v0.26.0/common/ref.schema.yaml#/$defs/note
-              platform:
-                $ref: https://designsystemdocspec.org/v0.26.0/common/platform.schema.yaml
-                description: The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs.
-                example: react
             additionalProperties: false
       dispatch:
         description: Routes an entry to its own kind-specific schema by `kind` (`system`, `component`, `token`, `theme`, `check`), falling back to this open base for the generic `entry` kind or a namespaced custom kind.
@@ -1021,7 +1069,7 @@ $defs:
             $ref: https://designsystemdocspec.org/v0.26.0/common/since.schema.yaml
             description: The version this entry was first introduced.
           status:
-            $ref: '#/$defs/status'
+            $ref: '#/$defs/entryStatus'
           group:
             type: string
             pattern: ^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*$
@@ -1043,6 +1091,14 @@ $defs:
             $comment: 'For one entry whose files aren''t where the rest of the system''s are, such as a token''s DTCG file that sits beside the docs while the system''s `sourceRoot` is the code, or a URL. `.` means the folder of this entry''s own document. It covers this entry''s `source` and every `rel: source` ref in it. On the system entry, `sourceRoot` is the project''s, and it''s set in the system''s metadata.'
             example: .
     $defs:
+      entryStatus:
+        description: The lifecycle status of this entry as a whole, or of one platform's source.
+        $comment: 'A platform''s own status goes on its `source` (`source: {platform: ios, status: {status: planned}}`), where it sits next to the files it describes. An entry that ships on several platforms gets its overall status from those, and how to combine them is the consumer''s call. There is deliberately no `overall` field. A `platform` on the status itself isn''t allowed here.'
+        allOf:
+          - $ref: '#/$defs/statusEntry'
+          - not:
+              required:
+                - platform
       status:
         description: A lifecycle status, optionally scoped to one platform - or a list of them, one per platform, when an entry has reached different maturity on each.
         $comment: There is deliberately no `overall` field. Entry's overall status should be based on the aggregate of all platform status entries. How to aggregate is the consumer's call. A bare object with no `platform` is the entry's overall status. A component's trait and trait value use this same shape.

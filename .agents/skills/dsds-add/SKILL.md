@@ -55,12 +55,12 @@ sections:
     items:
       - level: must
         statement: <a rule for using it correctly>
-        checks:
-          - to: manual-review
 
 source:
   - platform: <react|web-component|...>
-    href: <path to the real source file>
+    status: {status: <stable|beta|planned|...>}
+    paths:
+      - <path to the real source file>
 
 imports:
   - platform: <react|web-component|...>
@@ -89,7 +89,7 @@ When a section has a recognizable job, say so in `context` (`anatomy`, `terms`, 
 - **From Figma**: Map component properties → `traits`, layer structure → a `definitions` section with `context: anatomy` (a sub-component gets its own entry, listed in the parent's anatomy with `uses`), variable bindings → token `refs`. A Figma variable's own name is a valid token `id` as written, slashes and capitals included.
 - **From requirements**: Map acceptance criteria → `guidelines` items (`level` from RFC 2119: `must`/`should`/`should-not`/`must-not`/`may`), interaction requirements → a `definitions` section with `context: keyboard` (term = key, definition = action).
 
-Each guideline's `checks` entry is a `to` at a check entry (`kind: check`), which has a `checkType` (`programmatic`, `discriminative`, `generative` or `manual`). Write each test, lint plugin, eval or review once as a check entry. A `programmatic` check entry needs a `source` for what runs it, with `role: test`, `role: lint-rule`, `role: classifier` or `role: agent-test`. Add `platforms` when it runs on one platform only. A `manual` check entry needs a `steps` section that says how a person reviews a rule. A rule a `generative` or `manual` check judges needs a `statement`. No `rel` in `uses`, `checks`, `evidence`, `alternatives`, `extends`, `specs` or `replacedBy`: each field says what its pointers are.
+Each guideline's `checks` entry is a `to` at a check entry (`kind: check`), which has a `checkType` (`programmatic`, `discriminative`, `generative` or `manual`). Write each test, lint plugin, eval or review once as a check entry. A `programmatic` check entry needs a `source` for what runs it. Don't add a `role` to say what kind of check it is: `checkType` already does. Add `platforms` when it runs on one platform only. A `manual` check entry needs a `steps` section that says how a person reviews a rule. A rule a `generative` or `manual` check judges needs a `statement`. No `rel` in `uses`, `checks`, `evidence`, `alternatives`, `extends`, `specs` or `replacedBy`: each field says what its pointers are.
 
 ## Schema References
 

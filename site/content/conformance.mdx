@@ -112,7 +112,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 |---|---|
 | [`DSDS-01`](#dsds-01) | Retired: a component can list several sources for one platform. |
 | [`DSDS-02`](#dsds-02) | Once a system lists its platforms in `metadata.platforms`, no other platform can be used. |
-| [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` check needs a `source`, and a rule a person or a model judges needs a `statement`. |
+| [`DSDS-03`](#dsds-03) | A `programmatic` or `discriminative` check needs a `source`, a `generative` one a `source` or `steps`, and a rule a person or a model judges needs a `statement`. |
 | [`DSDS-04`](#dsds-04) | Entry and shared ids are unique within a document, and every id is unique within its entry. |
 | [`DSDS-05`](#dsds-05) | An `entryId#itemId` ref must point at something that exists. |
 | [`DSDS-06`](#dsds-06) | A `uses`, `extends`, `same-as` or `replaced-by` chain must not loop. |
@@ -123,7 +123,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 | [`DSDS-11`](#dsds-11) | A relative file path in `source`, `rel: file` or `rel: source` must point at a file that exists. |
 | [`DSDS-12`](#dsds-12) | Retired: a guideline's `level` already says how strong it is. |
 | [`DSDS-13`](#dsds-13) | A token's `description` shouldn't just repeat its id, its name or its value. |
-| [`DSDS-14`](#dsds-14) | A `must` or `must-not` guideline has no `checks`. |
+| [`DSDS-14`](#dsds-14) | Retired: a `must` or `must-not` guideline has no `checks`. |
 | [`DSDS-15`](#dsds-15) | A component has no `guidelines` section framed `when-to-use`. |
 | [`DSDS-16`](#dsds-16) | A token's `description` shouldn't just repeat its place on a scale. |
 | [`DSDS-17`](#dsds-17) | Retired: `dsds-format` applies this order. |
@@ -135,7 +135,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 | [`DSDS-23`](#dsds-23) | Retired: `dsds-format` applies this order. |
 | [`DSDS-24`](#dsds-24) | A generic `entry` or `section` has a field no DSDS schema declares. |
 | [`DSDS-25`](#dsds-25) | A pointer must sit where its kind belongs. |
-| [`DSDS-26`](#dsds-26) | When one platform has several sources or imports, each needs its own `role`. |
+| [`DSDS-26`](#dsds-26) | A platform has one source, and when it has several paths or imports, each needs its own `role`. |
 
 {/* /dsds:rule-catalog */}
 
@@ -167,9 +167,9 @@ One section for each rule: what it checks, how to fix a finding and, for most va
 
 *Retired in 0.26.0. No tool checks it.*
 
-Checked that a component had at most one `source` entry per `platform`. That rule is removed, because one platform can be built from several classes, such as one per variant. Give each one a `role` so a reader can tell them apart. The id is kept so it's never reused for a different rule.
+Checked that a component had at most one `source` entry per `platform`. That rule is removed, because one platform can be built from several classes, such as one per variant. A platform still has one source, and its files go in `paths`, each with a `role` so a reader can tell them apart (DSDS-26). The id is kept so it's never reused for a different rule.
 
-**How to fix:** Nothing to fix. A finding citing DSDS-01 came from a validator older than 0.26.0. Give each source its own `role`.
+**How to fix:** Nothing to fix. A finding citing DSDS-01 came from a validator older than 0.26.0. List a platform's files in the `paths` of its one source, and give each a `role`.
 
 ### DSDS-02
 
@@ -177,25 +177,25 @@ Checked that a component had at most one `source` entry per `platform`. That rul
 
 *Checked by `dsds-validate`.*
 
-When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes any entry's `source`, a component's `imports` and `traits` entries, a status, and a check entry's `platforms`.
+When a `kind: system` entry lists `metadata.platforms`, every `platform` used anywhere in the document has to be on that list. That includes any entry's `source`, a component's `imports` and `traits` entries. A check covers the platforms its `source` names, so it's covered too.
 
 **How to fix:** Use a platform listed in the system entry's `metadata.platforms`, or add the new platform to that list.
 
-**Example that breaks it:** [`DSDS-02-platform-vocabulary-check.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-check.yaml), [`DSDS-02-platform-vocabulary-status-list.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-status-list.yaml), [`DSDS-02-platform-vocabulary-trait.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-trait.yaml), [`DSDS-02-platform-vocabulary.yaml`](/examples/invalid/DSDS-02-platform-vocabulary.yaml), [`DSDS-02-source-platform-on-entry.yaml`](/examples/invalid/DSDS-02-source-platform-on-entry.yaml)
+**Example that breaks it:** [`DSDS-02-platform-vocabulary-check.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-check.yaml), [`DSDS-02-platform-vocabulary-source-status.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-source-status.yaml), [`DSDS-02-platform-vocabulary-trait.yaml`](/examples/invalid/DSDS-02-platform-vocabulary-trait.yaml), [`DSDS-02-platform-vocabulary.yaml`](/examples/invalid/DSDS-02-platform-vocabulary.yaml), [`DSDS-02-source-platform-on-entry.yaml`](/examples/invalid/DSDS-02-source-platform-on-entry.yaml)
 
 ### DSDS-03
 
-**A `programmatic` or `discriminative` check needs a `source`, and a rule a person or a model judges needs a `statement`.**
+**A `programmatic` or `discriminative` check needs a `source`, a `generative` one a `source` or `steps`, and a rule a person or a model judges needs a `statement`.**
 
 *Checked by `dsds-validate`.*
 
-A `check` entry with a `checkType` of `programmatic` (code), or `discriminative` (a model that returns decisions, like Jev), has to say what runs it: a `source` that points at the test, lint rule or config. Without one, the check is a label nobody can verify. `generative` and `manual` checks are judged against a guideline's `statement`, so they don't need a `source`. They do need the guideline to have a statement, its own or one it reuses with `same-as`: a guideline that has only a link to where it's tracked can't be judged by a person or a model.
+A `check` entry with a `checkType` of `programmatic` (code), or `discriminative` (a model that returns decisions, like Jev), has to say what runs it: a `source` with a path that points at the test, lint rule or config. Without one, the check is a label nobody can verify. A check whose platforms are all `planned` has nothing to point at yet, so it's let through. A `generative` check needs a `source` (the eval config or prompt) or a `steps` section that says how the model assesses a rule. A `manual` check needs `steps`, which the schema requires. Both are judged against a guideline's `statement`, so they need the guideline to have a statement, its own or one it reuses with `same-as`: a guideline that has only a link to where it's tracked can't be judged by a person or a model.
 
-**How to fix:** Add a `source` to the check entry that points at the test, lint rule or config that runs it. If nothing runs it, change its `checkType` to `generative` (a model judges the statement) or `manual` (a person). For a rule with no statement, write one, or reuse another rule's with a `same-as` ref.
+**How to fix:** Add a `source` to the check entry that points at the test, lint rule or config that runs it. If nothing runs it, change its `checkType` to `generative` (a model judges the statement, following `steps`) or `manual` (a person, following `steps`). For a rule with no statement, write one, or reuse another rule's with a `same-as` ref.
 
 **Note:** This only checks that a source exists, not what it proves. A model's result is often a score rather than a clear pass or fail, so a rule checked that way is `generative` or `discriminative`, not `programmatic`.
 
-**Example that breaks it:** [`DSDS-03-check-discriminative-needs-source.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-source.yaml), [`DSDS-03-check-programmatic-needs-source.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-source.yaml), [`DSDS-03-manual-check-needs-statement.yaml`](/examples/invalid/DSDS-03-manual-check-needs-statement.yaml)
+**Example that breaks it:** [`DSDS-03-check-discriminative-needs-source.yaml`](/examples/invalid/DSDS-03-check-discriminative-needs-source.yaml), [`DSDS-03-check-generative-needs-source-or-steps.yaml`](/examples/invalid/DSDS-03-check-generative-needs-source-or-steps.yaml), [`DSDS-03-check-programmatic-needs-source.yaml`](/examples/invalid/DSDS-03-check-programmatic-needs-source.yaml), [`DSDS-03-manual-check-needs-statement.yaml`](/examples/invalid/DSDS-03-manual-check-needs-statement.yaml)
 
 ### DSDS-04
 
@@ -319,15 +319,13 @@ A token's `description` is optional and meant to be short. If an author writes o
 
 ### DSDS-14
 
-**A `must` or `must-not` guideline has no `checks`.**
+**Retired: a `must` or `must-not` guideline has no `checks`.**
 
-*A suggestion from `dsds-lint`. It never fails a build.*
+*Retired in 0.26.0. No tool checks it.*
 
-`checks` says whether a guideline is checked at all, and how, with help, or by hand. Leaving it out means a tool can't tell whether the rule can be checked at all, not just that nobody has yet. Only `must` and `must-not` items are flagged: a `should` or `may` item that doesn't say how it's checked matters much less. An item that reuses another with `same-as` (DSDS-10) takes the target's `checks`, like the rest of its content, so it's only flagged when neither one has it. A `same-as` target in another document isn't flagged: the lint can't see it, and making the pointer repeat its `checks` would defeat the point of the pointer.
+Flagged a `must` or `must-not` guideline that had no `checks`. That rule is removed. A guideline with no `checks` is judged by reading its statement, so leaving `checks` out says nothing is wrong. Add `checks` only when something specific verifies the rule: a test, a lint rule, a model eval, or a review procedure with its own steps. The id is kept so it's never reused for a different rule.
 
-**How to fix:** Add a `checks` pointer at a check entry. A `programmatic` check entry needs a `source`; a rule a `generative` or `manual` check judges needs a statement.
-
-**Note:** DSDS-03 already blocks a narrower case: a `programmatic` check entry with no `source` to back it. This advisory rule covers the case DSDS-03 can't see: `checks` left out entirely.
+**How to fix:** Nothing to fix. A finding citing DSDS-14 came from a linter older than 0.26.0.
 
 ### DSDS-15
 
@@ -457,15 +455,15 @@ Reported that an entry's `combos` didn't keep each `subject` together, in `level
 
 ### DSDS-26
 
-**When one platform has several sources or imports, each needs its own `role`.**
+**A platform has one source, and when it has several paths or imports, each needs its own `role`.**
 
 *Checked by `dsds-validate`.*
 
-A platform can be built from several classes, so a `source` or an `imports` entry can name the same `platform` more than once. A tool that reads them has to tell which file or import is which. So when a platform has more than one source or import, each of them needs a `role` (such as `split variant`), and no two of them for that platform can share a `role`. Roles are compared without case or outer spaces, so `Default` and `default` are the same role. Sources and imports are counted separately, since a source is the code and an import is how to use it, so one platform can have one of each. An entry with no `platform` isn't counted.
+A platform can be built from several classes. Its `source` is written once, with every file in `paths`, and an `imports` entry can name the same `platform` more than once. A tool that reads them has to tell which file or import is which. So a platform is named by one source only, and when it has more than one path or import, each of them needs a `role` (such as `split variant`), and no two of them for that platform can share a `role`. Roles are compared without case or outer spaces, so `Default` and `default` are the same role. Paths and imports are counted separately, since a path is the code and an import is how to use it, so one platform can have one of each. A source with no `platform` isn't counted.
 
-**How to fix:** Give each source or import for the platform a `role` that says what it is, and make sure no two share one.
+**How to fix:** Merge a platform's sources into one, list its files in `paths`, and give each a `role` that says what it is, making sure no two share one. Give each import for a platform a `role` too.
 
-**Example that breaks it:** [`DSDS-26-import-role-missing.yaml`](/examples/invalid/DSDS-26-import-role-missing.yaml), [`DSDS-26-import-role-repeated.yaml`](/examples/invalid/DSDS-26-import-role-repeated.yaml), [`DSDS-26-source-role-case.yaml`](/examples/invalid/DSDS-26-source-role-case.yaml), [`DSDS-26-source-role-missing.yaml`](/examples/invalid/DSDS-26-source-role-missing.yaml), [`DSDS-26-source-role-repeated.yaml`](/examples/invalid/DSDS-26-source-role-repeated.yaml)
+**Example that breaks it:** [`DSDS-26-import-role-missing.yaml`](/examples/invalid/DSDS-26-import-role-missing.yaml), [`DSDS-26-import-role-repeated.yaml`](/examples/invalid/DSDS-26-import-role-repeated.yaml), [`DSDS-26-source-platform-repeated.yaml`](/examples/invalid/DSDS-26-source-platform-repeated.yaml), [`DSDS-26-source-role-case.yaml`](/examples/invalid/DSDS-26-source-role-case.yaml), [`DSDS-26-source-role-missing.yaml`](/examples/invalid/DSDS-26-source-role-missing.yaml), [`DSDS-26-source-role-repeated.yaml`](/examples/invalid/DSDS-26-source-role-repeated.yaml)
 
 {/* /dsds:rule-details */}
 
@@ -493,22 +491,32 @@ Some questions the schema leaves open on purpose. They aren't oversights: a fixe
 - **Where does a pointer on a guideline item go: `refs`, or a named field?** Each named field holds one kind of pointer and says what kind, so a pointer there has no `rel`: `uses`, `alternatives` (alternative-to), `evidence` (cites), `checks` (checked-by) and `refines`. Every other kind, such as `same-as` and `relates-to`, goes in `refs` with its `rel`. A kind that has its own field never goes in `refs` (`DSDS-25`). See [common/ref](schema.html#common-ref) for what each `rel` means.
 - **Where does an entry's main source file go?** In `refs`, with `rel: source`. A component's per-platform source files go in `source` instead. See [common/ref](schema.html#common-ref).
 - **How does a token's `source` point at one token inside a shared DTCG file?** By convention, a token's `id` is also its path in the DTCG file: `color.action.primary` names the same token in both. That's why a token's `id` allows the slashes other DSDS ids don't. When a project's DTCG paths don't match its DSDS ids, add a JSON Pointer to the file path instead (`./tokens.dtcg.json#/color/action/primary`). It's ordinary URL syntax, so the schema doesn't need to change.
-- **What is a component's status when it ships on more than one platform?** Write one `metadata.status` for each platform, and work out the overall status from those. Don't write a separate overall status that could quietly disagree. See [Status across platforms](#status-across-platforms) below.
+- **What is a component's status when it ships on more than one platform?** Put each platform's `status` on its `source`, and work out the overall status from those. Don't write a separate overall status that could quietly disagree. See [Status across platforms](#status-across-platforms) below.
 
 ## Status across platforms
 
-A component rarely reaches the same stage everywhere at once. It might be stable on the web, in beta on iOS, and not started on Android. `metadata.status` takes either one status or a list of them, each of which can name its own `platform`.
+A component rarely reaches the same stage everywhere at once. It might be stable on the web, in beta on iOS, and not started on Android. A platform's status goes on its `source`, next to the files it describes. A platform with no code yet is a `platform` and a `status` of `planned`, with no `paths`.
 
 ```yaml
-metadata:
-  status:
-    - platform: react
+source:
+  - platform: react
+    status:
       status: stable
       since: "1.0.0"
-    - platform: ios
+    paths:
+      - ./src/Button.tsx
+  - platform: ios
+    status:
       status: beta
       since: "2.0.0"
+    paths:
+      - ./ios/Button.swift
+  - platform: android
+    status:
+      status: planned
 ```
+
+`metadata.status` is the status of the entry as a whole, and it can't name a `platform`. A token, a theme or a guide has only that.
 
 **A consumer SHOULD work out a component's overall status from its per-platform statuses, instead of expecting one to be written separately.** There's no `overall` field, on purpose. A separate overall status is a second copy of the truth, and it goes stale as soon as one platform changes. Every consumer that needs an overall status can work it out the same way from what's already there.
 
@@ -517,7 +525,7 @@ How to combine them is up to the consumer, because it depends on the question. T
 - **The least mature status wins.** This answers "can I rely on this everywhere?" A component that's `stable` on the web and `beta` on iOS is `beta` overall.
 - **Show each platform separately.** This answers "can I rely on this *here*?" A tool showing a React developer the React status shouldn't mark it down because iOS is behind.
 
-When a document uses per-platform statuses, a producer SHOULD list `metadata.platforms` on the system entry. Then a consumer can tell a platform that's deliberately unsupported from one that just has no status yet, and `DSDS-02` stops any other platform being used. A single status with no `platform` still means what it always has: the entry's status everywhere.
+When a document uses per-platform statuses, a producer SHOULD list `metadata.platforms` on the system entry. Then a consumer can tell a platform that's deliberately unsupported from one that just has no status yet, and `DSDS-02` stops any other platform being used.
 
 ## Passing isn't the same as good
 

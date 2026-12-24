@@ -202,8 +202,7 @@ statement in the schema is in the repo's README.
 A `guidelines` section's items are testable by design: each has a
 `requirement-level` (`must`/`should`/`should-not`/`must-not`/`may`), an
 optional `checks` (pointers at `check` entries, each with a `checkType` of `programmatic`, `discriminative`, `generative` or `manual`), and — when
-a check entry is `programmatic` or `discriminative` — a `source` (with `role: test`,
-`lint-rule`, `classifier` or `agent-test`) that points at what actually runs the check (enforced by
+a check entry is `programmatic` or `discriminative` — a `source` that points at what actually runs the check (a `generative` check needs a `source` or `steps`; enforced by
 `DSDS-03`). If you're
 validating a document or an implementation against DSDS, a guideline's
 `checks` pointer is the mechanism — follow it to the check entry's `source` before writing

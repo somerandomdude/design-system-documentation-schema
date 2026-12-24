@@ -324,50 +324,6 @@ function sameAsTargets(item, itemsByEntityId) {
 // Document-scoped rules run once per file, against the raw parsed document, instead of once
 // per entity - see activeRules()'s own comment.
 const DOCUMENT_IMPLEMENTATIONS = {
-  // A hard-requirement guideline (level: must/must-not) with no checks at all is invisible
-  // to any dashboard built off it. DSDS-03 already blocks the narrower case (checks:
-  // programmatic or discriminative with no checks ref); this flags checks left out entirely - unless the item
-  // borrows its content via a same-as ref (DSDS-10's rel) whose target declares checks, in
-  // which case it inherits that too and isn't actually invisible to tooling.
-  //
-  // This has to be document-scoped rather than entity-scoped: a same-as ref commonly points at
-  // a canonical item on a *different* top-level entry in the same document (e.g. several
-  // components' guideline items pointing at one shared-a11y entry's canonical rules), and
-  // IMPLEMENTATIONS' checks only ever see one entity via entriesIn(doc) - never its siblings.
-  // Moving here gives the check the whole parsed document, the same way validateSameAsLevels
-  // (DSDS-10, validate.js) resolves same-as targets. Only resolves within this document, like
-  // validateSameAsLevels's local pass - a same-as ref to another file (resolveWiderScope's
-  // wider-scope case) is out of scope here too, matching the actual bug found (a single
-  // document with a shared entry) and keeping this fix from growing beyond it.
-  "guideline-missing-checks": (doc, emit) => {
-    const entities = entitiesWithPointers(doc);
-    const itemsByEntityId = new Map(entities.map(([entity]) => [entity.id, collectItemsById(entity)]));
-
-    // True if some same-as ref on this item defers checks to its target. Two cases:
-    //  - the target is in this document and declares checks: it inherits it.
-    //  - the target's entry isn't in this document at all (a cross-file same-as): this rule
-    //    can't see what the target declares, so it stays silent rather than demanding the
-    //    pointer restate it. Restating it would also mean restating the target's `checks`
-    //    to satisfy DSDS-03 - the duplication the pointer form exists to avoid. Whether the
-    //    target exists is DSDS-05/DSDS-08's job, not this rule's.
-    // A same-as ref to a target in this document with no checks still leaves the item
-    // unresolved, so it's correctly flagged.
-    function inheritsChecks(item) {
-      return sameAsTargets(item, itemsByEntityId).some((t) => !t.found || Boolean(t.item.checks));
-    }
-
-    for (const [entity, at] of entities) {
-      eachGuidelineItem(entity, (item, p) => {
-        if ((item.level === "must" || item.level === "must-not") && !item.checks && !inheritsChecks(item)) {
-          emit(
-            `${at}${p}/checks`,
-            `guideline in "${entity.id}" is a hard requirement (level: ${item.level}) with no checks, and no same-as target that declares them — add a checks pointer at a check entry (programmatic, discriminative, generative or manual) so a tool can tell whether this rule is verifiable at all.`,
-          );
-        }
-      });
-    }
-  },
-
   // STYLE_GUIDE.md §5 - must, should, may, should-not, must-not. Items sharing a level keep
   // their relative order; only a strict level-to-level inversion is flagged.
   //

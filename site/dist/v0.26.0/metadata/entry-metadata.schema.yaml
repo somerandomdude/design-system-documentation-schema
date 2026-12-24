@@ -27,7 +27,7 @@ allOf:
         $ref: https://designsystemdocspec.org/v0.26.0/common/since.schema.yaml
         description: The version this entry was first introduced.
       status:
-        $ref: "#/$defs/status"
+        $ref: "#/$defs/entryStatus"
       group:
         type: string
         pattern: '^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*$'
@@ -64,6 +64,18 @@ allOf:
         example: .
 
 $defs:
+  entryStatus:
+    description: The lifecycle status of this entry as a whole, or of one platform's source.
+    $comment: >-
+      A platform's own status goes on its `source` (`source: {platform: ios,
+      status: {status: planned}}`), where it sits next to the files it describes.
+      An entry that ships on several platforms gets its overall status from those,
+      and how to combine them is the consumer's call. There is deliberately no
+      `overall` field. A `platform` on the status itself isn't allowed here.
+    allOf:
+      - $ref: "#/$defs/statusEntry"
+      - not:
+          required: [platform]
   status:
     description: >-
       A lifecycle status, optionally scoped to one platform - or a list

@@ -63,7 +63,6 @@ One or more pointers of the kind the field is named for, in order.
 ```yaml
 checks:
   - href: ./tests/button.a11y.test.ts
-    role: test
   - to: release-checklist#focus-visible-check
 ```
 

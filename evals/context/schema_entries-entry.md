@@ -4,7 +4,7 @@ The structure every entry kind shares: `id`, `kind`, `name`, `description` (requ
 
 Source: `entries/entry.schema.yaml`
 
-**4 definitions** in this file: `Entry`, `source`, `dispatch`, `sourceItem`
+**5 definitions** in this file: `Entry`, `source`, `dispatch`, `sourceItem`, `sourcePath`
 
 ## Entry {#entries-entry}
 
@@ -26,7 +26,7 @@ The structure every entry kind shares: `id`, `kind`, `name`, `description` (requ
 | `source` | [source](schema.md#entries-entry-source) |  | Where this entry exists: represented as a file, a repository, or a package (`npm:@acme/ui`), or a list of them. It lets a tool read the real code or token values directly from the source of truth. |
 | `$extensions` | [Extensions](schema.md#common-extensions) |  | Escape hatch for tool data, or for an outside id that doesn't fit this schema's own id pattern. Each top-level key MUST be a dotted namespace, like `com.acme`, matching the Design Tokens Community Group's own `$extensions` convention. |
 
-**References:** [Id](schema.md#common-id), [namespaced](schema.md#common-id-namespaced), [Markdown](schema.md#common-markdown), [EntryMetadata](schema.md#metadata-entry-metadata), [dispatch](schema.md#sections-section-dispatch), [targets](schema.md#common-ref-targets), [list](schema.md#common-ref-list), [source](schema.md#entries-entry-source), [Extensions](schema.md#common-extensions), [sourceItem](schema.md#entries-entry-sourceitem), [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform), [ComponentEntry](schema.md#entries-component), [TokenEntry](schema.md#entries-token), [ThemeEntry](schema.md#entries-theme), [SystemEntry](schema.md#entries-system), [CheckEntry](schema.md#entries-check), [Entry](schema.md#entries-entry)
+**References:** [Id](schema.md#common-id), [namespaced](schema.md#common-id-namespaced), [Markdown](schema.md#common-markdown), [EntryMetadata](schema.md#metadata-entry-metadata), [dispatch](schema.md#sections-section-dispatch), [targets](schema.md#common-ref-targets), [list](schema.md#common-ref-list), [source](schema.md#entries-entry-source), [Extensions](schema.md#common-extensions), [sourceItem](schema.md#entries-entry-sourceitem), [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform), [entryStatus](schema.md#metadata-entry-metadata-entrystatus), [sourcePath](schema.md#entries-entry-sourcepath), [ComponentEntry](schema.md#entries-component), [TokenEntry](schema.md#entries-token), [ThemeEntry](schema.md#entries-theme), [SystemEntry](schema.md#entries-system), [CheckEntry](schema.md#entries-check), [Entry](schema.md#entries-entry)
 
 **Example:**
 
@@ -89,7 +89,7 @@ Routes an entry to its own kind-specific schema by `kind` (`system`, `component`
 
 ## sourceItem {#entries-entry-sourceitem}
 
-One source - a plain path or URL, or an object with an `href` and an optional `platform`.
+One source: a plain path or URL, an object with an `href`, or one platform's source, which has a `platform`, its `status` and its `paths`.
 
 **Accepts one of:**
 
@@ -99,8 +99,34 @@ One source - a plain path or URL, or an object with an `href` and an optional `p
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `href` | [href](schema.md#common-ref-href) | ✓ | What this points at, outside the project. A file, a URL or a package. |
-| `role` | [role](schema.md#common-ref-role) |  | Which source this is, when a platform has more than one, such as `split variant`. Required then, and unique per platform (DSDS-26). |
+| `role` | [role](schema.md#common-ref-role) |  | A short label for this source, such as `split variant`. |
 | `note` | [note](schema.md#common-ref-note) |  | Anything else worth saying about this link. |
 | `platform` | [Platform](schema.md#common-platform) |  | The platform this source is for. Optional. Several sources can have no platform, such as a component's test fixtures or docs. |
+| `status` | [entryStatus](schema.md#metadata-entry-metadata-entrystatus) |  | Where this platform is in its lifecycle. Needs a `platform`. |
+- **object**
 
-**References:** [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform)
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| `platform` | [Platform](schema.md#common-platform) | ✓ | The platform this source is for. A platform appears once (DSDS-26). |
+| `status` | [entryStatus](schema.md#metadata-entry-metadata-entrystatus) |  | Where this platform is in its lifecycle. The system's `metadata.status` is the status of the entry as a whole. |
+| `paths` | [sourcePath](schema.md#entries-entry-sourcepath)[] |  | The files this platform is built from. Leave them out for a platform with no code yet. (Min items: 1) |
+| `note` | [note](schema.md#common-ref-note) |  | Anything else worth saying about this link. |
+
+**References:** [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note), [Platform](schema.md#common-platform), [entryStatus](schema.md#metadata-entry-metadata-entrystatus), [sourcePath](schema.md#entries-entry-sourcepath)
+
+## sourcePath {#entries-entry-sourcepath}
+
+One path or URL a platform is built from, as a plain string or an object with a `role`.
+
+**Accepts one of:**
+
+- **string** — A plain path or URL, short for `{href: <string>}`.
+- **object**
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| `href` | [href](schema.md#common-ref-href) | ✓ | What this points at, outside the project. A file, a URL or a package. |
+| `role` | [role](schema.md#common-ref-role) |  | Which path this is, such as `split variant`. Required when the platform has more than one, and unique among them (DSDS-26). |
+| `note` | [note](schema.md#common-ref-note) |  | Anything else worth saying about this link. |
+
+**References:** [href](schema.md#common-ref-href), [role](schema.md#common-ref-role), [note](schema.md#common-ref-note)

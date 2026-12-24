@@ -61,7 +61,7 @@ Full detail, with a worked example for each, is on the site's **[Interoperabilit
 
 Two pages on the site cover what it takes to follow the spec:
 
-- **[Conformance](https://designsystemdocspec.org/conformance)** — the four conformance classes, the three enforcement tiers, all 25 rules, how a project's scope gets worked out, and how a component's status works when it ships on more than one platform.
+- **[Conformance](https://designsystemdocspec.org/conformance)** — the four conformance classes, the three enforcement tiers, all 24 rules, how a project's scope gets worked out, and how a component's status works when it ships on more than one platform.
 - **[Specification](https://designsystemdocspec.org/specification)** — the normative definition of DSDS in numbered sections: what a document must contain, and what validators and consumers must do. Every requirement names the schema file, rule or test vector that enforces it.
 - **[Processing model](https://designsystemdocspec.org/processing)** — what a consumer works out from a document: which item a `#` address names, where a reused rule's content comes from, what replaces a deprecated value. Normative, with test vectors.
 - **[Stability](https://designsystemdocspec.org/stability)** — what's safe to build tooling on, what can still change before 1.0, how to bring an older document up to date, and what has to be true before 1.0 ships.

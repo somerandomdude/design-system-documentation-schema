@@ -155,7 +155,8 @@ for (const rel of SOURCES) {
     const filled = fillPlaceholders(wrapped.doc);
     const dir = fs.mkdtempSync(path.join(tmp, "doc-"));
     // `source` is one target or a list of them (0.25.0); a bare string is shorthand for {href}.
-    const sourceList = filled.source === undefined ? [] : Array.isArray(filled.source) ? filled.source : [filled.source];
+    // A platform's source (`{platform, status, paths}`) lists its files in `paths`, so those are flattened out.
+    const sourceList = (filled.source === undefined ? [] : Array.isArray(filled.source) ? filled.source : [filled.source]).flatMap((item) => (item && Array.isArray(item.paths) ? item.paths : [item]));
     for (const list of [sourceList, filled.specs, filled.imports].filter(Array.isArray)) {
       for (const item of list) {
         const target = typeof item === "string" ? item : item?.href;

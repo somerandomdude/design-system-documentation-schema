@@ -331,21 +331,37 @@ function refHref(value) {
 }
 
 // Every source an entry declares, normalized to one shape, so the per-platform rules read one list.
+// A source is a plain string, an `{href}` object, or a platform's source (`{platform, status, paths}`).
+// Each comes back as a group with its `platform`, its `status`, and the `files` it points at: a string or
+// an href object has one file, a platform's source has one per path, and a planned platform has none.
 // `pointer` is relative to the entry, so each caller prefixes its own base.
-function sourceEntries(entity) {
-  const out = [];
-  if (Array.isArray(entity.source)) {
-    entity.source.forEach((item, i) => out.push({
-      platform: item && typeof item === "object" ? item.platform : undefined,
-      target: item,
-      label: `source[${i}]`,
-      pointer: `/source/${i}`,
-    }));
-  } else if (entity.source !== undefined) {
-    const single = entity.source;
-    out.push({ platform: single && typeof single === "object" ? single.platform : undefined, target: single, label: "source", pointer: "/source" });
-  }
-  return out;
+function sourceGroups(entity) {
+  if (entity.source === undefined) return [];
+  const single = !Array.isArray(entity.source);
+  const list = single ? [entity.source] : entity.source;
+  return list.map((item, i) => {
+    const pointer = single ? "/source" : `/source/${i}`;
+    const label = single ? "source" : `source[${i}]`;
+    const obj = item && typeof item === "object" && !Array.isArray(item) ? item : undefined;
+    const files = [];
+    if (typeof item === "string" || (obj && obj.href !== undefined)) {
+      files.push({ target: item, pointer, label });
+    } else if (obj && Array.isArray(obj.paths)) {
+      obj.paths.forEach((target, j) => files.push({ target, pointer: `${pointer}/paths/${j}`, label: `${label}.paths[${j}]` }));
+    }
+    return { platform: obj ? obj.platform : undefined, status: obj ? obj.status : undefined, target: item, label, pointer, files };
+  });
+}
+
+// True when a source says something is there to run or read: at least one path.
+function hasSourcePath(entity) {
+  return sourceGroups(entity).some((group) => group.files.length > 0);
+}
+
+// True when every platform a source names is still `planned`, so there is nothing to point at yet.
+function onlyPlannedSources(entity) {
+  const groups = sourceGroups(entity);
+  return groups.length > 0 && groups.every((group) => group.files.length === 0 && group.status && group.status.status === "planned");
 }
 
 function validateFileRefs(entity, report, opts) {
@@ -360,9 +376,9 @@ function validateFileRefs(entity, report, opts) {
   if (ownRootValue !== null) opts = { ...opts, sourceRoot: { value: ownRootValue, from: opts.filePath } };
   const sourceDir = sourceBaseDir(opts);
   const hint = sourceDir === undefined ? "if the file lives somewhere else, set the system's metadata.sourceRoot and validate this file together with the document that holds it" : undefined;
-  for (const src of sourceEntries(entity)) {
+  for (const file of sourceGroups(entity).flatMap((group) => group.files)) {
     if (sourceDir === null) continue;
-    checkFileExists(refHref(src.target), opts.filePath, report, `"${entity.id}" ${src.label}`, `${base}${src.pointer}`, { baseDir: sourceDir, hint });
+    checkFileExists(refHref(file.target), opts.filePath, report, `"${entity.id}" ${file.label}`, `${base}${file.pointer}`, { baseDir: sourceDir, hint });
   }
   // Exclude source from this generic walk - already checked
   // explicitly above, regardless of whether they use the bare-string or
@@ -652,8 +668,51 @@ function validateSourceRoles(entry, report, base) {
   }));
   // A source is the code and an import is how to use it, so one platform can have one of each.
   // Each list is counted on its own.
-  checkRolesPerPlatform(sourceEntries(entry), "sources", entry, base, report);
+  checkSourcePlatforms(entry, base, report);
   checkRolesPerPlatform(importItems, "imports", entry, base, report);
+}
+
+// A platform appears once among an entry's sources, so its status and its files sit together, and
+// when it has several paths each one needs its own `role` (DSDS-26).
+function checkSourcePlatforms(entry, base, report) {
+  const seen = new Map();
+  for (const group of sourceGroups(entry)) {
+    if (!group.platform) continue;
+    if (seen.has(group.platform)) {
+      report.error(`"${entry.id}" ${group.label} repeats platform "${group.platform}", already used by ${seen.get(group.platform).label} - a platform has one source, and its files go in \`paths\``, {
+        rule: RULES.SOURCE_ROLE,
+        pointer: `${base}${group.pointer}/platform`,
+        fix: "Merge the two into one source for this platform, listing every file in `paths` with a `role` on each.",
+      });
+    } else {
+      seen.set(group.platform, group);
+    }
+    if (group.files.length < 2) continue;
+    checkRolesAmong(group.files, `platform "${group.platform}" paths`, entry, base, report);
+  }
+}
+
+function checkRolesAmong(files, noun, entry, base, report) {
+  const seenRoles = new Map();
+  for (const file of files) {
+    const rawRole = file.target && typeof file.target === "object" ? file.target.role : undefined;
+    const role = typeof rawRole === "string" ? rawRole.trim().toLowerCase() : rawRole;
+    if (typeof role !== "string" || !role.trim()) {
+      report.error(`"${entry.id}" has ${files.length} ${noun}, so ${file.label} needs a \`role\` that says which one it is`, {
+        rule: RULES.SOURCE_ROLE,
+        pointer: `${base}${file.pointer}`,
+        fix: "Give each path a `role`.",
+      });
+    } else if (seenRoles.has(role)) {
+      report.error(`"${entry.id}" gives two ${noun} the role "${rawRole}" (roles are compared without case) - each needs its own`, {
+        rule: RULES.SOURCE_ROLE,
+        pointer: `${base}${file.pointer}/role`,
+        fix: "Give each path a different `role`.",
+      });
+    } else {
+      seenRoles.set(role, file);
+    }
+  }
 }
 
 function checkRolesPerPlatform(items, noun, entry, base, report) {
@@ -723,14 +782,25 @@ function validateSemanticRules(entry, report, base) {
     });
   });
 
-  // A programmatic or discriminative check entry needs a `source`: the test, lint rule, classifier or
-  // config that runs it. A generative or manual one is judged against the rule's statement, so it
-  // can do without. (The statement half of DSDS-03 is checked with the guideline, in validateRefPlacement.)
-  if (entry.kind === "check" && (entry.checkType === "programmatic" || entry.checkType === "discriminative") && entry.source === undefined) {
-    report.error(`check "${entry.id}" is ${entry.checkType} but has no \`source\` to say what runs it (a test, lint rule or config)`, {
+  // A programmatic or discriminative check entry needs a `source` with a path: the test, lint rule,
+  // classifier or config that runs it. A check whose platforms are all still `planned` has nothing to
+  // point at yet, so it's let through. A generative one needs a path or a `steps` section, and a manual
+  // one needs `steps` (checked by the schema). (The statement half of DSDS-03 is checked with the
+  // guideline, in validateRefPlacement.)
+  if (entry.kind === "check" && (entry.checkType === "programmatic" || entry.checkType === "discriminative") && !hasSourcePath(entry) && !onlyPlannedSources(entry)) {
+    report.error(`check "${entry.id}" is ${entry.checkType} but has no \`source\` path to say what runs it (a test, lint rule or config)`, {
       rule: RULES.CHECK_NEEDS_SOURCE,
       pointer: `${base}/checkType`,
-      fix: "Add a `source` that points at the test, lint rule or config that runs the check. If nothing runs it, change `checkType` to `generative` (a model judges the statement) or `manual` (a person).",
+      fix: "Add a `source` that points at the test, lint rule or config that runs the check. If nothing runs it, change `checkType` to `generative` (a model judges the statement) or `manual` (a person). If it isn't written yet, give the platform a `status` of `planned`.",
+    });
+  }
+  // A generative check is a model judging a rule, so something has to say how: an eval config as the
+  // `source`, or `steps` the model follows. A manual check's `steps` are required by the schema.
+  if (entry.kind === "check" && entry.checkType === "generative" && !hasSourcePath(entry) && !onlyPlannedSources(entry) && !sections.some((s) => s && s.kind === "steps")) {
+    report.error(`check "${entry.id}" is generative but has neither a \`source\` path nor a \`steps\` section to say how the model judges a rule`, {
+      rule: RULES.CHECK_NEEDS_SOURCE,
+      pointer: `${base}/checkType`,
+      fix: "Add a `source` that points at the eval config or prompt, or a `steps` section that says how the model assesses the rule.",
     });
   }
   for (const [si, section] of sections.entries()) {
@@ -830,7 +900,7 @@ function validateBase(doc, report, opts = {}) {
     for (const [ei, entry] of listOf(doc.entries).entries()) {
       if (!entry || typeof entry !== "object") continue;
       // `source` is on every kind, and DSDS-02 covers every platform in the document, so every entry's source is checked.
-      for (const src of sourceEntries(entry)) {
+      for (const src of sourceGroups(entry)) {
         if (src.platform && !known.has(src.platform)) {
           report.error(
             `entry "${entry.id}" ${src.label} declares platform "${src.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
@@ -856,30 +926,6 @@ function validateBase(doc, report, opts = {}) {
             pointer: `/entries/${ei}/traits/${ti}/platforms/${pi}`,
           });
         }
-      }
-      // A check entry says which platforms it runs on.
-      for (const [pi, platform] of (entry.kind === "check" ? listOf(entry.platforms) : []).entries()) {
-        if (known.has(platform)) continue;
-        report.error(`check "${entry.id}" platforms[${pi}] declares platform "${platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`, {
-          rule,
-          pointer: `/entries/${ei}/platforms/${pi}`,
-        });
-      }
-      // status is either a single object or a list, one entry per platform - normalize to an array and check each.
-      const entryStatus = entry.metadata && entry.metadata.status;
-      const statusEntries = Array.isArray(entryStatus)
-        ? entryStatus
-        : entryStatus
-          ? [entryStatus]
-          : [];
-      for (const [i, statusEntry] of statusEntries.entries()) {
-        if (!statusEntry || !statusEntry.platform || known.has(statusEntry.platform)) continue;
-        const where = Array.isArray(entryStatus) ? `metadata.status[${i}]` : "metadata.status";
-        const statusPointer = Array.isArray(entryStatus) ? `/entries/${ei}/metadata/status/${i}` : `/entries/${ei}/metadata/status`;
-        report.error(
-          `entry "${entry.id}" ${where} declares platform "${statusEntry.platform}", which is not in the system entry's metadata.platforms [${[...known].join(", ")}]`,
-          { rule, pointer: `${statusPointer}/platform` },
-        );
       }
     }
   }

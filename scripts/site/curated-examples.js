@@ -136,7 +136,6 @@ $extensions:
     file: "examples/entries/button.yaml",
     yaml: `checks:
   - href: ./tests/button.a11y.test.ts
-    role: test
   - to: release-checklist#focus-visible-check`,
   },
   "common-requirement-level": {
@@ -441,10 +440,15 @@ id: button-a11y-test
 name: Button a11y test
 description: Runs \`./tests/button.a11y.test.ts\` and fails when the rule doesn't hold.
 source:
-  href: ./tests/button.a11y.test.ts
-  role: test
-checkType: programmatic
-platforms: [react]`,
+  - platform: react
+    status:
+      status: stable
+    paths:
+      - ./tests/button.a11y.test.ts
+  - platform: ios
+    status:
+      status: planned
+checkType: programmatic`,
   },
   "sections-guidelines-guidelineitem": {
     file: "examples/entries/button.yaml",
