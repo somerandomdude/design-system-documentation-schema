@@ -258,18 +258,12 @@ function resolveProject(documents) {
           // A plain value has nothing to resolve, so only a value that reuses another gets `content`.
           if (c.type === "item" || e.reuses) item.content = e.content;
         }
-        // An enum trait's default, as the address of its value. Without a `default`, the first value
-        // is implied (until 1.0 removes that), and `defaultImplied` says so. A `default` that names no
-        // value is left out here; the validator reports it.
+        // A trait's default: a boolean's own value, or the address of an enum's value. A trait with no
+        // `default` has none. One that names no value is left out here; the validator reports it.
         if (c.type === "trait" && c.target.kind === "boolean" && typeof c.target.default === "boolean") item.default = c.target.default;
         if (c.type === "trait" && c.target.kind === "enum") {
-          const values = Array.isArray(c.target.values) ? c.target.values.filter((v) => v && typeof v.id === "string") : [];
-          if (typeof c.target.default === "string") {
-            if (values.some((v) => v.id === c.target.default)) item.default = `${address}.${c.target.default}`;
-          } else if (values.length) {
-            item.default = `${address}.${values[0].id}`;
-            item.defaultImplied = true;
-          }
+          const values = Array.isArray(c.target.values) ? c.target.values : [];
+          if (typeof c.target.default === "string" && values.some((v) => v && v.id === c.target.default)) item.default = `${address}.${c.target.default}`;
         }
         if (c.type === "trait" || c.type === "value") {
           const succession = successionFor(`${id}#${address}`, c.target);

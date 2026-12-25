@@ -62,41 +62,21 @@ A theme is the same move one level up: `source` points at the DTCG file holding 
 
 Two fields, one step apart in the same pipeline. A component can use either, both, or neither.
 
-- **`source`** points at the real source a generator reads — one source per platform, with its `status` and every file it's built from in `paths`, each with a `role` when there are several.
+- **`source`** points at the real source a generator reads — a list with one item per platform, with its `status` and every file it's built from in `paths`, each with a `role` when there are several.
 - **`specs`** points at the *already-generated* contract document, so a consumer doesn't have to re-derive it.
 
 ```yaml
 source:
   - platform: react
-    href: ./src/Button.tsx
+    paths:
+      - ./src/Button.tsx
 
 specs:
   - href: ./contracts/button.contract.json
     role: DS Contracts
 ```
 
-A `source` path starts from the document it's in. When the docs live apart from the code, such as in a separate repository, set `metadata.sourceRoot` on the system entry, and every relative `source` path in the project starts there instead. That's every entry kind's `source` (a component's code, a token's DTCG file, a tool's config) and every `rel: source` ref:
-
-```yaml
-kind: system
-id: acme-ui
-name: Acme UI
-description: Acme's component library.
-metadata:
-  sourceRoot: ../acme-ui   # a path next to these docs, or a URL
-```
-
-One entry's files can still sit beside the docs. Set that entry's own `metadata.sourceRoot` to `.`, the folder of its document, and its `source` and `rel: source` refs start there instead:
-
-```yaml
-kind: token
-id: color.brand
-name: Brand color
-description: The brand color.
-metadata:
-  sourceRoot: .   # this document's folder, not the system's
-source: ./tokens/brand.dtcg.json
-```
+A relative `source` path starts from the document it's in. When the docs live apart from the code, write a path that leads there (`../acme-ui/src/Button.tsx`) or a full URL.
 
 DSDS does not parse or validate what `specs` points at, so **any** standard contract format works — CEM, [DS Contracts](https://github.com/southleft/ds-contracts-poc), a typedoc or react-docgen dump, something in-house. Name the format in `role` when the file extension doesn't make it obvious.
 

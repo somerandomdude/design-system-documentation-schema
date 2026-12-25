@@ -173,22 +173,18 @@
   title: "A relative file path in `source`, `rel: file` or `rel: source` must point at a file that exists."
   description: >-
     A relative path should point at a real file. That covers the `source`
-    of any entry (each item's `href`), and the `href` of any `rel: file` or
+    of any entry (its `href`, or each of a platform's `paths`), and the `href` of any `rel: file` or
     `rel: source` ref. A typo or an out-of-date path
     quietly breaks what those fields promise: that a tool can read the API,
     or the DTCG tokens, straight from the file named there. Anything after
     a `#` or `?` is ignored, so only the file itself has to exist. A
-    source path starts from the entry's own `metadata.sourceRoot` when it
-    sets one, otherwise from the system's `metadata.sourceRoot` when
-    the validator can see it (in the same document, or in a file validated
-    in the same run), and from the document's own folder otherwise. A
-    `sourceRoot` that's a URL isn't checked. Only paths inside the folder
+    path starts from the folder of the document it's written in. Only paths inside the folder
     of the file being validated are checked, the same limit `DSDS-05`,
     `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL
     (`https:`, `npm:` and so on), is skipped, and the validator lists what it
     skipped as a note, which doesn't fail a run.
   fix: >-
-    Fix the path so it's correct relative to this document's folder (or to `sourceRoot` for a source path), or remove the reference if the file is gone. If the files live in another repository, set `metadata.sourceRoot` on the system entry. If one entry's file sits next to the docs instead, set `metadata.sourceRoot: .` on that entry.
+    Fix the path so it's correct relative to this document's folder, or remove the reference if the file is gone. If the file lives in another repository, use its full URL.
   note: >-
     A warning, which becomes a failure with `--strict`, like `DSDS-05`,
     `DSDS-08` and `DSDS-09`. It's opt-in for a similar reason: it's the one
@@ -444,18 +440,14 @@
 - id: DSDS-26
   name: SOURCE_ROLE
   enforcement: semantic
-  title: A platform has one source, and when it has several paths or imports, each needs its own `role`.
+  title: A platform appears once in `source`, and when it has several `paths` or `imports`, each needs its own `role`.
   description: >-
-    A platform can be built from several classes. Its `source` is written
-    once, with every file in `paths`, and an `imports` entry can name the same
-    `platform` more than once. A tool that reads them has to tell which file or
-    import is which. So a platform is named by one source only, and when it has
-    more than one path or import, each of them needs a `role` (such as
-    `split variant`), and no two of them for that platform can share a `role`.
-    Roles are compared without case or outer spaces, so `Default` and `default`
-    are the same role.
-    Paths and imports are counted separately, since a path is the code and
-    an import is how to use it, so one platform can have one of each. A source
-    with no `platform` isn't counted.
+    A platform can be built from several files, and all of them go in the
+    `paths` of its one item in `source`. A tool that reads them has to tell
+    which file is which. So when a platform has more than one path, each of
+    them needs a `role` (such as `split variant`), and no two can share one.
+    Several `imports` for one platform follow the same rule, counted on their
+    own. Roles are compared without case or outer spaces, so `Default` and
+    `default` are the same role.
   fix: >-
-    Merge a platform's sources into one, list its files in `paths`, and give each a `role` that says what it is, making sure no two share one. Give each import for a platform a `role` too.
+    List all of a platform's files in the `paths` of one `source` item. Give each path, or each import, a `role` that no other one for that platform has.

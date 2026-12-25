@@ -15,6 +15,14 @@
  *   - A `manual` check with no `href` points at a shared `manual-review` entry, which the script adds,
  *     with a short `steps` section. A manual check has to say how a person reviews a rule.
  *     When the check named a checklist step with `to`, the pointer's `note` says "Follow <step>.".
+ *   - A `source` that names a platform becomes a list with one item for each platform:
+ *       source: {platform: react, href: ./a.tsx}  ->  source: [{platform: react, paths: [./a.tsx]}]
+ *     A file with no platform that sits in a list moves to `refs`, with `rel: source`. A list of only
+ *     such files keeps the first as its `source`.
+ *   - `metadata.sourceRoot` is removed. Each component `source` that started from it is rewritten to
+ *     start from its own document, or to a full URL when `sourceRoot` was one. The system entry and the
+ *     components have to be in the same run.
+ *   - A platform's status in a `metadata.status` list moves onto that platform's `source`.
  *   - `schemaVersion` and any versioned `$schema` URL move to 0.26.0.
  *
  * Where the new entries go: into the `entries` list of a base document. A standalone entry document
@@ -25,6 +33,7 @@
  *
  *   - A `programmatic`, `discriminative` or `generative` check with a `to` and no `href`. A `to` has to
  *     name a check entry now, so the entry it names needs `kind: check` and a `checkType`.
+ *   - An enum trait with no `default`. Its first value isn't implied any more.
  *   - A check with no `href` and no `to`, which says nothing about what runs it. It's left as is.
  *
  * The new entries' descriptions are placeholders. Edit them. It re-serialises each changed document
@@ -134,9 +143,131 @@ const entryObject = (spec) => ({
 // Turns one 0.25 check into a pointer. Returns the new node, or null to leave the check alone.
 const LEGACY_CHECK_ROLES = new Set(["test", "lint-rule", "classifier", "agent-test"]);
 
+const newPair = (key, value) => new YAML.Pair(new YAML.Scalar(key), value);
+const without = (map, ...keys) => map.items.filter((p) => !(YAML.isScalar(p.key) && keys.includes(p.key.value)));
+
+// 0.25.x took one source or a list, and any of them could name a `platform`. 0.26.0 has two forms: one
+// path (or `{href}`) with no platform, or a list with one `{platform, status, paths}` for each platform.
+// A file with no platform that doesn't fit either goes in `refs` with `rel: source`. Edits the nodes in
+// place, so comments stay. Returns true when it changed the entry.
+function migrateSource(entry, label, notes) {
+  const pair = pairOf(entry, "source");
+  if (!pair) return false;
+  const wasList = YAML.isSeq(pair.value);
+  const items = wasList ? pair.value.items : [pair.value];
+  const isPlatform = (item) => pairOf(item, "platform") !== undefined;
+  const isOld = (item) => isPlatform(item) && pairOf(item, "href") !== undefined;
+  const loose = items.filter((item) => !isPlatform(item));
+  if (wasList ? !items.length || (!loose.length && !items.some(isOld)) : !isPlatform(pair.value)) return false;
+
+  const groups = [];
+  for (const item of items.filter(isPlatform)) {
+    if (isOld(item)) {
+      const extras = [pairOf(item, "role"), pairOf(item, "note")].filter(Boolean);
+      let file = pairOf(item, "href").value;
+      if (extras.length) {
+        file = new YAML.YAMLMap();
+        file.items = [pairOf(item, "href"), ...extras];
+        file.flow = item.flow;
+      }
+      const paths = new YAML.YAMLSeq();
+      paths.items = [file];
+      paths.flow = item.flow;
+      item.items = [...without(item, "href", "role", "note"), newPair("paths", paths)];
+    }
+    const same = groups.find((g) => valueOf(g, "platform") === valueOf(item, "platform"));
+    const samePaths = same && pairOf(same, "paths");
+    const paths = pairOf(item, "paths");
+    if (samePaths && paths && YAML.isSeq(samePaths.value) && YAML.isSeq(paths.value)) samePaths.value.items.push(...paths.value.items);
+    else groups.push(item);
+  }
+
+  let moved = loose;
+  if (groups.length) {
+    const list = wasList ? pair.value : new YAML.YAMLSeq();
+    list.items = groups;
+    pair.value = list;
+  } else {
+    [pair.value, ...moved] = loose;
+  }
+  if (moved.length) {
+    let refs = pairOf(entry, "refs");
+    if (!refs) {
+      refs = newPair("refs", new YAML.YAMLSeq());
+      entry.items.push(refs);
+    }
+    for (const item of moved) {
+      const ref = YAML.isMap(item) ? item : new YAML.YAMLMap();
+      if (ref !== item) ref.items.push(newPair("href", item));
+      ref.items.push(newPair("rel", new YAML.Scalar("source")));
+      refs.value.items.push(ref);
+    }
+    notes.push(`${label}: moved ${moved.length} source${moved.length === 1 ? "" : "s"} with no platform to refs, with rel: source.`);
+  }
+  return true;
+}
+
+const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
+const toPosix = (p) => p.split(path.sep).join("/");
+
+// The `sourceRoot` of the first system entry in a document, as a URL or a folder. null when there's none.
+function sourceRootIn(doc, label) {
+  const root = doc.contents;
+  const list = pairOf(root, "entries");
+  for (const entry of list && YAML.isSeq(list.value) ? list.value.items : [root]) {
+    if (valueOf(entry, "kind") !== "system") continue;
+    const meta = pairOf(entry, "metadata");
+    const value = meta && valueOf(meta.value, "sourceRoot");
+    if (typeof value === "string") return SCHEME_RE.test(value) ? { url: value } : { dir: path.join(path.dirname(label), value) };
+  }
+  return null;
+}
+
+// 0.25.x read a component's relative `source` paths from the system's `sourceRoot`. 0.26.0 reads every
+// path from its own document. Only components: nothing else used `sourceRoot`. Runs before migrateSource,
+// which can move a file to `refs`. Returns true when it changed the entry.
+function applySourceRoot(entry, label, docLabel, sourceRoot, notes) {
+  const pair = pairOf(entry, "source");
+  if (!sourceRoot || !pair || valueOf(entry, "kind") !== "component") return false;
+  let count = 0;
+  const rewrite = (scalar) => {
+    const from = scalar.value;
+    if (typeof from !== "string" || SCHEME_RE.test(from) || path.isAbsolute(from)) return;
+    if (sourceRoot.url) {
+      try {
+        scalar.value = new URL(from, sourceRoot.url.replace(/\/*$/, "/")).href;
+      } catch {
+        notes.push(`${label}: couldn't join "${from}" to the sourceRoot "${sourceRoot.url}". Write its full URL by hand.`);
+        return;
+      }
+    } else {
+      const to = toPosix(path.relative(path.dirname(docLabel), path.join(sourceRoot.dir, from)));
+      scalar.value = to.startsWith("../") ? to : `./${to}`;
+    }
+    if (scalar.value !== from) count++;
+  };
+  (function each(node) {
+    if (YAML.isScalar(node)) rewrite(node);
+    else if (YAML.isSeq(node)) node.items.forEach(each);
+    else if (YAML.isMap(node)) for (const key of ["href", "paths"]) if (pairOf(node, key)) each(pairOf(node, key).value);
+  })(pair.value);
+  if (count) notes.push(`${label}: rewrote ${count} source path${count === 1 ? "" : "s"} that started from sourceRoot.`);
+  return count > 0;
+}
+
+function dropSourceRoot(entry, label, notes) {
+  const meta = pairOf(entry, "metadata");
+  if (valueOf(entry, "kind") !== "system" || !meta || !pairOf(meta.value, "sourceRoot")) return false;
+  meta.value.items = without(meta.value, "sourceRoot");
+  if (!meta.value.items.length) entry.items = without(entry, "metadata");
+  notes.push(`${label}: removed sourceRoot. A component that wasn't part of this run still has paths that start from it.`);
+  return true;
+}
+
 // 0.25.x wrote a per-platform status as a list in `metadata.status`. 0.26.0 puts each platform's status
 // on that platform's `source`, next to its files, and `metadata.status` is one status for the entry.
-// A source for the platform is made when there isn't one. Returns true when it changed the entry.
+// An item for the platform is made when there isn't one. Runs after migrateSource, so a list is
+// already in the new form. Returns true when it changed the entry.
 function moveStatusToSource(entry, label, notes, doc) {
   const meta = pairOf(entry, "metadata");
   const statusPair = meta && pairOf(meta.value, "status");
@@ -146,27 +277,27 @@ function moveStatusToSource(entry, label, notes, doc) {
   const byPlatform = statuses.filter((st) => st && st.platform);
   if (!byPlatform.length) return false;
 
-  const sourcePair = pairOf(entry, "source");
-  const current = sourcePair ? sourcePair.value.toJS(doc) : undefined;
-  const items = current === undefined ? [] : Array.isArray(current) ? current : [current];
-  const groups = [];
-  for (const item of items) {
-    if (item && typeof item === "object" && item.platform && item.href !== undefined) {
-      const { platform, href, role, note, ...rest } = item;
-      const path = role || note ? { href, ...(role ? { role } : {}), ...(note ? { note } : {}) } : href;
-      groups.push({ platform, ...rest, paths: [path] });
-    } else {
-      groups.push(item);
+  let sourcePair = pairOf(entry, "source");
+  if (sourcePair && !YAML.isSeq(sourcePair.value)) {
+    // One file with no platform. The list the statuses need can't hold it, so it becomes a ref.
+    const list = new YAML.YAMLSeq();
+    list.items = [sourcePair.value, ...byPlatform.map(({ platform }) => doc.createNode({ platform }))];
+    sourcePair.value = list;
+    migrateSource(entry, label, notes);
+  } else if (!sourcePair) {
+    sourcePair = newPair("source", new YAML.YAMLSeq());
+    entry.items.push(sourcePair);
+  }
+  const groups = sourcePair.value.items;
+  for (const { platform, ...status } of byPlatform) {
+    let group = groups.find((g) => valueOf(g, "platform") === platform);
+    if (!group) {
+      group = doc.createNode({ platform });
+      groups.push(group);
     }
+    const at = group.items.findIndex((p) => p.key.value === "platform") + 1;
+    group.items.splice(at, 0, newPair("status", doc.createNode(status)));
   }
-  for (const st of byPlatform) {
-    const { platform, ...status } = st;
-    const group = groups.find((g) => g && typeof g === "object" && g.platform === platform);
-    if (group) group.status = status;
-    else groups.push({ platform, status });
-  }
-  if (sourcePair) sourcePair.value = doc.createNode(groups);
-  else entry.items.push(new YAML.Pair(new YAML.Scalar("source"), doc.createNode(groups)));
 
   if (whole.length === 1) statusPair.value = doc.createNode(whole[0]);
   else meta.value.items = meta.value.items.filter((p) => p !== statusPair);
@@ -174,6 +305,15 @@ function moveStatusToSource(entry, label, notes, doc) {
   if (whole.length > 1) notes.push(`${label}: more than one status without a platform; they were dropped, so write the entry's status in metadata.status by hand.`);
   notes.push(`${label}: moved ${byPlatform.length} per-platform status${byPlatform.length === 1 ? "" : "es"} onto the entry's source.`);
   return true;
+}
+
+// 0.25.x read an enum trait's first value as its default. 0.26.0 has no fallback. The first value often
+// wasn't the real default, so this names the traits to look at and doesn't write one.
+function reportImpliedDefaults(entry, label, notes) {
+  const traits = pairOf(entry, "traits");
+  if (!traits || !YAML.isSeq(traits.value)) return;
+  const ids = traits.value.items.filter((t) => valueOf(t, "kind") === "enum" && !pairOf(t, "default")).map((t) => valueOf(t, "id"));
+  if (ids.length) notes.push(`${label}: no default is stated for ${ids.join(", ")}. The first value isn't implied any more, so set \`default\` where the component has one.`);
 }
 
 const DROP = Symbol("drop");
@@ -217,6 +357,8 @@ function migrateDoc(doc, label, run) {
   const root = doc.contents;
   if (!YAML.isMap(root)) return { skipped: "not a YAML mapping", notes, changed };
 
+  // A system in this document wins over one found elsewhere in the run, as it did in 0.25.x.
+  const sourceRoot = sourceRootIn(doc, label) || run.sourceRoot;
   const isBase = Boolean(pairOf(root, "schemaVersion"));
   const entriesPair = pairOf(root, "entries");
   const taken = new Set();
@@ -280,7 +422,14 @@ function migrateDoc(doc, label, run) {
         }
       }
     }
-    if (pairOf(node, "metadata") && pairOf(node, "kind") && moveStatusToSource(node, `${label}: ${valueOf(node, "id") || "entry"}`, notes, doc)) changed = true;
+    if (pairOf(node, "kind") && pairOf(node, "id")) {
+      const entryLabel = `${label}: ${valueOf(node, "id")}`;
+      if (applySourceRoot(node, entryLabel, label, sourceRoot, notes)) changed = true;
+      if (dropSourceRoot(node, entryLabel, notes)) changed = true;
+      if (migrateSource(node, entryLabel, notes)) changed = true;
+      if (moveStatusToSource(node, entryLabel, notes, doc)) changed = true;
+      reportImpliedDefaults(node, entryLabel, notes);
+    }
     for (const p of node.items) walk(p.value);
   })(root);
 
@@ -314,6 +463,7 @@ function collect(target) {
 class Run {
   constructor() {
     this.registries = new Map();
+    this.sourceRoot = null;
   }
 
   registryFor(dir, taken, ext) {
@@ -349,10 +499,14 @@ if (require.main === module) {
   const notes = [];
   const outputs = [];
   const run = new Run();
-  for (const filePath of paths) {
-    const label = path.relative(process.cwd(), filePath);
-    const text = fs.readFileSync(filePath, "utf-8");
-    const doc = YAML.parseDocument(text);
+  const docs = paths.map((filePath) => ({
+    filePath,
+    label: path.relative(process.cwd(), filePath),
+    doc: YAML.parseDocument(fs.readFileSync(filePath, "utf-8")),
+  }));
+  // Found before anything is rewritten, since the system entry can be in any of the files.
+  for (const { doc, label } of docs) run.sourceRoot = run.sourceRoot || sourceRootIn(doc, label);
+  for (const { filePath, label, doc } of docs) {
     if (doc.errors.length) {
       notes.push(`${label}: skipped, does not parse: ${doc.errors[0].message}`);
       continue;

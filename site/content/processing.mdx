@@ -72,8 +72,7 @@ A consumer looks up refs across a whole project.
 - A project MUST include every document a consumer can reach by following `rel: file` refs from the documents it was given, then from those, and so on (DSDS-08; vector: cross-file).
 - A consumer MUST NOT follow a `rel: file` ref out of the folder that holds the document, or its subfolders (consumer). A document is data from whoever wrote it, and could point anywhere. See [Security](security.html).
 - `rel: file` is only for DSDS documents. A code file or a DTCG token file is `rel: source`, and a consumer doesn't read it as part of the project (`DSDS-25`).
-- When the project's system entry sets `metadata.sourceRoot`, a consumer MUST read each relative source path starting from there: any entry's `source`, and any ref with `rel: source` (`DSDS-11`). Without it, the path starts from its own document. A relative `sourceRoot` starts from the document that holds the system entry. If `sourceRoot` points outside that document's folder, the consumer still decides whether to open it.
-- An entry that sets its own `metadata.sourceRoot` MUST have its source paths read from that instead of the system's, and that goes for every `rel: source` ref in it too (`DSDS-11`). A relative one starts from the document that holds the entry, so `.` means that document's folder. It's how an entry's file can sit beside the docs when the system's root is the code or a URL.
+- A consumer MUST read a relative path in any `source` or ref starting from the folder of the document it's written in (`DSDS-11`). If it leads outside that folder, the consumer decides whether to open it.
 - A consumer given several documents at once SHOULD treat them as one project. That's how a standalone entry file can point at the files next to it, since it has no field to list them.
 - A ref to something not in the project is an error when the project is known to be complete: a base document with no `rel: file` refs, read on its own. Otherwise the target may be in a file the consumer didn't read, so it's a warning (`DSDS-05`, `DSDS-08`).
 
@@ -98,8 +97,7 @@ An enum trait names its default with `default`, the id of one of its values. A b
 
 - A consumer MUST report an enum trait's default as the address of the value its `default` names, such as `size.large` (vector: addresses).
 - A consumer MUST report a boolean trait's `default` as written (vector: addresses). A boolean with no `default` has none: a missing one doesn't mean `false` (consumer).
-- When an enum trait has no `default`, a consumer MUST take its first value as the default, and say that it did (vector: successors). That fallback is removed at 1.0, and then such a trait has no default. The [Stability page](stability.html) says what to do before then.
-- When a `default` names no value of its trait, a consumer MUST report no default, rather than falling back to the first value (`DSDS-05`).
+- When an enum trait has no `default`, or one that names no value of the trait, a consumer MUST report no default, and MUST NOT take the first value as one (vector: successors).
 
 ## 5. Relationships and their reverse
 
@@ -115,7 +113,7 @@ Every `rel`, where it's written, and what a consumer does with it:
 | `same-as` | `refs`, on an item or a trait value | This item or value reuses another one's content instead of repeating it. | reused by | Shows the reusing item with its effective content (§4). |
 | `replaced-by` | `replacedBy`, in the deprecated `status` of an entry, trait or trait value | The target replaces this. | replaces | Follows it to the successor (§7). |
 | `file` | `refs` | Another DSDS document in the same project. A code or token file is `source` instead. | — | Reads the target as part of the project (§3). |
-| `source` | `refs`; any entry's `source` (each item's `href`) | Where this is built: a repository, a source file, a DTCG token file or a package. | — | MAY fetch it. Reads a relative path from the system's `sourceRoot` (§3), whether it's a `source` field or a `rel: source` ref. |
+| `source` | `refs`; any entry's `source` (its `href`, or each platform's `paths`) | Where this is built: a repository, a source file, a DTCG token file or a package. | — | MAY fetch it. |
 | `design` | `refs` | The design file this comes from. | — | MAY link to it. |
 | `demo` | `refs`, or an example's `ref` | A live demo, such as a Storybook story. | — | MAY link to it or embed it. |
 | `relates-to` | `refs` | Worth reading alongside this, when no other kind fits. On a guideline item with no `statement` and an `href`, it's where the rule is tracked. | the same both ways | MAY show it as "see also". For an item with no statement, SHOULD show the level and the link (§4). |

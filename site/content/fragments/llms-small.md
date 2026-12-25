@@ -68,7 +68,7 @@ A guideline item states one rule:
 - `level`: how strict it is. One of {{LEVELS}}.
 - `statement`: the rule itself, in one sentence.
 - `id`: an optional stable id, so other items can point at this one.
-- `checks`: pointers (`to`) at check entries, or at one rule or step in one. A check entry (`kind: check`) has a `checkType`: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, with a `steps` section for the review). A `programmatic` or `discriminative` check entry needs a `source` (`DSDS-03`). A check entry can name its `platforms`. A person's review of an automated check's flagged cases is a second pointer, at a `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
+- `checks`: pointers (`to`) at check entries, or at one rule or step in one. A check entry (`kind: check`) has a `checkType`: `programmatic` (code), `discriminative` (a trained model), `generative` (a model judging the statement) or `manual` (a person, with a `steps` section for the review). A `programmatic` or `discriminative` check entry needs a `source` (`DSDS-03`). It covers the platforms its `source` lists. A person's review of an automated check's flagged cases is a second pointer, at a `manual` check. Leave `checks` out if you don't know yet how it'll be checked.
 - `evidence`: the outside standard behind the rule, such as a WCAG criterion.
 - `alternatives`: what to use instead. On an entry it's where a 0.21 `related` went, with no `rel`. `refines`: a broader rule this one adds to or narrows, for any audience.
 - `example`, `tags`, and `refs` for any other pointer.

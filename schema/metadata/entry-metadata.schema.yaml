@@ -4,7 +4,7 @@ title: EntryMetadata
 description: Information about a single entry, on top of the fields every metadata object shares.
 $comment: >-
   Adds fields that only make sense per-entry: `status`, `since`,
-  `group`, `aliases`, `sourceRoot`, `preview`. A system's own metadata adds a
+  `group`, `aliases`, `preview`. A system's own metadata adds a
   different set instead - see metadata/system-metadata.schema.yaml.
 
   Deliberately left open (no `unevaluatedProperties`) - a system entry
@@ -48,27 +48,13 @@ allOf:
         uniqueItems: true
         description: Other names this entry is also known or searched by, like a past name or a common misspelling.
         example: [btn]
-      sourceRoot:
-        type: string
-        format: uri-reference
-        description: >-
-          Where this entry's own relative `source` paths start from, in place of the
-          system's `sourceRoot`. A path is relative to the document that holds this
-          entry; a URL is used as is.
-        $comment: >-
-          For one entry whose files aren't where the rest of the system's are, such as
-          a token's DTCG file that sits beside the docs while the system's `sourceRoot`
-          is the code, or a URL. `.` means the folder of this entry's own document. It
-          covers this entry's `source` and every `rel: source` ref in it. On the system
-          entry, `sourceRoot` is the project's, and it's set in the system's metadata.
-        example: .
 
 $defs:
   entryStatus:
     description: The lifecycle status of this entry as a whole, or of one platform's source.
     $comment: >-
-      A platform's own status goes on its `source` (`source: {platform: ios,
-      status: {status: planned}}`), where it sits next to the files it describes.
+      A platform's own status goes on its `source` (`source: [{platform: ios,
+      status: {status: planned}}]`), where it sits next to the files it describes.
       An entry that ships on several platforms gets its overall status from those,
       and how to combine them is the consumer's call. There is deliberately no
       `overall` field. A `platform` on the status itself isn't allowed here.

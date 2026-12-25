@@ -219,23 +219,21 @@ function loadProject(entryAbsPath) {
 // same directory boundary as loadProject(). URL-scheme hrefs (https:, npm:) are never checked.
 const URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 
-// `baseDir` replaces the document's own folder as the starting point (a system's sourceRoot);
-// the boundary stays the document's folder either way.
-function checkFileExists(href, filePath, report, label, pointer, { baseDir, hint } = {}) {
+function checkFileExists(href, filePath, report, label, pointer) {
   if (!filePath || typeof href !== "string" || URL_SCHEME_RE.test(href)) return;
   // `./tokens.json#color.action` points into a file; only the file part has to exist.
   const file = filePart(href);
   if (!file) return;
-  const abs = baseDir ? path.resolve(baseDir, file) : resolveHref(file, filePath);
+  const abs = resolveHref(file, filePath);
   const root = path.dirname(filePath);
   if (!isWithinRoot(abs, root)) {
     // Outside this check's boundary - not evaluated, not assumed broken. Said out loud, so a
-    // sourceRoot beside the docs doesn't look like a clean pass.
+    // path into a repo beside the docs doesn't look like a clean pass.
     report.note(`${label} points at "${href}", outside the folder of this document, so DSDS-11 didn't look for it (checked ${path.relative(rootDir, abs)})`);
     return;
   }
   if (!fs.existsSync(abs)) {
-    report.warn(`${label} points at "${href}", which doesn't exist on disk (checked ${path.relative(rootDir, abs)})${hint ? ` - ${hint}` : ""}`, {
+    report.warn(`${label} points at "${href}", which doesn't exist on disk (checked ${path.relative(rootDir, abs)})`, {
       rule: RULES.FILE_REF_EXISTS,
       pointer,
     });
@@ -244,37 +242,10 @@ function checkFileExists(href, filePath, report, label, pointer, { baseDir, hint
 
 const filePart = (href) => href.split("#")[0].split("?")[0];
 
-// DSDS-11 for one ref found by findFileHrefRefs. A `rel: source` path is a source path, so it starts
-// from sourceRoot like any `source` field; a `rel: file` path is another DSDS document, so it starts
-// from this one.
+// DSDS-11 for one ref found by findFileHrefRefs. A `rel: file` path must also be another DSDS document.
 function checkRefPath({ href, rel, pointer }, label, report, opts) {
-  if (rel === "source") {
-    const sourceDir = sourceBaseDir(opts);
-    if (sourceDir === null) return; // a URL sourceRoot can't be looked inside
-    checkFileExists(href, opts.filePath, report, label, pointer, { baseDir: sourceDir });
-    return;
-  }
   checkFileExists(href, opts.filePath, report, label, pointer);
   if (rel === "file") checkFileRefTarget(href, opts.filePath, report, label.replace(/ \(rel: file\)$/, ""), pointer);
-}
-
-// Where relative `source` paths start from: the folder a system's metadata.sourceRoot names,
-// read from the document that holds that system entry. undefined when no system in view sets
-// one; null when it's a URL, which this check can't look inside.
-function sourceBaseDir(opts) {
-  const root = opts.sourceRoot;
-  if (!root) return undefined;
-  if (URL_SCHEME_RE.test(root.value)) return null;
-  return path.resolve(path.dirname(root.from), root.value);
-}
-
-// The sourceRoot of the first system entry in `doc` that sets one, with the file it came from.
-function sourceRootIn(doc, filePath) {
-  for (const entity of entriesIn(doc)) {
-    const value = entity && entity.kind === "system" && entity.metadata && entity.metadata.sourceRoot;
-    if (typeof value === "string" && filePath) return { value, from: filePath };
-  }
-  return null;
 }
 
 // DSDS-25: `rel: file` is for another DSDS document, which a consumer reads into the project. A
@@ -322,7 +293,7 @@ function findFileHrefRefs(value, out, pointer = "") {
   }
 }
 
-// A source (a component's source list item, or a token's or theme's source) accepts a bare string (shorthand for href) or a full {href, ...}
+// A single source, or one of a platform's `paths`, is a bare string (shorthand for href) or a full {href, ...}
 // object - both point at a file regardless of `rel`, unlike a general `refs` entry.
 function refHref(value) {
   if (typeof value === "string") return value;
@@ -330,26 +301,24 @@ function refHref(value) {
   return undefined;
 }
 
-// Every source an entry declares, normalized to one shape, so the per-platform rules read one list.
-// A source is a plain string, an `{href}` object, or a platform's source (`{platform, status, paths}`).
-// Each comes back as a group with its `platform`, its `status`, and the `files` it points at: a string or
-// an href object has one file, a platform's source has one per path, and a planned platform has none.
+// Every source an entry declares, normalized to one shape, so the rules read one list. A source is
+// one file (a plain string or an `{href}` object), or a list of `{platform, status, paths}`. Each comes
+// back as a group with its `platform`, its `status`, and the `files` it points at: one file has no
+// platform, and a planned platform has no files. A shape the schema rejects gives no files.
 // `pointer` is relative to the entry, so each caller prefixes its own base.
 function sourceGroups(entity) {
-  if (entity.source === undefined) return [];
-  const single = !Array.isArray(entity.source);
-  const list = single ? [entity.source] : entity.source;
-  return list.map((item, i) => {
-    const pointer = single ? "/source" : `/source/${i}`;
-    const label = single ? "source" : `source[${i}]`;
-    const obj = item && typeof item === "object" && !Array.isArray(item) ? item : undefined;
-    const files = [];
-    if (typeof item === "string" || (obj && obj.href !== undefined)) {
-      files.push({ target: item, pointer, label });
-    } else if (obj && Array.isArray(obj.paths)) {
-      obj.paths.forEach((target, j) => files.push({ target, pointer: `${pointer}/paths/${j}`, label: `${label}.paths[${j}]` }));
-    }
-    return { platform: obj ? obj.platform : undefined, status: obj ? obj.status : undefined, target: item, label, pointer, files };
+  const { source } = entity;
+  if (source === undefined) return [];
+  if (!Array.isArray(source)) {
+    const files = refHref(source) === undefined ? [] : [{ target: source, pointer: "/source", label: "source" }];
+    return [{ label: "source", pointer: "/source", files }];
+  }
+  return source.map((item, i) => {
+    const pointer = `/source/${i}`;
+    const label = `source[${i}]`;
+    const obj = item && typeof item === "object" ? item : {};
+    const files = listOf(obj.paths).map((target, j) => ({ target, pointer: `${pointer}/paths/${j}`, label: `${label}.paths[${j}]` }));
+    return { platform: obj.platform, status: obj.status, label, pointer, files };
   });
 }
 
@@ -367,18 +336,8 @@ function onlyPlannedSources(entity) {
 function validateFileRefs(entity, report, opts) {
   if (!opts.filePath) return;
   const base = opts.pointer || "";
-  // Every kind's `source` starts from the system's metadata.sourceRoot when one is in view, and from
-  // this document's folder otherwise. A sourceRoot that's a URL can't be looked inside, so its
-  // paths are skipped.
-  // An entry's own `metadata.sourceRoot` replaces the system's for that entry's paths, which is how a
-  // token file that sits beside the docs is written when the system's root is the code (or a URL).
-  const ownRootValue = entity.kind !== "system" && entity.metadata && typeof entity.metadata.sourceRoot === "string" ? entity.metadata.sourceRoot : null;
-  if (ownRootValue !== null) opts = { ...opts, sourceRoot: { value: ownRootValue, from: opts.filePath } };
-  const sourceDir = sourceBaseDir(opts);
-  const hint = sourceDir === undefined ? "if the file lives somewhere else, set the system's metadata.sourceRoot and validate this file together with the document that holds it" : undefined;
   for (const file of sourceGroups(entity).flatMap((group) => group.files)) {
-    if (sourceDir === null) continue;
-    checkFileExists(refHref(file.target), opts.filePath, report, `"${entity.id}" ${file.label}`, `${base}${file.pointer}`, { baseDir: sourceDir, hint });
+    checkFileExists(refHref(file.target), opts.filePath, report, `"${entity.id}" ${file.label}`, `${base}${file.pointer}`);
   }
   // Exclude source from this generic walk - already checked
   // explicitly above, regardless of whether they use the bare-string or
@@ -657,93 +616,55 @@ function validateUndeclaredFields(entry, report, base) {
 
 // Checks that can't be expressed as a single item's own fields - they need to see across an
 // entry's sections (or its own top-level fields) at once.
-// DSDS-26: when one platform has more than one source, each needs its own `role`, so a reader can
-// tell which file is which. A source with no platform isn't counted.
+// DSDS-26: a platform appears once in `source`, so its status and its files sit together. When it has
+// several paths, or several imports, each needs its own `role`, so a reader can tell which is which.
+// Paths and imports are counted apart: a path is the code, and an import is how to use it.
 function validateSourceRoles(entry, report, base) {
-  const importItems = listOf(entry.imports).map((target, i) => ({
-    platform: target && typeof target === "object" ? target.platform : undefined,
-    target,
-    label: `imports[${i}]`,
-    pointer: `/imports/${i}`,
-  }));
-  // A source is the code and an import is how to use it, so one platform can have one of each.
-  // Each list is counted on its own.
-  checkSourcePlatforms(entry, base, report);
-  checkRolesPerPlatform(importItems, "imports", entry, base, report);
-}
-
-// A platform appears once among an entry's sources, so its status and its files sit together, and
-// when it has several paths each one needs its own `role` (DSDS-26).
-function checkSourcePlatforms(entry, base, report) {
   const seen = new Map();
   for (const group of sourceGroups(entry)) {
     if (!group.platform) continue;
     if (seen.has(group.platform)) {
-      report.error(`"${entry.id}" ${group.label} repeats platform "${group.platform}", already used by ${seen.get(group.platform).label} - a platform has one source, and its files go in \`paths\``, {
+      report.error(`"${entry.id}" ${group.label} repeats platform "${group.platform}", already used by ${seen.get(group.platform)} - a platform appears once, and its files go in \`paths\``, {
         rule: RULES.SOURCE_ROLE,
         pointer: `${base}${group.pointer}/platform`,
-        fix: "Merge the two into one source for this platform, listing every file in `paths` with a `role` on each.",
+        fix: "Merge the two into one item for this platform, listing every file in `paths` with a `role` on each.",
       });
     } else {
-      seen.set(group.platform, group);
+      seen.set(group.platform, group.label);
     }
-    if (group.files.length < 2) continue;
-    checkRolesAmong(group.files, `platform "${group.platform}" paths`, entry, base, report);
+    checkRoles(group.files, "path", group.platform, entry, base, report);
   }
+
+  const imports = new Map();
+  listOf(entry.imports).forEach((target, i) => {
+    if (!target || typeof target !== "object" || !target.platform) return;
+    imports.set(target.platform, [...(imports.get(target.platform) || []), { target, label: `imports[${i}]`, pointer: `/imports/${i}` }]);
+  });
+  for (const [platform, items] of imports) checkRoles(items, "import", platform, entry, base, report);
 }
 
-function checkRolesAmong(files, noun, entry, base, report) {
-  const seenRoles = new Map();
-  for (const file of files) {
-    const rawRole = file.target && typeof file.target === "object" ? file.target.role : undefined;
-    const role = typeof rawRole === "string" ? rawRole.trim().toLowerCase() : rawRole;
-    if (typeof role !== "string" || !role.trim()) {
-      report.error(`"${entry.id}" has ${files.length} ${noun}, so ${file.label} needs a \`role\` that says which one it is`, {
+// `items` are one platform's paths or imports. One on its own needs no role.
+function checkRoles(items, noun, platform, entry, base, report) {
+  if (items.length < 2) return;
+  const seen = new Set();
+  for (const { target, label, pointer } of items) {
+    const written = target && typeof target === "object" && typeof target.role === "string" ? target.role : "";
+    // `Default` and `default` name the same role, so they're compared without case or outer spaces.
+    const role = written.trim().toLowerCase();
+    if (!role) {
+      report.error(`"${entry.id}" has ${items.length} ${noun}s for platform "${platform}", so ${label} needs a \`role\` that says which one it is`, {
         rule: RULES.SOURCE_ROLE,
-        pointer: `${base}${file.pointer}`,
-        fix: "Give each path a `role`.",
+        pointer: `${base}${pointer}`,
+        fix: `Give each ${noun} for this platform a \`role\`.`,
       });
-    } else if (seenRoles.has(role)) {
-      report.error(`"${entry.id}" gives two ${noun} the role "${rawRole}" (roles are compared without case) - each needs its own`, {
+    } else if (seen.has(role)) {
+      report.error(`"${entry.id}" gives two ${noun}s for platform "${platform}" the role "${written}" (roles are compared without case) - each needs its own`, {
         rule: RULES.SOURCE_ROLE,
-        pointer: `${base}${file.pointer}/role`,
-        fix: "Give each path a different `role`.",
+        pointer: `${base}${pointer}/role`,
+        fix: `Give each ${noun} for this platform a different \`role\`.`,
       });
-    } else {
-      seenRoles.set(role, file);
     }
-  }
-}
-
-function checkRolesPerPlatform(items, noun, entry, base, report) {
-  const byPlatform = new Map();
-  for (const src of items) {
-    if (!src.platform) continue;
-    byPlatform.set(src.platform, [...(byPlatform.get(src.platform) || []), src]);
-  }
-  for (const [platform, sources] of byPlatform) {
-    if (sources.length < 2) continue;
-    const seenRoles = new Map();
-    for (const src of sources) {
-      const rawRole = src.target && typeof src.target === "object" ? src.target.role : undefined;
-      // `Default` and `default` name the same role, so they're compared without case or outer spaces.
-      const role = typeof rawRole === "string" ? rawRole.trim().toLowerCase() : rawRole;
-      if (typeof role !== "string" || !role.trim()) {
-        report.error(`"${entry.id}" has ${sources.length} ${noun} for platform "${platform}", so ${src.label} needs a \`role\` that says which one it is`, {
-          rule: RULES.SOURCE_ROLE,
-          pointer: `${base}${src.pointer}`,
-          fix: "Give each source for this platform a `role`.",
-        });
-      } else if (seenRoles.has(role)) {
-        report.error(`"${entry.id}" gives two ${noun} for platform "${platform}" the role "${rawRole}" (roles are compared without case) - each needs its own`, {
-          rule: RULES.SOURCE_ROLE,
-          pointer: `${base}${src.pointer}/role`,
-          fix: "Give each source for this platform a different `role`.",
-        });
-      } else {
-        seenRoles.set(role, src);
-      }
-    }
+    seen.add(role);
   }
 }
 
@@ -1431,9 +1352,6 @@ function validateItemRefs(doc, report, opts = {}) {
 // docs), in the order they were found. `errors`/`warnings` are kept as they always were.
 function validateDoc(doc, opts = {}) {
   const report = new Report();
-  // A system entry in this document wins over one found among the other files of this run.
-  const ownRoot = doc && typeof doc === "object" ? sourceRootIn(doc, opts.filePath) : null;
-  if (ownRoot) opts = { ...opts, sourceRoot: ownRoot };
   const isBase = typeof doc.schemaVersion !== "undefined";
   // A root `dsdsVersion` with no `schemaVersion` is the old base-document marker from before 0.20.0
   // (renamed in 0.20.0); catch it here with a clear message instead of routing into
@@ -1467,7 +1385,7 @@ function checkFile(target, opts = {}) {
     report.error(problem, { fix: "Fix the file so it parses as a single YAML (or JSON) object." });
     return { doc: null, errors: report.errors, warnings: report.warnings, findings: report.findings, notes: report.notes };
   }
-  return { doc, ...validateDoc(doc, { filePath: target, cliEntities: opts.cliEntities, sourceRoot: opts.sourceRoot }) };
+  return { doc, ...validateDoc(doc, { filePath: target, cliEntities: opts.cliEntities }) };
 }
 
 // Prints what the validator skipped, a few lines at most. Never changes the result.
@@ -1570,12 +1488,9 @@ if (require.main === module) {
   // together (as `npm run check` does) can resolve refs against each other - the only way a
   // standalone entry file (no `refs` of its own) can see its siblings.
   const cliEntities = [];
-  let sourceRoot = null; // the first system sourceRoot among these files, for DSDS-11
   for (const target of resolvedTargets) {
     try {
-      const doc = loadYaml(target);
-      cliEntities.push(...entriesIn(doc));
-      if (!sourceRoot && doc && typeof doc === "object") sourceRoot = sourceRootIn(doc, path.resolve(target));
+      cliEntities.push(...entriesIn(loadYaml(target)));
     } catch (e) {
       // checkFile() below reports the real parse/read error for this file.
     }
@@ -1584,7 +1499,7 @@ if (require.main === module) {
   let ok = true;
   const files = [];
   for (const target of resolvedTargets) {
-    const result = checkFile(target, { cliEntities, sourceRoot });
+    const result = checkFile(target, { cliEntities });
     const passed = result.errors.length === 0 && !(strict && result.warnings.length);
     if (!passed) ok = false;
     if (json) {

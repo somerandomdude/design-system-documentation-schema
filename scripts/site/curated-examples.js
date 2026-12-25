@@ -280,7 +280,8 @@ $extensions:
   com.acme: {...}
 source:
   - platform: react
-    href: ./src/Button.tsx
+    paths:
+      - ./src/Button.tsx
 imports:
   - platform: react
     code: "import { Button } from '@acme/ui';"

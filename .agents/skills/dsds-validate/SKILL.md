@@ -72,8 +72,8 @@ Prefer `--json` when you're fixing findings yourself: the pointer tells you wher
 | `[DSDS-24] ... which no DSDS schema declares` | A generic `entry` or `section` has a field the schema doesn't know — usually a typo; the message suggests the closest real field. Warning-only unless run with `--strict` |
 | `[DSDS-06]` cycle | A `uses`, `extends`, `same-as` or `replaced-by` chain loops back on itself — break the cycle |
 | `[DSDS-25]` | A `same-as` points at a different kind of item, or a `replaced-by` sits on something that isn't deprecated — see [the processing model](https://designsystemdocspec.org/processing) |
-| `[DSDS-26]` | A platform has more than one `source` or `imports` entry, and one of them has no `role` or shares a `role` with another — add a distinct `role` to each |
-| `[DSDS-11] ... doesn't exist on disk` | A relative path in any entry's `source`, or a `rel: file`/`rel: source` `href`, doesn't resolve — warning-only unless run with `--strict`. A `source` field and a `rel: source` ref start from the system's `metadata.sourceRoot` when it's set; set it when the files live in another repo |
+| `[DSDS-26]` | A platform is listed twice in `source` (merge them, with every file in `paths`), or has several `paths` or `imports` and one of them has no `role` or shares one — add a distinct `role` to each |
+| `[DSDS-11] ... doesn't exist on disk` | A relative path in any entry's `source`, or a `rel: file`/`rel: source` `href`, doesn't resolve — warning-only unless run with `--strict`. Paths start from the document they're in; use a full URL when the file lives in another repo |
 | Id doesn't match filename | Not validator-enforced, but a convention worth following anyway (e.g. `checkbox` → `checkbox.dsds.yaml`) — makes a spec discoverable by id alone |
 
 ## Validation Loop

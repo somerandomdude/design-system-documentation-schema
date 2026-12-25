@@ -313,7 +313,8 @@ refs:
     rel: source
 source:
   - platform: react
-    href: ./src/Badge.tsx
+    paths:
+      - ./src/Badge.tsx
 specs:
   - href: ./contracts/badge.contract.json
 traits:

@@ -135,7 +135,7 @@ Versions before 0.20.0 had a different catalog, with three-digit ids (`DSDS-001`
 | [`DSDS-23`](#dsds-23) | Retired: `dsds-format` applies this order. |
 | [`DSDS-24`](#dsds-24) | A generic `entry` or `section` has a field no DSDS schema declares. |
 | [`DSDS-25`](#dsds-25) | A pointer must sit where its kind belongs. |
-| [`DSDS-26`](#dsds-26) | A platform has one source, and when it has several paths or imports, each needs its own `role`. |
+| [`DSDS-26`](#dsds-26) | A platform appears once in `source`, and when it has several `paths` or `imports`, each needs its own `role`. |
 
 {/* /dsds:rule-catalog */}
 
@@ -151,7 +151,7 @@ An unresolved reference is a **warning** rather than a failure only in this cros
 
 Whether a `to` even *looks like* an id is checked separately, by the schema. The `to` field in `common/ref.schema.yaml` only accepts values shaped like an id. So a display name, or a value with a space in it, fails before `DSDS-05`, `DSDS-08` or `DSDS-09` run. See [common/ref](schema.html#common-ref).
 
-**`DSDS-11`** checks files the same way: that a relative path in `source`, or a `rel: file` or `rel: source` `href` points at a file that exists. A path starts from the file being validated, or for a `source` or a `rel: source` ref, from the system's `sourceRoot` when it's set. It stays inside the same folder as `DSDS-05`, `DSDS-08` and `DSDS-09`. It covers a base document's own `refs`, as well as each entry's. It's a warning, which becomes a failure with `--strict`, like those three. It's the one rule that opens files beyond the document being validated.
+**`DSDS-11`** checks files the same way: that a relative path in `source`, or a `rel: file` or `rel: source` `href` points at a file that exists. A path starts from the file being validated. It stays inside the same folder as `DSDS-05`, `DSDS-08` and `DSDS-09`. It covers a base document's own `refs`, as well as each entry's. It's a warning, which becomes a failure with `--strict`, like those three. It's the one rule that opens files beyond the document being validated.
 
 One related check isn't built, on purpose: confirming that an id or path *inside* another file exists, as checking a DTCG path would need. That means reading and parsing the other file, not only checking it's there.
 
@@ -287,13 +287,13 @@ An item that reuses another with `same-as` takes the target's `level`, so it doe
 
 *Checked by `dsds-validate`.*
 
-A relative path should point at a real file. That covers the `source` of any entry (each item's `href`), and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A source path starts from the entry's own `metadata.sourceRoot` when it sets one, otherwise from the system's `metadata.sourceRoot` when the validator can see it (in the same document, or in a file validated in the same run), and from the document's own folder otherwise. A `sourceRoot` that's a URL isn't checked. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped, and the validator lists what it skipped as a note, which doesn't fail a run.
+A relative path should point at a real file. That covers the `source` of any entry (its `href`, or each of a platform's `paths`), and the `href` of any `rel: file` or `rel: source` ref. A typo or an out-of-date path quietly breaks what those fields promise: that a tool can read the API, or the DTCG tokens, straight from the file named there. Anything after a `#` or `?` is ignored, so only the file itself has to exist. A path starts from the folder of the document it's written in. Only paths inside the folder of the file being validated are checked, the same limit `DSDS-05`, `DSDS-08` and `DSDS-09` use. A path that leads outside it, or a URL (`https:`, `npm:` and so on), is skipped, and the validator lists what it skipped as a note, which doesn't fail a run.
 
-**How to fix:** Fix the path so it's correct relative to this document's folder (or to `sourceRoot` for a source path), or remove the reference if the file is gone. If the files live in another repository, set `metadata.sourceRoot` on the system entry. If one entry's file sits next to the docs instead, set `metadata.sourceRoot: .` on that entry.
+**How to fix:** Fix the path so it's correct relative to this document's folder, or remove the reference if the file is gone. If the file lives in another repository, use its full URL.
 
 **Note:** A warning, which becomes a failure with `--strict`, like `DSDS-05`, `DSDS-08` and `DSDS-09`. It's opt-in for a similar reason: it's the one rule that opens files the validator otherwise wouldn't read.
 
-**Example that breaks it:** [`DSDS-11-base-document-file-ref.yaml`](/examples/invalid/DSDS-11-base-document-file-ref.yaml), [`DSDS-11-file-ref-exists.yaml`](/examples/invalid/DSDS-11-file-ref-exists.yaml), [`DSDS-11-source-root-entry.yaml`](/examples/invalid/DSDS-11-source-root-entry.yaml), [`DSDS-11-source-root-own.yaml`](/examples/invalid/DSDS-11-source-root-own.yaml), [`DSDS-11-source-root-rel-source.yaml`](/examples/invalid/DSDS-11-source-root-rel-source.yaml), [`DSDS-11-source-root.yaml`](/examples/invalid/DSDS-11-source-root.yaml)
+**Example that breaks it:** [`DSDS-11-base-document-file-ref.yaml`](/examples/invalid/DSDS-11-base-document-file-ref.yaml), [`DSDS-11-file-ref-exists.yaml`](/examples/invalid/DSDS-11-file-ref-exists.yaml), [`DSDS-11-rel-source.yaml`](/examples/invalid/DSDS-11-rel-source.yaml), [`DSDS-11-source-file.yaml`](/examples/invalid/DSDS-11-source-file.yaml)
 
 ### DSDS-12
 
@@ -455,13 +455,13 @@ Reported that an entry's `combos` didn't keep each `subject` together, in `level
 
 ### DSDS-26
 
-**A platform has one source, and when it has several paths or imports, each needs its own `role`.**
+**A platform appears once in `source`, and when it has several `paths` or `imports`, each needs its own `role`.**
 
 *Checked by `dsds-validate`.*
 
-A platform can be built from several classes. Its `source` is written once, with every file in `paths`, and an `imports` entry can name the same `platform` more than once. A tool that reads them has to tell which file or import is which. So a platform is named by one source only, and when it has more than one path or import, each of them needs a `role` (such as `split variant`), and no two of them for that platform can share a `role`. Roles are compared without case or outer spaces, so `Default` and `default` are the same role. Paths and imports are counted separately, since a path is the code and an import is how to use it, so one platform can have one of each. A source with no `platform` isn't counted.
+A platform can be built from several files, and all of them go in the `paths` of its one item in `source`. A tool that reads them has to tell which file is which. So when a platform has more than one path, each of them needs a `role` (such as `split variant`), and no two can share one. Several `imports` for one platform follow the same rule, counted on their own. Roles are compared without case or outer spaces, so `Default` and `default` are the same role.
 
-**How to fix:** Merge a platform's sources into one, list its files in `paths`, and give each a `role` that says what it is, making sure no two share one. Give each import for a platform a `role` too.
+**How to fix:** List all of a platform's files in the `paths` of one `source` item. Give each path, or each import, a `role` that no other one for that platform has.
 
 **Example that breaks it:** [`DSDS-26-import-role-missing.yaml`](/examples/invalid/DSDS-26-import-role-missing.yaml), [`DSDS-26-import-role-repeated.yaml`](/examples/invalid/DSDS-26-import-role-repeated.yaml), [`DSDS-26-source-platform-repeated.yaml`](/examples/invalid/DSDS-26-source-platform-repeated.yaml), [`DSDS-26-source-role-case.yaml`](/examples/invalid/DSDS-26-source-role-case.yaml), [`DSDS-26-source-role-missing.yaml`](/examples/invalid/DSDS-26-source-role-missing.yaml), [`DSDS-26-source-role-repeated.yaml`](/examples/invalid/DSDS-26-source-role-repeated.yaml)
 
@@ -541,7 +541,7 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 
 {/* dsds:normative-index */}
 
-*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 21 statements: 15 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
+*Generated from the v{{VERSION}} schemas by `scripts/generate/extract-normative.mjs` — do not edit by hand. 20 statements: 14 MUST, 2 MUST NOT, 3 SHOULD, 1 SHOULD NOT, 0 MAY.*
 
 ### common
 
@@ -587,7 +587,6 @@ Each statement's id is based on where it lives (`<dir>/<file>§<jsonPath>.<n>`).
 #### metadata/system-metadata
 
 - **MUST** — When this list is present, every other `platform` value used anywhere in the document MUST match one of these. <small>`metadata/system-metadata§[allOf][1].platforms.1`</small>
-- **MUST** — Every relative source path in the project MUST be read from here when it's set (DSDS-11): any entry's `source`, and any ref with `rel: source`. <small>`metadata/system-metadata§[allOf][1].sourceRoot.1`</small>
 
 ### sections
 
